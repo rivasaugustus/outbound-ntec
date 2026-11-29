@@ -91,7 +91,7 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 - [ ] **P5.7** `@types/node` → Node 24 major.
 - [ ] **P5.8** TypeScript 7: **held** (typescript-eslint peer `>=4.8.4 <6.1.0`). Latest 5.x; recheck later.
 
-## Phase 6: Port the old repo (siteProspec-o) — after 3B, on the redesigned model
+## Phase 6: Port the old repo — **MOVED to [plan 002](../002-novo-app/PLAN.md)** (frontend redone from a Claude prototype). Items below are kept for history.
 - [x] **P6.0** Clone + analyse → [old-repo-analysis.md](old-repo-analysis.md).
 - [ ] **P6.1** Port pure business logic `src/lib/*.ts` + Vitest tests (cadencia, fila, enriquecimento, persona, resumoAt…) into `web/src/lib/outbound/`, adapted to touches/stage-events; no SQL twins.
 - [ ] **P6.2** Services + schemas + routes per feature (contacts, companies, templates, settings, sectors, holidays, ats/at_eventos), replacing RLS with session + `user_id` checks; admin checks for service-role-only tables.
