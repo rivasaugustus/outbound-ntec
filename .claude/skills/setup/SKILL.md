@@ -1,6 +1,6 @@
 ---
 name: setup
-description: Initialize this monorepo template for a new project. Prompts for project name, description, target scope (web or web + mobile), and optional integrations. Updates CLAUDE.md and CI/CD workflows accordingly.
+description: Initialize this monorepo template for a new project. Prompts for project name, description, and optional integrations. Updates CLAUDE.md and CI/CD workflows accordingly.
 argument-hint: [project-name]
 allowed-tools: [Read, Edit, Write, Bash, Glob, AskUserQuestion]
 ---
@@ -20,9 +20,8 @@ NTec Monorepo Template
 ══════════════════════════════════════════════════
 
 Stack
-  web/    Next.js 16 App Router · Prisma/MongoDB · Better Auth · shadcn/ui · Tailwind 4
-  mobile/ Expo 55 · React Native · NativeWind · Expo Router   (optional scope)
-  CI/CD   GitHub Actions (lint · typecheck · tests · e2e · EAS build/deploy)
+  web/    Next.js 16 App Router · Prisma/Postgres (Supabase) · Better Auth · shadcn/ui · Tailwind 4
+  CI/CD   GitHub Actions (lint · typecheck · tests · e2e)
 
 Agents  (invoke with /agent:name — specializados em Next.js)
   frontend  → componentes, shadcn/ui, SWR, estrutura de páginas
@@ -32,8 +31,7 @@ Agents  (invoke with /agent:name — specializados em Next.js)
 Skills — scaffolding  (slash commands)
   /new-route  <recurso>          scaffolda route.ts + services/ + schema.ts + teste
   /new-page   <nome> [--flags]   scaffolda página Next.js com _components/ e actions/
-  /new-screen <nome> [--flags]   scaffolda tela Expo com NativeWind e auth guard
-  /check      [web|mobile|all]   lint + tsc antes do push
+  /check                         lint + tsc antes do push
 
 Skills — Caveman  (compressão de tokens ~75%)
   /caveman           ativa modo comprimido (desative: "stop caveman")
@@ -56,10 +54,9 @@ Skills automáticas  (Claude ativa sozinho pelo contexto)
 
 Ask the user in Brazilian Portuguese (PTBR) (single AskUserQuestion call, multiple questions):
 
-1. **Project name** — used in package.json, CLAUDE.md header, app.json
+1. **Project name** — used in package.json and the CLAUDE.md header
 2. **Short description** — one sentence describing what the app does
-3. **Scope** — "web only" or "web + mobile"
-4. **Optional integrations** (multi-select):
+3. **Optional integrations** (multi-select):
    - Google OAuth (`GOOGLE_ID` / `GOOGLE_SECRET`)
    - Resend email (`RESEND_API_KEY` / `EMAIL_FROM`)
    - AWS S3 (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` / `AWS_S3_BUCKET`)
@@ -68,8 +65,6 @@ Ask the user in Brazilian Portuguese (PTBR) (single AskUserQuestion call, multip
 ---
 
 ## Step 2 — Apply changes
-
-### Always (web or web + mobile):
 
 1. **Update `CLAUDE.md`** — replace the template header with project name and description. Keep all architectural patterns intact.
 
@@ -83,21 +78,6 @@ Ask the user in Brazilian Portuguese (PTBR) (single AskUserQuestion call, multip
 
 5. **Update** — change every noctiluz name or mention and insert the new project name 
 
-### If "web only":
-
-5. Rename `.github/workflows/eas.yml` → `.github/workflows/eas.yml.disabled` and add a comment at the top explaining it can be re-enabled if mobile is added later.
-
-6. Add a note to `CLAUDE.md` under Repository Overview:
-   ```
-   > **Scope:** web only. The `mobile/` directory exists but is not active for this project.
-   ```
-
-### If "web + mobile":
-
-5. **Update `mobile/app.json`** — set `name`, `slug` (lowercase-hyphenated), `bundleIdentifier` and `package` to `com.polijr.{slug}`.
-
-6. **Update `mobile/package.json`** — set `"name"` to the project slug.
-
 ---
 
 ## Step 3 — Report
@@ -110,8 +90,6 @@ Setup complete
 ✓ CLAUDE.md              updated with project context
 ✓ web/package.json       name: {slug}
 ✓ web/.env.example       {N} variables configured
-✓ mobile/app.json        name: {name}, slug: {slug}    ← if web+mobile
-✗ eas.yml                disabled (web only)            ← if web-only
 ──────────────────────────────
 ```
 
@@ -126,5 +104,4 @@ Next steps
 GitHub Secrets to configure:
   DATABASE_URL · BETTER_AUTH_SECRET
   {list selected optional secrets}
-  {if mobile: EXPO_TOKEN · EXPO_ACCOUNT_NAME · GOOGLE_SERVICES_JSON}
 ```

@@ -1,5 +1,5 @@
 {
-  "name": "noctiluz-monorepo",
+  "name": "outbound-ntec",
   "private": true,
   "packageManager": "pnpm@12.23.0",
   "engines": {

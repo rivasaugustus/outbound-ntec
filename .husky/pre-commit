@@ -4,8 +4,3 @@ if echo "$CHANGED_FILES" | grep -q "^web/"; then
   echo "Detected changes in /web. Running lint..."
   pnpm --filter web lint:check || exit 1
 fi
-
-if echo "$CHANGED_FILES" | grep -q "^mobile/"; then
-  echo "Detected changes in /mobile. Running lint..."
-  pnpm --filter mobile lint || exit 1
-fi

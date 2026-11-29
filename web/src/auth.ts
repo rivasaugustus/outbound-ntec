@@ -5,7 +5,6 @@ import prisma from "./app/(backend)/services/db";
 
 import { customSession } from "better-auth/plugins";
 import { getUserRole } from "@/backend/services/auth";
-import { expo } from "@better-auth/expo";
 // import { sendEmail } from "./lib/email";
 // import { ResetPasswordEmail } from "./lib/email/templates/ResetPasswordEmail";
 
@@ -52,7 +51,6 @@ export const auth = betterAuth({
     //     },
     // },
     plugins: [
-        expo(),
         customSession(async ({ user, session }) => {
             const role = await getUserRole(session.userId);
             return {
@@ -63,8 +61,4 @@ export const auth = betterAuth({
         }),
         nextCookies(),
     ],
-    trustedOrigins: [
-        "deployteste://",
-        "deployteste://*",
-    ]
 });

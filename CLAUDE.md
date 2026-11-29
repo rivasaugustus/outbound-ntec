@@ -11,15 +11,16 @@ Multi-session work is tracked in `docs/plans/`.
 
 ## Repository Overview
 
-This is the NTec (PoliJunior) monorepo template — a full-stack web + mobile framework using pnpm workspaces. It contains three packages:
+outbound-ntec, built on the NTec (PoliJunior) monorepo template — a full-stack web framework using pnpm workspaces (pnpm 12, Node >= 24). It contains two packages:
 
 - `web/` — Next.js 16 full-stack app (frontend + backend API)
-- `mobile/` — Expo 55 (React Native) app
 - `bruno/` — Bruno API collection for documenting and testing endpoints
+
+There is no mobile app. pnpm settings (allowBuilds, overrides) live in `pnpm-workspace.yaml`, not `package.json` or `.npmrc` — pnpm 12 ignores those.
 
 ## Common Commands
 
-Run from the respective workspace directory (`web/` or `mobile/`):
+Run from `web/` (or from the root with `pnpm --filter web <script>`):
 
 **Web:**
 ```bash
@@ -33,14 +34,6 @@ pnpm test:e2e     # Playwright e2e tests
 pnpm coverage     # Vitest with coverage
 ```
 
-**Mobile:**
-```bash
-pnpm start        # Expo dev server
-pnpm ios          # iOS simulator
-pnpm android      # Android emulator
-pnpm lint         # ESLint + Prettier check
-pnpm format       # ESLint + Prettier fix
-```
 
 **Root:**
 ```bash
@@ -58,8 +51,6 @@ pnpm install      # Install all workspace dependencies
 
 `prisma generate` runs automatically on `postinstall`.
 
-**Mobile** — create `mobile/.env` from `mobile/.env.example`:
-- `EXPO_PUBLIC_BACKEND_URL` — URL of the running web backend
 
 ## Architecture
 
@@ -131,9 +122,6 @@ UI conventions:
 - `@/*` → `src/`
 - `@/backend/*` → `src/app/(backend)/*`
 - `@/frontend/*` → `src/app/(frontend)/*`
-
-**Mobile:**
-- `~/*` → project root
 
 ### Testing
 

@@ -1,5 +1,5 @@
 ## Better Auth
-A lib de autenticação (back e front web/mobile) que usamos é o Better Auth. Atualmente a documentação deles não tá tão legal, então adicionei algumas rotas por padrão de usuário como POST, GET ALL, DELETE, GET BY ID e de resetar senhas.
+A lib de autenticação (back e front web) que usamos é o Better Auth. Atualmente a documentação deles não tá tão legal, então adicionei algumas rotas por padrão de usuário como POST, GET ALL, DELETE, GET BY ID e de resetar senhas.
 
 De qualquer forma, vale a pena ler a documentação oficial: https://www.better-auth.com/docs/concepts/api
 
