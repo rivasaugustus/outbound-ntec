@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import type { Role } from "@/generated/prisma";
+import type { Role } from "@/generated/prisma/enums";
 import { headers } from "next/headers";
 
 export async function blockForbiddenRequests(

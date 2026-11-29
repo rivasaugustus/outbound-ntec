@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
-import type { Role } from "./generated/prisma";
+import type { Role } from "./generated/prisma/enums";
 
 // Configuration for different page types
 const ROUTE_CONFIG = {

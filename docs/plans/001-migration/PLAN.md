@@ -81,7 +81,7 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 
 ## Phase 5: Majors, one family per step (check neighbours' peerDependencies first)
 - [x] **P5.1** Next + React + eslint-config-next: no major available (latest are 16.x / 19.x, done in P4).
-- [ ] **P5.2** (after P3A) Prisma 6 → 7.10.1 (stable `prev` tag; npm `latest` is 8.0.0-rc, skip). Pin CLI = client. Follow 7.x upgrade guide (generator, `prisma.config.ts`), update `onlyBuiltDependencies`.
+- [x] **P5.2** (after P3A) Prisma 6 → 7.10.1. Done: `prisma-client` generator, `web/prisma.config.ts` (CLI → DIRECT_URL, dotenv), `@prisma/adapter-pg` at runtime (DATABASE_URL), enums from `@/generated/prisma/enums`. Smoke-tested db push + client read/write on PGlite. Draft schema ported (identical SQL). (stable `prev` tag; npm `latest` is 8.0.0-rc, skip). Pin CLI = client. Follow 7.x upgrade guide (generator, `prisma.config.ts`), update `onlyBuiltDependencies`.
 - [x] **P5.3** better-auth → 1.7: already reached in P4 (minor inside ^1.5.5).
 - [ ] **P5.4** ESLint 9 → 10 if eslint-config-next and typescript-eslint support it.
 - [ ] **P5.5** Vitest 4 → 5 (+ `@vitest/coverage-v8` exact match), `@vitejs/plugin-react` 6, `vite-tsconfig-paths` 6, jsdom 31, `@testing-library/jest-dom` 8.

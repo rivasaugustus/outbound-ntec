@@ -10,14 +10,13 @@
 //   de integridade em SQL (docs/data-model/integrity.sql).
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
 
+// Prisma 7: URLs ficam em web/prisma.config.ts (CLI → DIRECT_URL) e no driver adapter (app → DATABASE_URL).
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 // ─────────────────────────────── Enums ───────────────────────────────

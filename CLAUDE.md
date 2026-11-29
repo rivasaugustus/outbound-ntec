@@ -49,7 +49,13 @@ pnpm install      # Install all workspace dependencies
 - Email (optional): Resend API key
 - AWS S3 credentials (optional)
 
-`prisma generate` runs automatically on `postinstall`.
+`prisma generate` runs automatically on `postinstall` (works without env vars).
+
+**Prisma 7:**
+- The client is generated to `web/src/generated/prisma/`. Import `PrismaClient` from `@/generated/prisma/client` (only in `services/db`) and enums from `@/generated/prisma/enums`.
+- At runtime the app connects through the `@prisma/adapter-pg` driver adapter with `DATABASE_URL` (Supabase pooled).
+- The CLI (`migrate`, `db push`) reads `web/prisma.config.ts`, which uses `DIRECT_URL`, because migrations don't work through the pooler. `.env` is loaded there via `dotenv`; Prisma 7 does not load it by itself.
+- `migrate dev` no longer runs `generate`. Run `pnpm --filter web exec prisma generate` after schema changes.
 
 
 ## Architecture

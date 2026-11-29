@@ -1,5 +1,5 @@
 import { vi } from 'vitest';
-import { Role } from '@/generated/prisma';
+import { Role } from '@/generated/prisma/enums';
 
 let currentRole: Role | null = null
 let currentUser: any = null

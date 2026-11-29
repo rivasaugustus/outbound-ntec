@@ -1,12 +1,13 @@
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
 
+// Prisma 7: as URLs não ficam mais aqui.
+// - CLI (migrate): prisma.config.ts → DIRECT_URL (Supabase direct, porta 5432)
+// - App em execução: driver adapter em services/db → DATABASE_URL (Supabase pooled, porta 6543)
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL") // Supabase pooled connection (port 6543, ?pgbouncer=true)
-  directUrl = env("DIRECT_URL")   // Supabase direct connection (port 5432), used by migrations
+  provider = "postgresql"
 }
 
 enum Role {

@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
 ### Service — business logic only
 
 ```typescript
-import prisma from '@/lib/prisma'
+import prisma from '@/backend/services/db'
 
 export async function createResource(data: CreateResourceInput, userId: string) {
   return prisma.resource.create({
