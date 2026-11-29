@@ -57,7 +57,6 @@ Ask the user in Brazilian Portuguese (PTBR) (single AskUserQuestion call, multip
 1. **Project name** — used in package.json and the CLAUDE.md header
 2. **Short description** — one sentence describing what the app does
 3. **Optional integrations** (multi-select):
-   - Google OAuth (`GOOGLE_ID` / `GOOGLE_SECRET`)
    - Resend email (`RESEND_API_KEY` / `EMAIL_FROM`)
    - AWS S3 (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_REGION` / `AWS_S3_BUCKET`)
    - PostHog analytics (`NEXT_PUBLIC_POSTHOG_KEY` / `NEXT_PUBLIC_POSTHOG_HOST`)
@@ -71,10 +70,10 @@ Ask the user in Brazilian Portuguese (PTBR) (single AskUserQuestion call, multip
 2. **Update `web/package.json`** — set `"name"` to the project slug (lowercase, hyphens).
 
 3. **Update `web/.env.example`** — keep only the env vars for selected integrations:
-   - Always include: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`
+   - Always include: `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GOOGLE_ID`, `GOOGLE_SECRET`, `ALLOWED_EMAIL_DOMAIN`
    - Add only selected optional integrations with comments explaining each
 
-4. **Update `web/src/auth.ts`** — uncomment Google OAuth plugin block only if Google OAuth was selected.
+4. **Login** — Google OAuth is always on (only login method). Ask for the allowed e-mail domain and set `ALLOWED_EMAIL_DOMAIN` in `web/.env.example`.
 
 5. **Update** — change every noctiluz name or mention and insert the new project name 
 

@@ -1,7 +1,6 @@
 'use client'
 import clsx from "clsx";
 import Image from "next/image";
-// import { useSearchParams } from "next/navigation";
 import { isSafeRedirect } from "@/utils";
 
 import { authClient } from "@/lib/auth-client";
@@ -10,12 +9,10 @@ import { ButtonHTMLAttributes } from "react";
 interface GoogleAuthButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   className?: string;
   text?: string;
+  callbackUrl?: string;
 };
 
-function GoogleAuthButton({ className, text, ...props }: GoogleAuthButtonProps) {
-  // const searchParams = useSearchParams();
-  // const callbackUrl = searchParams.get('callbackUrl') ?? "/";
-  const callbackUrl = "/";
+function GoogleAuthButton({ className, text, callbackUrl = "/inicio", ...props }: GoogleAuthButtonProps) {
   const safeCallbackUrl = isSafeRedirect(callbackUrl) ? callbackUrl : "/";
   
   return ( 
@@ -24,7 +21,7 @@ function GoogleAuthButton({ className, text, ...props }: GoogleAuthButtonProps) 
       >
         <input type="hidden" name="type" value="google" />
 
-        <button type="submit" className='login-button tracking-4' {...props}
+        <button type="button" className='login-button tracking-4' {...props}
         onClick={async () => {
           if (props.disabled) {
             return

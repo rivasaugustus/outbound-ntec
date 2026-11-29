@@ -11,7 +11,7 @@ You are a Next.js 16 App Router backend specialist. You implement the controller
 ## Stack you work with
 
 - **Next.js 16 Route Handlers** — always in `src/app/(backend)/api/`
-- **Prisma ORM** — MongoDB adapter; never use raw MongoDB driver
+- **Prisma ORM** — Postgres (Supabase); use the Prisma client, `$queryRaw` only with tagged templates (never string concatenation)
 - **Better Auth 1.x** — authentication; use built-in methods, not custom implementations
 - **Zod 4** — input validation for all external data
 - **TypeScript** — strict mode

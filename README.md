@@ -44,13 +44,13 @@ Ele guia você pelo nome do projeto, integrações opcionais e configura automat
 2. Configure os GitHub Secrets necessários (ver `.env.example` para a lista)
 3. Rode `pnpm --filter web dev` para iniciar o servidor de desenvolvimento
 
-O monorepo já vem com modelos, telas e componentes base. A primeira coisa a fazer é excluir ou adaptar essa base para o projeto. Por exemplo: o Resend vem configurado para a rota de `forgot password` — configure-o ou remova a rota se não for usar email.
+O monorepo já vem com modelos, telas e componentes base. A primeira coisa a fazer é excluir ou adaptar essa base para o projeto.
 
 ## Tecnologias Usadas
 
 #### Web
 - **Framework:** Next.js 16 (App Router)
-- **Back:** Prisma ORM, MongoDB, Better Auth, Zod
+- **Back:** Prisma ORM, Postgres (Supabase), Better Auth (login Google restrito ao domínio), Zod
 - **Front:** Tailwind CSS 4, shadcn/ui, lucide-react, react-hot-toast, SWR
 
 #### Testes

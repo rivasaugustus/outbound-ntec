@@ -2,12 +2,12 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P3A.1
-- **Last completed:** P1.9 + Phase 2 demo code and dead deps removed (see git log)
-- **Next action:** P3A.1: switch `web/prisma/schema.prisma` to postgresql + `directUrl`, drop `@map("_id")`, regenerate Better Auth models. Order: 3A → D (data-model redesign) → 4 → 5 → 3B → 6.
+- **Current step:** D1
+- **Last completed:** Phase 3A (Postgres schema + Google-only auth), see git log
+- **Next action:** Phase D: create `docs/data-model/` and start D1 (identity: Better Auth `user` + `member`, `org_config`). Inputs: `old-repo-analysis.md` (schema review section) + old migrations in a fresh read-only clone of siteProspec-o.
 
-## Last checkpoint (after Phase 2)
-lint ✓ · tsc ✓ · vitest 2/2 ✓ · next build ✓ · e2e not run yet (needs DB).
+## Last checkpoint (after Phase 3A)
+lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
 Note: delete `web/.next` if tsc complains about removed pages (stale types).
 
 ## Blockers
@@ -26,4 +26,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P1.1-P1.7 | Mobile removed; checkpoint green | cdea4da |
 | 2026-11-29 | P6.0 | Old repo analysed → old-repo-analysis.md | 70a6815 |
 | 2026-11-29 | P1.9, P2 | Decisions recorded; demo code + embla, vaul, @auth/prisma-adapter, ts-node, bcryptjs removed; checkpoint green | dbde8df |
-| 2026-11-29 | rev 2 | User chose full data-model redesign; Phase D added before 3B | (this commit) |
+| 2026-11-29 | rev 2 | User chose full data-model redesign; Phase D added before 3B | 9707525 |
+| 2026-11-29 | P3A | Postgres provider + directUrl; Google-only auth with domain hook + uuid ids; removed password/signup/email routes and forms; fixed GET /api/users role check (was open to any logged-in user); checkpoint green | (this commit) |

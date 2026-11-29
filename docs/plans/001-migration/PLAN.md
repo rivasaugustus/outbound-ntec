@@ -49,11 +49,11 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 **Order:** 3A → D → 4 → 5 → 3B → 6.
 
 ## Phase 3A: Postgres + auth on the template models (no DB needed)
-- [ ] **P3A.1** `schema.prisma`: provider `postgresql`, `directUrl = env("DIRECT_URL")`, drop `@map("_id")`; regenerate Better Auth models (`npx @better-auth/cli generate`).
-- [ ] **P3A.2** `auth.ts`: adapter provider `postgresql`; `advanced.database.generateId: "uuid"`; Google provider on; reject non-@polijunior.com.br emails (`databaseHooks.user.create.before`); turn off email+password signup.
-- [ ] **P3A.3** Login/cadastro pages → Google button only; drop password routes (`/api/password/*`, `users/[id]/password`) and Resend reset email if unused.
-- [ ] **P3A.4** `.env.example`: `DATABASE_URL` (Supabase pooled 6543 `?pgbouncer=true`), `DIRECT_URL` (5432), `GOOGLE_ID/SECRET`, `ALLOWED_EMAIL_DOMAIN=polijunior.com.br`.
-- [ ] **P3A.5** `idSchema` uuid check stays valid with uuid ids; update tests/mocks.
+- [x] **P3A.1** `schema.prisma`: provider `postgresql`, `directUrl = env("DIRECT_URL")`, drop `@map("_id")`; regenerate Better Auth models (`npx @better-auth/cli generate`).
+- [x] **P3A.2** `auth.ts`: adapter provider `postgresql`; `advanced.database.generateId: "uuid"`; Google provider on; reject non-@polijunior.com.br emails (`databaseHooks.user.create.before`); turn off email+password signup.
+- [x] **P3A.3** Login/cadastro pages → Google button only; drop password routes (`/api/password/*`, `users/[id]/password`) and Resend reset email if unused.
+- [x] **P3A.4** `.env.example`: `DATABASE_URL` (Supabase pooled 6543 `?pgbouncer=true`), `DIRECT_URL` (5432), `GOOGLE_ID/SECRET`, `ALLOWED_EMAIL_DOMAIN=polijunior.com.br`.
+- [x] **P3A.5** `idSchema` uuid check stays valid with uuid ids; update tests/mocks.
 
 ## Phase D: Data-model design (no DB; deliverables in `docs/data-model/`)
 Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per column, ETL rules), `decisions.md` (ADRs), draft `web/prisma/schema.prisma` + generated SQL.

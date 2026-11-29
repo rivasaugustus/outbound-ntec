@@ -22,9 +22,6 @@ function LandingPagesNav({ isLogged }: { isLogged: boolean }) {
             <li className="ml-8">
               <Link href='/login' className="button-md ">Entrar</Link>
             </li>
-            <li>
-              <Link href='/cadastro' className="button-md border-pink-200 text-pink-50 bg-pink-500">Cadastro</Link>
-            </li>
           </>
         )}
       </ul>

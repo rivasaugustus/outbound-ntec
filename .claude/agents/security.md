@@ -14,7 +14,7 @@ You are a security specialist and code reviewer with deep expertise in Next.js 1
 - Session token handling — tokens must never be logged or returned to client in full
 - `blockForbiddenRequests` must be called on every protected route handler
 - `getUserFromRequest` must be used to extract user identity — never trust request body for user ID
-- Password reset and email change flows must use dedicated Better Auth endpoints only
+- Login is Google-only, restricted to `ALLOWED_EMAIL_DOMAIN`; flag any route that creates users, sets passwords or changes emails
 - OAuth credentials (`GOOGLE_ID`, `GOOGLE_SECRET`) must be server-only env vars (no `NEXT_PUBLIC_` prefix)
 
 ### 2. Input Validation
@@ -25,7 +25,7 @@ You are a security specialist and code reviewer with deep expertise in Next.js 1
 
 ### 3. Injection Vulnerabilities
 - **Prisma** queries are parameterized by default — flag raw query usage (`$queryRaw`, `$executeRaw`) and verify inputs are properly typed
-- **MongoDB**: flag `$where`, `$regex` with user input, and `mapReduce` with external data
+- **Postgres/Prisma**: flag `$queryRawUnsafe`/`$executeRawUnsafe` and any raw SQL built from user input
 - **Template literals in queries**: always a red flag regardless of ORM
 
 ### 4. Next.js-specific Attack Surface

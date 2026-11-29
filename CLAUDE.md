@@ -43,10 +43,10 @@ pnpm install      # Install all workspace dependencies
 ## Environment Setup
 
 **Web** — create `web/.env` from `web/.env.example`:
-- `DATABASE_URL` — MongoDB Atlas connection string
+- `DATABASE_URL` — Supabase Postgres pooled URL (6543, `?pgbouncer=true`); `DIRECT_URL` — direct URL (5432) for migrations
 - `BETTER_AUTH_SECRET` — generate with `openssl rand -base64 32`
-- Google OAuth: `GOOGLE_ID`, `GOOGLE_SECRET`
-- Email: Resend API key
+- Google OAuth (the only login method): `GOOGLE_ID`, `GOOGLE_SECRET`, `ALLOWED_EMAIL_DOMAIN` (default `polijunior.com.br`)
+- Email (optional): Resend API key
 - AWS S3 credentials (optional)
 
 `prisma generate` runs automatically on `postinstall`.
