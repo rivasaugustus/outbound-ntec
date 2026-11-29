@@ -71,8 +71,8 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 - [x] **D10** Review gate (closed 2026-11-29: hackathon and cycle never overlap; retomada restart = round 2 on the same approach): user approves `docs/data-model/README.md` (+ decisions.md, mapping.md). Draft is in `docs/data-model/schema.draft.prisma` (validated) + `integrity.sql`.
 
 ## Phase 3B: Create Supabase project + apply schema (needs user)
-- [ ] **P3B.1** User: create Supabase project, fill `web/.env` (`DATABASE_URL` pooled 6543, `DIRECT_URL` 5432), Google OAuth client.
-- [ ] **P3B.2** Replace `web/prisma/schema.prisma` with the approved draft (rewritten for Prisma 7 if Phase 5 is done). `prisma migrate dev --name init` + `integrity.sql` as a raw migration + NTec seed.
+- [x] **P3B.1** User: create Supabase project, fill `web/.env` (`DATABASE_URL` pooled 6543, `DIRECT_URL` 5432), Google OAuth client.
+- [x] **P3B.2** (schema + migrations applied 2026-11-29; seed pending) Replace `web/prisma/schema.prisma` with the approved draft (rewritten for Prisma 7 if Phase 5 is done). `prisma migrate dev --name init` + `integrity.sql` as a raw migration + NTec seed.
 - [ ] **P3B.2a** **Authorization moves to `member` + `cycle_member`** (the build breaks until this is done: `User.role` and the old `Role` enum disappear). Rewrite `getUserRole`/`customSession` (roles in the active cycle + `isAdmin`), `blockForbiddenRequests`, `proxy.ts`, `AllowedRoutes` and the route role lists. Add the hook `databaseHooks.user.create.after`: link `member.userId` by e-mail, or create a `member` without roles; `ADMIN_EMAILS` → `isAdmin`.
 - [ ] **P3B.3** CI test DB + secrets.
 

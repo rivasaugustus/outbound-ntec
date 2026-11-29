@@ -2,9 +2,9 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P3B.1 (waiting on user)
-- **Last completed:** Phase 5 done (Prisma 7, Vitest 5/Vite 8, lucide 1, react-email 2, @types/node 24; ESLint 10 and TS 7 held)
-- **Next action:** P3B.1: the user creates the new Supabase project (Postgres 15+), fills `web/.env` (DATABASE_URL pooled 6543 `?pgbouncer=true`, DIRECT_URL 5432, BETTER_AUTH_SECRET) and creates a Google OAuth client (GOOGLE_ID/SECRET, redirect `{BETTER_AUTH_URL}/api/auth/callback/google`). Then P3B.2: swap in the draft schema, init migration + integrity.sql + seed, and P3B.2a: move authorization to member/cycle_member.
+- **Current step:** P3B.2a (⚠ build is RED until this is done: `User.role` and the old `Role` enum are gone)
+- **Last completed:** P3B.2 schema swapped + migrations `20261129000000_init` and `20261129000100_integrity` applied to Supabase (Postgres 17.12): 40 tables, RLS on everywhere, 0 anon/authenticated grants, triggers + exclusions verified
+- **Next action:** P3B.2a: move authorization to `member` + `cycle_member` (getUserRole/customSession → roles in the active cycle + isAdmin; blockForbiddenRequests, proxy.ts, AllowedRoutes, route role lists; hook user.create.after links member by e-mail or creates one; ADMIN_EMAILS → isAdmin). Then the NTec seed, then the checkpoint.
 
 ## Last checkpoint (after Phase 5)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -42,4 +42,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P5.4 | ESLint 10 held (plugin peers); removed unused @eslint/eslintrc | 6113fef |
 | 2026-11-29 | P5.5, P5.7 | Vitest 5 family + Vite 8 + @types/node 24; dropped vite-tsconfig-paths; checkpoint green | b4ade1f |
 | 2026-11-29 | P5.6 | lucide-react 1.84.0, no icon renames needed; checkpoint green | f5b2fe6 |
-| 2026-11-29 | P5.9 | @react-email/render 2.3.1; Phase 5 closed; checkpoint green | (this commit) |
+| 2026-11-29 | P5.9 | @react-email/render 2.3.1; Phase 5 closed; checkpoint green | 8fb548e |
+| 2026-11-29 | P3B.1–3B.2 | Supabase project ready (user); fixed DATABASE_URL typo (`ppostgresql`); both URLs OK; approved schema applied via migrate deploy; build red until 3B.2a | (this commit) |

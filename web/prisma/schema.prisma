@@ -1,23 +1,164 @@
+// Modelo de dados do Cadência Outbound (aprovado no Plano 001, Fase D; aplicado na 3B).
+// Regras de negócio: docs/data-model/context.md (seção 14). Especificação: docs/data-model/README.md.
+// Integridade extra em SQL: prisma/migrations/*_integrity (fonte: docs/data-model/integrity.sql).
+//
+// Convenções:
+// - Modelos em PascalCase (inglês) e tabelas em snake_case via @@map.
+// - IDs de domínio são uuid. O id do User do Better Auth é texto (uuid gerado pelo app).
+// - Momentos são timestamptz. Dias de negócio são `date`, no fuso de OrgConfig.timezone.
+// - Lógica de negócio fica nos services (TS). O banco guarda PK/FK/UNIQUE/enums e algumas checagens
+//   de integridade em SQL (docs/data-model/integrity.sql).
+
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
 }
 
-// Prisma 7: as URLs não ficam mais aqui.
-// - CLI (migrate): prisma.config.ts → DIRECT_URL (Supabase direct, porta 5432)
-// - App em execução: driver adapter em services/db → DATABASE_URL (Supabase pooled, porta 6543)
+// Prisma 7: URLs ficam em web/prisma.config.ts (CLI → DIRECT_URL) e no driver adapter (app → DATABASE_URL).
 datasource db {
   provider = "postgresql"
 }
 
+// ─────────────────────────────── Enums ───────────────────────────────
+
 enum Role {
-  USER
-  ADMIN
-  SUPER_ADMIN
+  HUNTER
+  CN
+  LO
+  GC
+  INGRESSANTE
 }
 
+enum CycleKind {
+  CYCLE
+  HACKATHON
+}
+
+enum CycleStatus {
+  PLANNED
+  ACTIVE
+  CLOSED
+}
+
+enum GrammaticalGender {
+  MASCULINO
+  FEMININO
+  SEM_ARTIGO
+}
+
+enum Channel {
+  LINKEDIN
+  WHATSAPP
+  EMAIL
+  CALL
+}
+
+enum PersonaField {
+  JOB_TITLE
+  HEADLINE
+}
+
+/// Estado de uma abordagem (uma prospecção de um contato por um hunter).
+enum ApproachStatus {
+  WAITING // importado, cadência ainda não começou
+  IN_CADENCE
+  CONVERSATION // respondeu positivo, follow-ups até marcar AT (B12)
+  AT_BOOKED
+  DONE // encerrado (fim da cadência, resposta negativa ou conversa encerrada)
+  DISCARDED
+}
+
+enum CloseReason {
+  CADENCE_FINISHED
+  NEGATIVE_REPLY
+  CONVERSATION_CLOSED
+  AT_BOOKED
+  DISCARDED
+}
+
+enum ResponseKind {
+  POSITIVE
+  NEGATIVE
+}
+
+enum CallOutcome {
+  ANSWERED
+  NO_ANSWER
+  VOICEMAIL
+  POSITIVE
+  NEGATIVE
+}
+
+enum AtType {
+  DIAGNOSTICO
+  APROFUNDAMENTO
+}
+
+enum AtStatus {
+  SCHEDULED
+  DONE
+  NO_SHOW
+  CANCELED
+}
+
+enum AtEventType {
+  BOOKED
+  RESCHEDULED
+  NO_SHOW
+  DONE
+  CANCELED
+  REOPENED
+  PIPEDRIVE_STAGE
+}
+
+enum Origin {
+  APP
+  SKILL
+  PIPEDRIVE_WEBHOOK
+  PIPEDRIVE_SYNC
+  IMPORT // carga/migração
+}
+
+/// Etapas do funil comercial no Pipedrive que a plataforma entende (B18).
+enum FunnelStage {
+  AT_DIAGNOSTICO_MARCADA
+  AT_DIAGNOSTICO_REALIZADA
+  AT_APROFUNDAMENTO_MARCADA
+  PROPOSTA_AGENDADA
+  NEGOCIACAO
+  APROVACAO_VERBAL
+  OTHER
+}
+
+enum PdDealStatus {
+  OPEN
+  WON
+  LOST
+  DELETED
+}
+
+enum ExperimentStatus {
+  PLANNED
+  RUNNING
+  FINISHED
+}
+
+/// Eventos que pontuam na competição (B23). Pesos em ScoringRule.
+enum ScoringEvent {
+  COMPANY_PROSPECTED
+  TOUCH_SENT
+  TOUCH_ON_TIME
+  POSITIVE_REPLY
+  AT_BOOKED
+  AT_DONE
+  AT_NO_SHOW
+  AT_CANCELED
+  AT_ADVANCED
+}
+
+// ───────────────────────── Better Auth (não mexer) ─────────────────────────
+
 model User {
-  // nao mexer entre aqui >
   id            String    @id // uuid gerado pelo better auth (advanced.database.generateId)
   name          String
   email         String    @unique
@@ -27,21 +168,11 @@ model User {
   updatedAt     DateTime  @updatedAt
   sessions      Session[]
   accounts      Account[]
-  role          Role      @default(USER)
-  // < e aqui
-
-
+  member        Member?
 
   @@map("user")
 }
 
-// crie modelos novos!
-
-
-
-
-// evitar mexer daqui pra baixo
-// nesses 3 modelos do better auth
 model Session {
   id        String   @id
   expiresAt DateTime
@@ -88,4 +219,710 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// ───────────────────────────── Pessoas ─────────────────────────────
+
+/// Pessoa da equipe. Pode existir antes do primeiro login (é ligada ao User pelo e-mail)
+/// e também pode nunca logar (por exemplo, um CN que só aparece no Pipedrive).
+/// Substitui profiles, user_roles e time_comercial.
+model Member {
+  id                      String            @id @default(uuid()) @db.Uuid
+  userId                  String?           @unique
+  user                    User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email                   String            @unique
+  displayName             String
+  messageName             String? // nome usado nas mensagens ([NOME])
+  gender                  GrammaticalGender @default(SEM_ARTIGO)
+  login                   String?           @unique // apelido curto usado pela skill e pelo Pipedrive
+  aliases                 String[]          @default([])
+  pipedriveUserId         Int?              @unique
+  pipedriveHunterOptionId Int?
+  isAdmin                 Boolean           @default(false) // bootstrap via env ADMIN_EMAILS; pode tudo
+  active                  Boolean           @default(true) // desativar em vez de apagar
+  createdAt               DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime          @updatedAt @db.Timestamptz(6)
+
+  cycleMemberships  CycleMember[]
+  allocations       Allocation[]
+  prospections      CompanyProspection[]
+  approaches        Approach[]
+  followUpTasks     FollowUpTask[]
+  atsAsHunter       At[]                 @relation("AtHunter")
+  atsAsCn           At[]                 @relation("AtCn")
+  atsReconciled     At[]                 @relation("AtReconciledBy")
+  pdDeals           PdDeal[]
+  pdTasks           PdTask[]
+  snapshots         CycleSnapshot[]
+  auditLogs         AuditLog[]
+  blocksCreated     CompanyBlock[]
+
+  @@map("member")
+}
+
+// ───────────────────────── Tempo: ciclos e semanas ─────────────────────────
+
+model Cycle {
+  id        String      @id @default(uuid()) @db.Uuid
+  code      String      @unique // "26.2", "Hacka 26.2"
+  name      String
+  kind      CycleKind
+  status    CycleStatus @default(PLANNED)
+  startsOn  DateTime    @db.Date
+  endsOn    DateTime?   @db.Date
+  closedAt  DateTime?   @db.Timestamptz(6)
+  notes     String? // ex.: regime de semanas usado na época (B24, migração histórica)
+  createdAt DateTime    @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(6)
+
+  members      CycleMember[]
+  weeks        Week[]
+  approaches   Approach[]
+  ats          At[]
+  snapshots    CycleSnapshot[]
+  scoringRules ScoringRule[]
+
+  @@index([status])
+  @@map("cycle")
+}
+
+/// Papéis de uma pessoa num ciclo (B1). Uma pessoa pode ter vários papéis.
+model CycleMember {
+  id       String   @id @default(uuid()) @db.Uuid
+  cycleId  String   @db.Uuid
+  cycle    Cycle    @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  memberId String   @db.Uuid
+  member   Member   @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  roles    Role[]
+  joinedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@unique([cycleId, memberId])
+  @@index([memberId])
+  @@map("cycle_member")
+}
+
+/// Semana definida pelo LO (B20), com metas da semana (B21, B22).
+model Week {
+  id                  String    @id @default(uuid()) @db.Uuid
+  cycleId             String    @db.Uuid
+  cycle               Cycle     @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  number              Int // S01 = 1
+  startsOn            DateTime  @db.Date
+  endsOn              DateTime  @db.Date
+  meetingOn           DateTime? @db.Date // Reunião de Outbound
+  companyTarget       Int? // N empresas por hunter na semana (igual para todos)
+  atTarget            Int? // meta de ATs da equipe na semana
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(6)
+
+  allocations   Allocation[]
+  prospections  CompanyProspection[]
+  approaches    Approach[]
+  experimentsAt Experiment[]         @relation("ExperimentStartWeek")
+  experimentsTo Experiment[]         @relation("ExperimentEndWeek")
+
+  @@unique([cycleId, number])
+  @@index([startsOn])
+  @@map("week")
+}
+
+/// Setor em que o hunter está alocado na semana. Opcionalmente, a variante de um teste A/B (B15).
+model Allocation {
+  id                  String             @id @default(uuid()) @db.Uuid
+  weekId              String             @db.Uuid
+  week                Week               @relation(fields: [weekId], references: [id], onDelete: Restrict)
+  memberId            String             @db.Uuid
+  member              Member             @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  sectorId            String             @db.Uuid
+  sector              Sector             @relation("AllocationSector", fields: [sectorId], references: [id], onDelete: Restrict)
+  subsectorId         String?            @db.Uuid
+  subsector           Sector?            @relation("AllocationSubsector", fields: [subsectorId], references: [id], onDelete: Restrict)
+  experimentVariantId String?            @db.Uuid
+  experimentVariant   ExperimentVariant? @relation(fields: [experimentVariantId], references: [id], onDelete: SetNull)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @db.Timestamptz(6)
+
+  @@unique([weekId, memberId])
+  @@index([memberId])
+  @@index([sectorId])
+  @@map("allocation")
+}
+
+model Holiday {
+  date DateTime @id @db.Date
+  name String
+
+  @@map("holiday")
+}
+
+// ───────────────────────── Configuração (por fork) ─────────────────────────
+
+/// Linha única de configuração. Tudo que é específico do núcleo e não é tabela própria.
+model OrgConfig {
+  id                  Int      @id @default(1)
+  orgName             String
+  timezone            String   @default("America/Sao_Paulo")
+  allowedEmailDomain  String?  // referência; a regra de verdade está na env ALLOWED_EMAIL_DOMAIN
+  companyBlockDays    Int      @default(90) // B5
+  pipedrivePipelineId Int?
+  pipedriveLabelId    Int?
+  pipedriveFieldKeys  Json     @default("{}") // chaves dos campos customizados (hunter, canal, porte…)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+
+  @@map("org_config")
+}
+
+/// Setor (parentId nulo) ou subsetor (parentId = setor). No máximo 2 níveis (integrity.sql).
+model Sector {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  parentId  String?  @db.Uuid
+  parent    Sector?  @relation("SectorTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Sector[] @relation("SectorTree")
+  sort      Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  companiesAsSector    Company[]         @relation("CompanySector")
+  companiesAsSubsector Company[]         @relation("CompanySubsector")
+  allocationsSector    Allocation[]      @relation("AllocationSector")
+  allocationsSubsector Allocation[]      @relation("AllocationSubsector")
+  templates            MessageTemplate[]
+
+  // unicidade (parentId, name) com NULLS NOT DISTINCT: integrity.sql
+  @@map("sector")
+}
+
+model CompanySize {
+  id        String    @id @default(uuid()) @db.Uuid
+  code      String    @unique
+  label     String
+  sort      Int       @default(0)
+  active    Boolean   @default(true)
+  companies Company[]
+
+  @@map("company_size")
+}
+
+model Persona {
+  id          String            @id @default(uuid()) @db.Uuid
+  code        String            @unique // ex.: owner_operacao
+  label       String
+  sort        Int               @default(0)
+  isDefault   Boolean           @default(false) // usada quando nenhuma regra casa
+  active      Boolean           @default(true)
+  rules       PersonaRule[]
+  templates   MessageTemplate[]
+  contacts    Contact[]         @relation("ContactPersona")
+  suggestedOn Contact[]         @relation("ContactPersonaSuggested")
+
+  @@map("persona")
+}
+
+/// Regra de sugestão de persona por cargo/headline (B14). Avaliadas por prioridade, no TS.
+model PersonaRule {
+  id        String       @id @default(uuid()) @db.Uuid
+  personaId String       @db.Uuid
+  persona   Persona      @relation(fields: [personaId], references: [id], onDelete: Cascade)
+  field     PersonaField
+  pattern   String // regex, aplicado ao texto normalizado (sem acento, minúsculo)
+  priority  Int          @default(0)
+
+  @@index([personaId])
+  @@map("persona_rule")
+}
+
+/// Estrutura única da cadência (B8). Setor e persona mudam só o texto (MessageTemplate).
+model CadenceStep {
+  step                Int      @id // 1..n
+  label               String // "LinkedIn 1"
+  channel             Channel
+  offsetBusinessDays  Int // dias úteis depois do toque anterior (toque 1: depois da conexão)
+  active              Boolean  @default(true)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(6)
+
+  templates MessageTemplate[]
+
+  @@map("cadence_step")
+}
+
+/// Texto de um toque. Resolução no TS: variante A/B > subsetor > setor > persona > padrão.
+/// Editar o texto cria uma nova linha (version+1) e desativa a anterior, para a análise saber o que foi enviado.
+model MessageTemplate {
+  id                  String             @id @default(uuid()) @db.Uuid
+  code                String // ex.: IN01, WT02
+  version             Int                @default(1)
+  step                Int
+  cadenceStep         CadenceStep        @relation(fields: [step], references: [step], onDelete: Restrict)
+  sectorId            String?            @db.Uuid
+  sector              Sector?            @relation(fields: [sectorId], references: [id], onDelete: Restrict)
+  personaId           String?            @db.Uuid
+  persona             Persona?           @relation(fields: [personaId], references: [id], onDelete: Restrict)
+  experimentVariantId String?            @db.Uuid
+  experimentVariant   ExperimentVariant? @relation(fields: [experimentVariantId], references: [id], onDelete: Restrict)
+  body                String
+  active              Boolean            @default(true)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(6)
+
+  touches Touch[]
+
+  @@unique([code, version])
+  @@index([step, active])
+  @@map("message_template")
+}
+
+// ───────────────────────── Prospecção ─────────────────────────
+
+/// Empresa do núcleo (B5). Uma linha por empresa, identificada pelo nome normalizado (B5a).
+model Company {
+  id                String            @id @default(uuid()) @db.Uuid
+  name              String
+  nameKey           String            @unique // normalizado: sem acento/caixa/sufixo societário
+  gender            GrammaticalGender @default(SEM_ARTIGO) // artigo usado nas mensagens ("a"/"o")
+  sectorId          String            @db.Uuid
+  sector            Sector            @relation("CompanySector", fields: [sectorId], references: [id], onDelete: Restrict)
+  subsectorId       String?           @db.Uuid
+  subsector         Sector?           @relation("CompanySubsector", fields: [subsectorId], references: [id], onDelete: Restrict)
+  sizeId            String?           @db.Uuid
+  size              CompanySize?      @relation(fields: [sizeId], references: [id], onDelete: Restrict)
+  pipedriveOrgId    Int?
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(6)
+
+  prospections CompanyProspection[]
+  contacts     Contact[]
+  blocks       CompanyBlock[]
+
+  @@index([sectorId])
+  @@map("company")
+}
+
+/// Cada vez que um hunter prospecta a empresa. O bloqueio (B5) é calculado a partir daqui:
+/// existe prospecção de outro hunter com lastActivityAt dentro de OrgConfig.companyBlockDays.
+/// lastActivityAt é um cache mantido pelo service na mesma transação de cada atividade.
+model CompanyProspection {
+  id             String    @id @default(uuid()) @db.Uuid
+  companyId      String    @db.Uuid
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  memberId       String    @db.Uuid
+  member         Member    @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  weekId         String?   @db.Uuid // semana da prospecção ("lote")
+  week           Week?     @relation(fields: [weekId], references: [id], onDelete: Restrict)
+  prospectedOn   DateTime  @db.Date
+  lastActivityAt DateTime  @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+
+  approaches Approach[]
+
+  @@index([companyId, lastActivityAt(sort: Desc)])
+  @@index([memberId, prospectedOn])
+  @@index([weekId])
+  @@map("company_prospection")
+}
+
+/// Bloqueio manual (P1: empresa já cliente, card aberto no Pipedrive etc.).
+model CompanyBlock {
+  id          String    @id @default(uuid()) @db.Uuid
+  companyId   String    @db.Uuid
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reason      String
+  until       DateTime? @db.Date // nulo = sem prazo
+  createdById String    @db.Uuid
+  createdBy   Member    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([companyId])
+  @@map("company_block")
+}
+
+/// A pessoa (B6). Identificada por nome + empresa, sem unicidade rígida (homônimos são possíveis).
+model Contact {
+  id                 String   @id @default(uuid()) @db.Uuid
+  name               String
+  nameKey            String // nome normalizado, para reaproveitar o registro
+  companyId          String   @db.Uuid
+  company            Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobTitle           String   @default("")
+  headline           String   @default("")
+  phone              String?
+  linkedinUrl        String? // futuro: não vem na importação hoje
+  noWhatsapp         Boolean  @default(false) // B11
+  personaId          String?  @db.Uuid // persona atual (corrigida pelo hunter, B14)
+  persona            Persona? @relation("ContactPersona", fields: [personaId], references: [id], onDelete: Restrict)
+  personaSuggestedId String?  @db.Uuid // o que a regra sugeriu
+  personaSuggested   Persona? @relation("ContactPersonaSuggested", fields: [personaSuggestedId], references: [id], onDelete: Restrict)
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(6)
+
+  approaches Approach[]
+  ats        At[]
+
+  @@index([companyId, nameKey])
+  @@map("contact")
+}
+
+/// Uma prospecção de um contato por um hunter: conexão, cadência, resposta, conversa, AT (B6).
+/// Unidade de quase todas as métricas do funil de outbound.
+model Approach {
+  id                   String              @id @default(uuid()) @db.Uuid
+  contactId            String              @db.Uuid
+  contact              Contact             @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  memberId             String              @db.Uuid // hunter dono da abordagem
+  member               Member              @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  cycleId              String              @db.Uuid
+  cycle                Cycle               @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  weekId               String?             @db.Uuid // semana da importação
+  week                 Week?               @relation(fields: [weekId], references: [id], onDelete: Restrict)
+  companyProspectionId String?             @db.Uuid
+  companyProspection   CompanyProspection? @relation(fields: [companyProspectionId], references: [id], onDelete: Restrict)
+  status               ApproachStatus      @default(WAITING)
+  currentRound         Int                 @default(1) // rodada atual da cadência (retomada com recomeço = rodada 2, 3…)
+  connectedOn          DateTime?           @db.Date // conexão aceita no LinkedIn
+  cadenceStartOn       DateTime?           @db.Date // data planejada do toque 1 da rodada 1 (rodadas seguintes: Resumption.resumedAt)
+  closedAt             DateTime?           @db.Timestamptz(6)
+  closeReason          CloseReason?
+  importedAt           DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(6)
+
+  touches      Touch[]
+  responses    ContactResponse[]
+  resumptions  Resumption[]
+  followUps    FollowUpTask[]
+  ats          At[]
+
+  @@index([memberId, importedAt(sort: Desc)])
+  @@index([cycleId, status])
+  @@index([contactId])
+  @@index([weekId])
+  @@map("approach")
+}
+
+/// Um toque feito (ou pulado) da cadência (B10, B11). As datas futuras não são guardadas:
+/// são calculadas a partir do último toque feito + CadenceStep.offsetBusinessDays (dias úteis).
+model Touch {
+  id          String           @id @default(uuid()) @db.Uuid
+  approachId  String           @db.Uuid
+  approach    Approach         @relation(fields: [approachId], references: [id], onDelete: Cascade)
+  round       Int              @default(1) // rodada da cadência (retomada que recomeça = rodada 2)
+  step        Int
+  channel     Channel
+  plannedOn   DateTime         @db.Date // data planejada no momento do envio
+  sentAt      DateTime?        @db.Timestamptz(6) // nulo quando pulado
+  sentOn      DateTime?        @db.Date // dia local do envio (OrgConfig.timezone)
+  isLate      Boolean          @default(false) // sentOn > plannedOn: "cumprido (atrasado)"
+  skipped     Boolean          @default(false) // ex.: sem WhatsApp
+  templateId  String?          @db.Uuid
+  template    MessageTemplate? @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  callOutcome CallOutcome? // só para Channel.CALL (B10a)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+
+  @@unique([approachId, round, step])
+  @@index([sentOn])
+  @@index([templateId])
+  @@map("touch")
+}
+
+/// Resposta do contato numa rodada da abordagem (B12). Grava em qual toque veio, para a análise.
+model ContactResponse {
+  id           String       @id @default(uuid()) @db.Uuid
+  approachId   String       @db.Uuid
+  approach     Approach     @relation(fields: [approachId], references: [id], onDelete: Cascade)
+  round        Int          @default(1)
+  kind         ResponseKind
+  respondedOn  DateTime     @db.Date
+  originStep   Int? // toque que gerou a resposta (0 = antes do 1º toque)
+  registeredAt DateTime     @default(now()) @db.Timestamptz(6)
+
+  @@unique([approachId, round])
+  @@index([respondedOn])
+  @@map("contact_response")
+}
+
+/// Retomada (B13): o contato reaparece na fila na data marcada, com selo.
+model Resumption {
+  id         String    @id @default(uuid()) @db.Uuid
+  approachId String    @db.Uuid
+  approach   Approach  @relation(fields: [approachId], references: [id], onDelete: Cascade)
+  resumeOn   DateTime  @db.Date
+  reason     String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  resumedAt  DateTime? @db.Timestamptz(6) // quando o hunter agiu
+  startedRound Int?    // preenchido quando o hunter decidiu recomeçar a cadência (nova rodada)
+
+  @@index([resumeOn])
+  @@index([approachId])
+  @@map("resumption")
+}
+
+/// Tarefa de follow-up do funil de conversa (B12).
+model FollowUpTask {
+  id         String    @id @default(uuid()) @db.Uuid
+  approachId String    @db.Uuid
+  approach   Approach  @relation(fields: [approachId], references: [id], onDelete: Cascade)
+  memberId   String    @db.Uuid
+  member     Member    @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  title      String
+  dueOn      DateTime  @db.Date
+  doneAt     DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([memberId, dueOn])
+  @@index([approachId])
+  @@map("follow_up_task")
+}
+
+// ───────────────────────────── ATs ─────────────────────────────
+
+/// Fonte única de ATs (B16, B17, B17a). O resumo (status, scheduledCurrent, pipedriveStageId) é recalculado
+/// pelo service a partir dos AtEvent, na mesma transação. approachId nulo = fila de conciliação do LO.
+model At {
+  id                 String    @id @default(uuid()) @db.Uuid
+  type               AtType    @default(DIAGNOSTICO)
+  status             AtStatus  @default(SCHEDULED)
+  bookedAt           DateTime  @db.Timestamptz(6) // quando foi marcada: define a semana em que conta (B17)
+  scheduledOriginal  DateTime  @db.Timestamptz(6)
+  scheduledCurrent   DateTime  @db.Timestamptz(6)
+  statusAt           DateTime? @db.Timestamptz(6)
+  hunterId           String?   @db.Uuid // nulo só enquanto está na fila de conciliação (integrity.sql)
+  hunter             Member?   @relation("AtHunter", fields: [hunterId], references: [id], onDelete: Restrict)
+  cycleId            String?   @db.Uuid // ciclo em que a AT conta (do vínculo ativo do hunter), também para ATs na fila
+  cycle              Cycle?    @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  cnId               String?   @db.Uuid
+  cn                 Member?   @relation("AtCn", fields: [cnId], references: [id], onDelete: Restrict)
+  approachId         String?   @db.Uuid
+  approach           Approach? @relation(fields: [approachId], references: [id], onDelete: Restrict)
+  contactId          String?   @db.Uuid
+  contact            Contact?  @relation(fields: [contactId], references: [id], onDelete: Restrict)
+  // Entrada crua da skill: usada na conciliação por nome + empresa. Não é cópia do contato.
+  prospectNameRaw    String
+  companyNameRaw     String
+  jobTitleRaw        String?
+  linkedinRaw        String?
+  channelRaw         String?
+  prospectingReason  String?
+  fichaRaw           String? // texto original da Ficha
+  fichaMessage       String?
+  origin             Origin
+  reconciledAt       DateTime? @db.Timestamptz(6)
+  reconciledById     String?   @db.Uuid
+  reconciledBy       Member?   @relation("AtReconciledBy", fields: [reconciledById], references: [id], onDelete: Restrict)
+  pipedriveDealId    Int?      @unique
+  pipedrivePersonId  Int?
+  pipedriveOrgId     Int?
+  pipedriveStageId   Int?
+  createdAt          DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(6)
+
+  events             AtEvent[]
+  pipedriveActivities AtPipedriveActivity[]
+
+  @@index([bookedAt])
+  @@index([cycleId, bookedAt])
+  @@index([hunterId, bookedAt])
+  @@index([approachId])
+  @@index([status])
+  @@map("at")
+}
+
+/// Log append-only da AT (marcada, remarcada, no-show, realizada, cancelada, etapa do Pipedrive).
+model AtEvent {
+  id                    String      @id @default(uuid()) @db.Uuid
+  atId                  String      @db.Uuid
+  at                    At          @relation(fields: [atId], references: [id], onDelete: Restrict)
+  type                  AtEventType
+  occurredAt            DateTime    @db.Timestamptz(6)
+  previousScheduledFor  DateTime?   @db.Timestamptz(6)
+  newScheduledFor       DateTime?   @db.Timestamptz(6)
+  reason                String?
+  author                String?
+  origin                Origin
+  pipedriveRef          String?
+  pipedriveStageId      Int?
+  createdAt             DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@unique([origin, pipedriveRef])
+  @@index([atId, occurredAt])
+  @@map("at_event")
+}
+
+/// Atividades do Pipedrive ligadas à AT (antes eram 4 colunas fixas em ats).
+model AtPipedriveActivity {
+  atId       String @db.Uuid
+  at         At     @relation(fields: [atId], references: [id], onDelete: Cascade)
+  kind       String // "at", "tp1", "tp3", "tp4"…
+  activityId Int    @unique
+
+  @@id([atId, kind])
+  @@map("at_pipedrive_activity")
+}
+
+// ───────────────────────── Espelho do Pipedrive (somente leitura no app) ─────────────────────────
+
+/// Mapa das etapas do funil no Pipedrive deste núcleo (B18).
+model PipedriveStage {
+  stageId          Int         @id
+  name             String
+  sort             Int
+  funnelStage      FunnelStage @default(OTHER)
+  countsAsAdvance  Boolean     @default(false) // Aprofundamento Marcada e Proposta Agendada
+  targetDays       Int? // meta de tempo na etapa (antigo dashboard_tempo_etapas)
+
+  @@map("pipedrive_stage")
+}
+
+model PdDeal {
+  dealId          Int          @id
+  title           String
+  status          PdDealStatus
+  pipelineId      Int?
+  stageId         Int?
+  orgId           Int?
+  personId        Int?
+  memberId        String?      @db.Uuid // hunter, resolvido pelo campo customizado/aliases
+  member          Member?      @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  isOutbound      Boolean      @default(false)
+  entryChannel    String?
+  jobTitle        String?
+  companySize     String?
+  labels          Int[]        @default([])
+  value           Decimal?     @db.Decimal(14, 2)
+  currency        String?
+  lostReason      String?
+  addTime         DateTime?    @db.Timestamptz(6)
+  stageChangeTime DateTime?    @db.Timestamptz(6)
+  wonTime         DateTime?    @db.Timestamptz(6)
+  lostTime        DateTime?    @db.Timestamptz(6)
+  updateTime      DateTime?    @db.Timestamptz(6)
+  syncedAt        DateTime     @db.Timestamptz(6)
+
+  stages PdDealStage[]
+  tasks  PdTask[]
+
+  @@index([isOutbound, status])
+  @@index([memberId])
+  @@map("pd_deal")
+}
+
+model PdDealStage {
+  dealId    Int
+  deal      PdDeal    @relation(fields: [dealId], references: [dealId], onDelete: Cascade)
+  stageId   Int
+  enteredAt DateTime  @db.Timestamptz(6)
+  leftAt    DateTime? @db.Timestamptz(6)
+
+  @@id([dealId, stageId, enteredAt])
+  @@index([stageId, enteredAt])
+  @@map("pd_deal_stage")
+}
+
+model PdTask {
+  activityId       Int       @id
+  dealId           Int
+  deal             PdDeal    @relation(fields: [dealId], references: [dealId], onDelete: Cascade)
+  memberId         String?   @db.Uuid
+  member           Member?   @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  subject          String
+  type             String?
+  dueDate          DateTime? @db.Date
+  done             Boolean   @default(false)
+  addTime          DateTime? @db.Timestamptz(6)
+  markedAsDoneTime DateTime? @db.Timestamptz(6)
+
+  @@index([memberId, dueDate])
+  @@map("pd_task")
+}
+
+/// Payload bruto de cada webhook. Purga de 90 dias no cron diário.
+model PipedriveWebhookLog {
+  id          BigInt    @id @default(autoincrement())
+  event       String?
+  objectId    Int?
+  payload     Json
+  receivedAt  DateTime  @default(now()) @db.Timestamptz(6)
+  processedAt DateTime? @db.Timestamptz(6)
+  error       String?
+
+  @@index([receivedAt])
+  @@map("pipedrive_webhook_log")
+}
+
+// ───────────────────────── Teste A/B (B15) ─────────────────────────
+
+model Experiment {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  status      ExperimentStatus @default(PLANNED)
+  startWeekId String           @db.Uuid
+  startWeek   Week             @relation("ExperimentStartWeek", fields: [startWeekId], references: [id], onDelete: Restrict)
+  endWeekId   String           @db.Uuid
+  endWeek     Week             @relation("ExperimentEndWeek", fields: [endWeekId], references: [id], onDelete: Restrict)
+  conclusion  String?
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime         @updatedAt @db.Timestamptz(6)
+
+  variants ExperimentVariant[]
+
+  @@map("experiment")
+}
+
+model ExperimentVariant {
+  id           String     @id @default(uuid()) @db.Uuid
+  experimentId String     @db.Uuid
+  experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  label        String // "A", "B"
+  sort         Int        @default(0)
+
+  templates   MessageTemplate[]
+  allocations Allocation[]
+
+  @@unique([experimentId, label])
+  @@map("experiment_variant")
+}
+
+// ───────────────────────── Competição (B23) ─────────────────────────
+
+/// Pesos da pontuação. cycleId nulo = padrão para todos os ciclos.
+model ScoringRule {
+  id      String       @id @default(uuid()) @db.Uuid
+  cycleId String?      @db.Uuid
+  cycle   Cycle?       @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  event   ScoringEvent
+  points  Decimal      @db.Decimal(8, 2)
+
+  // unicidade (cycleId, event) com NULLS NOT DISTINCT: integrity.sql
+  @@map("scoring_rule")
+}
+
+/// Foto congelada do resultado de cada hunter quando um ciclo/hackathon fecha.
+model CycleSnapshot {
+  id       String   @id @default(uuid()) @db.Uuid
+  cycleId  String   @db.Uuid
+  cycle    Cycle    @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+  memberId String   @db.Uuid
+  member   Member   @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  points   Decimal  @db.Decimal(10, 2)
+  data     Json // contagens no momento do fechamento (envios por toque, ATs, etc.)
+  frozenAt DateTime @db.Timestamptz(6)
+
+  @@unique([cycleId, memberId])
+  @@map("cycle_snapshot")
+}
+
+// ───────────────────────── Auditoria (B25a) ─────────────────────────
+
+model AuditLog {
+  id       String   @id @default(uuid()) @db.Uuid
+  actorId  String?  @db.Uuid
+  actor    Member?  @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action   String // ex.: "cycle.close", "company.unblock", "approach.delete"
+  entity   String
+  entityId String?
+  data     Json?
+  at       DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([entity, entityId])
+  @@index([at])
+  @@map("audit_log")
 }
