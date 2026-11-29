@@ -2,9 +2,9 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P3B.4 Vercel deploy + first real login (waiting on user)
-- **Last completed:** Prisma pool tuned for serverless; branch `chore/migration-001` pushed to GitHub
-- **Next action:** (1) User fixes Google `redirect_uri_mismatch` (add `http://localhost:3000/api/auth/callback/google`), adds `ADMIN_EMAILS` to `web/.env`, logs in locally; the agent checks in the DB that `member.userId` is linked and `isAdmin=true`. Last check: 0 users, `ADMIN_EMAILS` empty, the Google callback never reached the app. (2) Vercel setup per P3B.4. (3) Phase 6.
+- **Current step:** P3B.4 Vercel login (button on Vercel did nothing)
+- **Last completed:** First real local login OK (user created, member linked by e-mail, isAdmin via ADMIN_EMAILS). Google button now shows errors instead of failing silently.
+- **Next action:** Push the button fix so Vercel redeploys, retry login on the production domain and read the error toast / Vercel logs (suspects: DB connection from Vercel, a missing env var, or BETTER_AUTH_URL ≠ production domain). Production and local share the same Supabase DB for now.
 
 ## Last checkpoint (after P3B.2a)
 lint ✓ · tsc ✓ · vitest 60/60 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -45,4 +45,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P5.9 | @react-email/render 2.3.1; Phase 5 closed; checkpoint green | 8fb548e |
 | 2026-11-29 | P3B.1–3B.2 | Supabase project ready (user); fixed DATABASE_URL typo (`ppostgresql`); both URLs OK; approved schema applied via migrate deploy; build red until 3B.2a | cdcee6a |
 | 2026-11-29 | P3B.2a + seed | Authorization moved to member/cycle_member; migration 0200 (persona_rule regex-only, partial NULLS NOT DISTINCT indexes so Prisma diff ignores them); NTec seed (idempotent); persona matcher passes all old test cases; fixed public GET /api/users/[id] and getUserFromRequest 500; 60 tests; prod server probed OK | d726e02 |
-| 2026-11-29 | P3B.4 (code) | DATABASE_POOL_MAX (1 on Vercel, 5 local) + pg timeouts; pushed branch to GitHub | (this commit) |
+| 2026-11-29 | P3B.4 (code) | DATABASE_POOL_MAX (1 on Vercel, 5 local) + pg timeouts; pushed branch to GitHub | aa43382 |
+| 2026-11-29 | P3B.4 | Local login end-to-end OK; Google button shows errors (it used to ignore { error }) | (this commit) |
