@@ -18,19 +18,19 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - [x] **S0.1** Create `docs/plans/` (INDEX, _TEMPLATE, 001-migration), "Plans" section in `CLAUDE.md`, vault pointer `03 Projetos/outbound-ntec.md`.
 
 ## Phase 0: Toolchain baseline
-- [ ] **P0.1** `corepack enable`; pin `"packageManager": "pnpm@10.x"` in root `package.json` (lockfile v9.0 is compatible).
-- [ ] **P0.2** Add `engines.node: ">=24"` (local Node is 26; CI uses EOL Node 20).
-- [ ] **P0.3** Run checkpoint on the untouched template (lint, tsc, build). Record baseline in STATE.md.
+- [x] **P0.1** `corepack enable`; pin `"packageManager": "pnpm@12.23.0"`. Done: no corepack on Node 26, user installed pnpm 12; pnpm 12 reads settings only from `pnpm-workspace.yaml` (`allowBuilds`).
+- [x] **P0.2** Add `engines.node: ">=24"` (local Node is 26; CI uses EOL Node 20).
+- [x] **P0.3** Run checkpoint on the untouched template (lint, tsc, build). Record baseline in STATE.md.
 
 ## Phase 1: Remove mobile, clean repo
-- [ ] **P1.1** Delete `mobile/`; remove it from `pnpm-workspace.yaml`.
-- [ ] **P1.2** Delete `.github/workflows/eas.yml` and `mobile-release.yml`. Align `ci-web.yml` to pinned pnpm + Node 24.
-- [ ] **P1.3** Remove mobile branches from `.husky/pre-commit` and `.husky/pre-push`.
-- [ ] **P1.4** `web/src/auth.ts`: drop `expo()` plugin, `@better-auth/expo` import + dep, `deployteste://` trustedOrigins.
-- [ ] **P1.5** `.claude/`: delete `skills/new-screen`; remove mobile scope from `setup` and `check` skills.
-- [ ] **P1.6** Remove mobile from `CLAUDE.md` and `README.md`; rename root package `noctiluz-monorepo` → `outbound-ntec`.
-- [ ] **P1.7** Remove root `pnpm.overrides` (react, react-dom, @types/react, existed only for Expo sync).
-- [ ] **P1.8** (optional, own commit) Remove `node-linker=hoisted` from `.npmrc`; fix phantom deps or revert.
+- [x] **P1.1** Delete `mobile/`; remove it from `pnpm-workspace.yaml`.
+- [x] **P1.2** Delete `.github/workflows/eas.yml` and `mobile-release.yml`. Align `ci-web.yml` to pinned pnpm + Node 24.
+- [x] **P1.3** Remove mobile branches from `.husky/pre-commit` and `.husky/pre-push`.
+- [x] **P1.4** `web/src/auth.ts`: drop `expo()` plugin, `@better-auth/expo` import + dep, `deployteste://` trustedOrigins.
+- [x] **P1.5** `.claude/`: delete `skills/new-screen`; remove mobile scope from `setup` and `check` skills.
+- [x] **P1.6** Remove mobile from `CLAUDE.md` and `README.md`; rename root package `noctiluz-monorepo` → `outbound-ntec`.
+- [x] **P1.7** Remove root `pnpm.overrides` (react, react-dom, @types/react, existed only for Expo sync).
+- [x] **P1.8** Removed `.npmrc` in P0 (pnpm 12 ignored it; isolated layout works).
 - [ ] **P1.9** List demo code for the user to confirm (not auto-delete): `materias`, `aprender`, `teste`, `Embarcar`, `CarouselExample`, PostHog rewrites in `next.config.ts`, AWS/PostHog in `.env.example`.
 
 ## Phase 2: Dead dependencies (grep both quote styles first)
@@ -60,8 +60,12 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - [ ] **P5.7** `@types/node` → Node 24 major.
 - [ ] **P5.8** TypeScript 7: **held** (typescript-eslint peer `>=4.8.4 <6.1.0`). Latest 5.x; recheck later.
 
-## Phase 6: Port the old repo (BLOCKED: need GitHub URL)
-- [ ] **P6.0** Get URL; clone read-only to scratchpad; diff stack/deps; map routes/services/models/pages to controller/service/schema; split into steps here. Decide P1.9 demo code removal.
+## Phase 6: Port the old repo (siteProspec-o)
+- [x] **P6.0** Clone + analyse → [old-repo-analysis.md](old-repo-analysis.md).
+- [ ] **P6.1** Decisions pending (DB strategy, auth migration, tenancy model) → then split into steps here.
+
+## Design constraint: multi-tenant later
+Only the owner's usage is built now, but avoid choices that block tenants later: no hardcoded team/Pipedrive config in code (put it in DB/config), tenant-scoped settings and theming, authz in services not in the DB.
 
 ## Verification
 - Full checkpoint green at each phase end, incl. e2e login/register against Supabase.
