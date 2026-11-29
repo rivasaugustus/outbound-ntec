@@ -4,7 +4,7 @@
 - **Updated:** 2026-11-29
 - **Current step:** P3A.1
 - **Last completed:** P1.9 + Phase 2 demo code and dead deps removed (see git log)
-- **Next action:** P3A.1: switch `web/prisma/schema.prisma` to postgresql + `directUrl`, drop `@map("_id")`, regenerate Better Auth models. Order after that: 3A → 4 → 5 → (3B when user has Supabase project) → 6.
+- **Next action:** P3A.1: switch `web/prisma/schema.prisma` to postgresql + `directUrl`, drop `@map("_id")`, regenerate Better Auth models. Order: 3A → D (data-model redesign) → 4 → 5 → 3B → 6.
 
 ## Last checkpoint (after Phase 2)
 lint ✓ · tsc ✓ · vitest 2/2 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -25,4 +25,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P0 | pnpm 12.23.0 pinned, settings → pnpm-workspace.yaml, .npmrc removed. Build failed on duplicate @types/react (fixed by P1) | bbc0a45 |
 | 2026-11-29 | P1.1-P1.7 | Mobile removed; checkpoint green | cdea4da |
 | 2026-11-29 | P6.0 | Old repo analysed → old-repo-analysis.md | 70a6815 |
-| 2026-11-29 | P1.9, P2 | Decisions recorded; demo code + embla, vaul, @auth/prisma-adapter, ts-node, bcryptjs removed; checkpoint green | (this commit) |
+| 2026-11-29 | P1.9, P2 | Decisions recorded; demo code + embla, vaul, @auth/prisma-adapter, ts-node, bcryptjs removed; checkpoint green | dbde8df |
+| 2026-11-29 | rev 2 | User chose full data-model redesign; Phase D added before 3B | (this commit) |

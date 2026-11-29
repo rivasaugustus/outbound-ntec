@@ -43,7 +43,10 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - **DB:** new Supabase project. Rebuild the old schema there, `prisma db pull` to get the Prisma schema, keep triggers/SQL functions as raw SQL migrations. One-time data copy from the old project at cutover; old app stays live until then.
 - **Auth:** Better Auth with **Google only, restricted to @polijunior.com.br**. Better Auth user ids = uuid, so old `auth.users` ids are kept at cutover (users matched by email) and every `user_id` FK still works.
 - **Multi-tenant = each member forks the repo.** No `tenant_id`. Keep team-specific things (Pipedrive ids, admin emails, goals, branding/theme) in config/env/DB, never hardcoded, and document how to fork.
+- **Data model: full redesign** before creating the Supabase project (see Phase D; findings in old-repo-analysis.md). Cheapest moment since the frontend is rewritten anyway.
 - **Frontend:** whole new UI. Port business logic (`src/lib/*.ts` + tests), data model and server functions; not the old components.
+
+**Order:** 3A → D → 4 → 5 → 3B → 6.
 
 ## Phase 3A: Postgres + auth on the template models (no DB needed)
 - [ ] **P3A.1** `schema.prisma`: provider `postgresql`, `directUrl = env("DIRECT_URL")`, drop `@map("_id")`; regenerate Better Auth models (`npx @better-auth/cli generate`).
@@ -52,11 +55,23 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - [ ] **P3A.4** `.env.example`: `DATABASE_URL` (Supabase pooled 6543 `?pgbouncer=true`), `DIRECT_URL` (5432), `GOOGLE_ID/SECRET`, `ALLOWED_EMAIL_DOMAIN=polijunior.com.br`.
 - [ ] **P3A.5** `idSchema` uuid check stays valid with uuid ids; update tests/mocks.
 
-## Phase 3B: Old schema into the new Supabase project (BLOCKED: user creates project + fills web/.env)
-- [ ] **P3B.1** User: create Supabase project, put `DATABASE_URL`/`DIRECT_URL` in `web/.env`, set up Google OAuth client.
-- [ ] **P3B.2** Build a baseline SQL from the 39 old migrations, adapted: FKs `auth.users` → `public."user"`; drop RLS policies and `auth.uid()`; drop `handle_new_user`/`grant_admin_on_confirm` (moved to Better Auth hooks + config); keep business triggers.
-- [ ] **P3B.3** Apply it, `prisma db pull`, merge with Better Auth models, create baseline migration `0_init` (`prisma migrate diff` + `migrate resolve --applied`).
-- [ ] **P3B.4** CI test DB decision (integration tests mock `@/auth`; services may need a real DB) + secrets.
+## Phase D: Data-model design (no DB; deliverables in `docs/data-model/`)
+Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per column, ETL rules), `decisions.md` (ADRs), draft `web/prisma/schema.prisma` + generated SQL.
+- [ ] **D1** Identity + config: Better Auth `user` (uuid) + one `member` table (replaces profiles/user_roles/time_comercial: role enum hunter|cn|admin, pipedrive_user_id, login, apelidos, message_name, gender, active). User FKs `Restrict`, deactivate instead of delete. `org_config` single row (timezone, Pipedrive pipeline/stage map/field keys/label, AT types). Admins from env `ADMIN_EMAILS`.
+- [ ] **D2** Lookups instead of CHECKs/hardcoding: personas (match rules as data), portes, sectors (2 levels), holidays, message_templates, sector_templates. Per-fork seeds in `web/prisma/seed/` (NTec default).
+- [ ] **D3** Core: `contacts` slimmed (company_id + company_name_raw, persona_id, status enum, member_id, period_id); `cadence_steps(step, channel, offset_business_days, active)`; `contact_touches(contact_id, step, channel, sent_at, template_id, unique(contact_id, step))`; `contact_stage_events(contact_id, stage, occurred_on, registered_at, source)`; `contact_responses`; `contact_followups`.
+- [ ] **D4** ATs: `ats` single source; `at_eventos` append-only; summary computed in TS service in the same transaction (port `resumoAt`); no copied contact fields.
+- [ ] **D5** Competition/dashboard: periods (absorb competition_settings), groups, subgroups, period_members, period_snapshots, goals, safras (`UNIQUE(inicio)`), alocacoes, ciclo_metas, ab_*. `ranking` as SQL query using `org_config.timezone` + `respondeu_em` (fixes UTC bug).
+- [ ] **D6** Pipedrive mirror: pd_cards, pd_card_etapas, pd_tasks (bigint PD ids), `hunter_login` → member FK; webhook log 90-day purge.
+- [ ] **D7** DB keeps PK/FK/UNIQUE/CHECK/enums + non-declarative integrity triggers (sector/subsector, ≤2 hunters per alocação) in a raw migration; logic → TS; `@updatedAt`. Drop templates, sync_log, sync_settings, admin_attempts, competition_settings.
+- [ ] **D8** timestamptz for events, `date` for business days via org timezone; indexes per planned queries.
+- [ ] **D9** `prisma validate` + `prisma migrate diff --from-empty --to-schema-datamodel`; `mapping.md` covers every old table/column (mapped | dropped | derived).
+- [ ] **D10** Review gate: user approves `docs/data-model/README.md`.
+
+## Phase 3B: Create Supabase project + apply schema (needs user)
+- [ ] **P3B.1** User: create Supabase project, fill `web/.env` (`DATABASE_URL` pooled 6543, `DIRECT_URL` 5432), Google OAuth client.
+- [ ] **P3B.2** `prisma migrate dev --name init` + raw-SQL integrity triggers + NTec seed.
+- [ ] **P3B.3** CI test DB + secrets.
 
 ## Phase 4: Minor/patch within current majors
 - [ ] **P4.1** `pnpm up -r` (no `--latest`), checkpoint.
@@ -71,14 +86,14 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - [ ] **P5.7** `@types/node` → Node 24 major.
 - [ ] **P5.8** TypeScript 7: **held** (typescript-eslint peer `>=4.8.4 <6.1.0`). Latest 5.x; recheck later.
 
-## Phase 6: Port the old repo (siteProspec-o) — after 3B
+## Phase 6: Port the old repo (siteProspec-o) — after 3B, on the redesigned model
 - [x] **P6.0** Clone + analyse → [old-repo-analysis.md](old-repo-analysis.md).
-- [ ] **P6.1** Port pure business logic `src/lib/*.ts` + Vitest tests (cadencia, fila, enriquecimento, persona, resumoAt…) into `web/src/lib/outbound/`.
+- [ ] **P6.1** Port pure business logic `src/lib/*.ts` + Vitest tests (cadencia, fila, enriquecimento, persona, resumoAt…) into `web/src/lib/outbound/`, adapted to touches/stage-events; no SQL twins.
 - [ ] **P6.2** Services + schemas + routes per feature (contacts, companies, templates, settings, sectors, holidays, ats/at_eventos), replacing RLS with session + `user_id` checks; admin checks for service-role-only tables.
 - [ ] **P6.3** Admin: periods/groups/goals/ranking, dashboard queries (port the 59 server functions).
 - [ ] **P6.4** Public contracts at the same paths: `/api/public/ats`, `/api/public/pipedrive/webhook`, `/api/public/pipedrive/sincronizar` (+ `vercel.json` cron), `/api/public/planilha/*.csv`, export-sheet. Pipedrive ids → config.
 - [ ] **P6.5** New frontend (separate plan 002 once the backend is in).
-- [ ] **P6.6** Cutover: ETL old project → new (users by email with same uuid, all tables), smoke test, switch webhook/skill URLs.
+- [ ] **P6.6** ETL `scripts/etl-from-old/` implementing `mapping.md`; dry-run on a copy, compare counts + per-hunter ranking (list UTC-bug diffs); cut over, switch webhook/skill URLs.
 - [ ] **P6.7** Fork guide: `docs/FORKING.md` (what to change: env, Pipedrive config, branding, admin emails).
 
 ## Verification
