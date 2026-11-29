@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-only-placeholder-secret-not-used-in-prod' }} # CI fallback; never deployed
     steps:
       - uses: actions/checkout@v4
 
@@ -81,7 +81,7 @@ jobs:
     if: github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'dev')
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-only-placeholder-secret-not-used-in-prod' }} # CI fallback; never deployed
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       # Add any additional service secrets your project requires (e.g. RESEND_API_KEY, GOOGLE_ID)
     steps:
