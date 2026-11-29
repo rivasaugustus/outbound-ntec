@@ -2,9 +2,9 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P3B.3 + first real login (waiting on user)
-- **Last completed:** P3B.2a authorization on member/cycle_member + NTec seed; build green again; production server probed against Supabase (pooled URL OK)
-- **Next action:** User adds `ADMIN_EMAILS=<own e-mail>` to `web/.env` (the agent was not allowed to write it), runs `pnpm --filter web dev` and logs in with Google at http://localhost:3000/login. Then check that `member.userId` got linked and `isAdmin=true`. Then P3B.3 (CI: integration tests mock the DB today; e2e needs a test DB + secrets) and Phase 6 (port logic, ETL).
+- **Current step:** P3B.4 Vercel deploy + first real login (waiting on user)
+- **Last completed:** Prisma pool tuned for serverless; branch `chore/migration-001` pushed to GitHub
+- **Next action:** (1) User fixes Google `redirect_uri_mismatch` (add `http://localhost:3000/api/auth/callback/google`), adds `ADMIN_EMAILS` to `web/.env`, logs in locally; the agent checks in the DB that `member.userId` is linked and `isAdmin=true`. Last check: 0 users, `ADMIN_EMAILS` empty, the Google callback never reached the app. (2) Vercel setup per P3B.4. (3) Phase 6.
 
 ## Last checkpoint (after P3B.2a)
 lint ✓ · tsc ✓ · vitest 60/60 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -44,4 +44,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P5.6 | lucide-react 1.84.0, no icon renames needed; checkpoint green | f5b2fe6 |
 | 2026-11-29 | P5.9 | @react-email/render 2.3.1; Phase 5 closed; checkpoint green | 8fb548e |
 | 2026-11-29 | P3B.1–3B.2 | Supabase project ready (user); fixed DATABASE_URL typo (`ppostgresql`); both URLs OK; approved schema applied via migrate deploy; build red until 3B.2a | cdcee6a |
-| 2026-11-29 | P3B.2a + seed | Authorization moved to member/cycle_member; migration 0200 (persona_rule regex-only, partial NULLS NOT DISTINCT indexes so Prisma diff ignores them); NTec seed (idempotent); persona matcher passes all old test cases; fixed public GET /api/users/[id] and getUserFromRequest 500; 60 tests; prod server probed OK | (this commit) |
+| 2026-11-29 | P3B.2a + seed | Authorization moved to member/cycle_member; migration 0200 (persona_rule regex-only, partial NULLS NOT DISTINCT indexes so Prisma diff ignores them); NTec seed (idempotent); persona matcher passes all old test cases; fixed public GET /api/users/[id] and getUserFromRequest 500; 60 tests; prod server probed OK | d726e02 |
+| 2026-11-29 | P3B.4 (code) | DATABASE_POOL_MAX (1 on Vercel, 5 local) + pg timeouts; pushed branch to GitHub | (this commit) |
