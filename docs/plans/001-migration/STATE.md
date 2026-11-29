@@ -17,6 +17,7 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 - Draft schema checks (Prisma 7, run from `web/`): `pnpm exec prisma validate --schema ../docs/data-model/schema.draft.prisma`, then `pnpm exec prisma migrate diff --from-empty --to-schema ../docs/data-model/schema.draft.prisma --script > ../docs/data-model/schema.draft.sql`, then `integrity.check.mjs` (see its header).
 
 ## Held back (package → reason)
+- `eslint` 10 → eslint-config-next 16.4.6 depends on eslint-plugin-react (peer ≤9.7), eslint-plugin-jsx-a11y and eslint-plugin-import (peer ≤9). Recheck when eslint-config-next updates.
 - `typescript` 7 → typescript-eslint peer range is `>=4.8.4 <6.1.0`.
 - `prisma` 8.0.0-rc → pre-release on npm `latest` tag; staying on stable 7.10.1.
 
@@ -37,4 +38,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | D (review fixes) | Advisor review fixes (nullable at.hunterId + queue CHECKs, at.cycleId, NULLS NOT DISTINCT, week overlap exclusion, future-proof RLS revoke, ETL identity via member.id, 3B auth step); integrity tested 25/25 on Postgres 17 | 3a207d7 |
 | 2026-11-29 | D10 | Review answers: cycles never overlap (one active + date exclusion); retomada restart = round 2 (touch.round, response per round); integrity 32/32 | e9ec0b8 |
 | 2026-11-29 | P4.1 | Minor/patch updates; react-hooks v7 lint fixes (use-mobile → useSyncExternalStore, sidebar skeleton useState); removed unused input components/validators; checkpoint green | 983a3e1 |
-| 2026-11-29 | P5.2 | Prisma 7.10.1 + adapter-pg + prisma.config.ts; smoke test on PGlite OK; Turbopack warnings gone; checkpoint green | (this commit) |
+| 2026-11-29 | P5.2 | Prisma 7.10.1 + adapter-pg + prisma.config.ts; smoke test on PGlite OK; Turbopack warnings gone; checkpoint green | d9d0f86 |
+| 2026-11-29 | P5.4 | ESLint 10 held (plugin peers); removed unused @eslint/eslintrc | (this commit) |

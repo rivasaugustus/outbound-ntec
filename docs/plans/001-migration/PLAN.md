@@ -83,7 +83,7 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 - [x] **P5.1** Next + React + eslint-config-next: no major available (latest are 16.x / 19.x, done in P4).
 - [x] **P5.2** (after P3A) Prisma 6 → 7.10.1. Done: `prisma-client` generator, `web/prisma.config.ts` (CLI → DIRECT_URL, dotenv), `@prisma/adapter-pg` at runtime (DATABASE_URL), enums from `@/generated/prisma/enums`. Smoke-tested db push + client read/write on PGlite. Draft schema ported (identical SQL). (stable `prev` tag; npm `latest` is 8.0.0-rc, skip). Pin CLI = client. Follow 7.x upgrade guide (generator, `prisma.config.ts`), update `onlyBuiltDependencies`.
 - [x] **P5.3** better-auth → 1.7: already reached in P4 (minor inside ^1.5.5).
-- [ ] **P5.4** ESLint 9 → 10 if eslint-config-next and typescript-eslint support it.
+- [x] **P5.4** ESLint 9 → 10: **held** (eslint-config-next 16.4.6 pulls eslint-plugin-react ≤9.7, jsx-a11y ≤9, import ≤9 peers). Removed unused `@eslint/eslintrc`.
 - [ ] **P5.5** Vitest 4 → 5 (+ `@vitest/coverage-v8` exact match), `@vitejs/plugin-react` 6, `vite-tsconfig-paths` 6, jsdom 31, `@testing-library/jest-dom` 8.
 - [ ] **P5.9** `@react-email/render` 1 → 2 (peer of resend; check resend's peer range first).
 - [ ] **P5.6** lucide-react 0.x → 1.x; fix renamed icons.
