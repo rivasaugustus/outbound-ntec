@@ -1,6 +1,6 @@
 ---
 tipo: contexto
-status: em refinamento (rodada 2)
+status: fechado (D0 concluído; pendências não bloqueantes na seção 16)
 tags: [outbound-ntec, data-model, contexto]
 criado: 2026-11-29
 ---
@@ -350,7 +350,7 @@ criado: 2026-11-29
 
 ---
 
-## 14. Regras de negócio consolidadas (depois da rodada 1)
+## 14. Regras de negócio consolidadas (rodadas 1 e 2)
 > Estas regras serão a base do modelo de dados. Se alguma estiver errada, corrija aqui mesmo.
 
 **Pessoas**
@@ -360,35 +360,40 @@ criado: 2026-11-29
 - **B4.** O hunter vê apenas os próprios números. A liderança vê tudo. A pontuação e o ranking são restritos.
 
 **Empresas e contatos**
-- **B5.** A empresa pertence ao **núcleo**. Quando um hunter cadastra uma empresa, ela fica **bloqueada para qualquer outro hunter por 3 meses**. O bloqueio é rígido (a plataforma recusa o cadastro).
-- **B6.** O contato (pessoa) é **um registro único** com histórico. Se a mesma pessoa voltar em outro ciclo ou com outro hunter, ela ganha uma **nova abordagem** ligada ao mesmo contato.
+- **B5.** A empresa pertence ao **núcleo**. Quando um hunter cadastra uma empresa, ela fica **bloqueada para qualquer outro hunter até 3 meses depois da última atividade** (cadastro, toque, resposta, AT). Cada atividade nova estende o prazo. O bloqueio é rígido (a plataforma recusa o cadastro) (R1).
+- **B5a.** A empresa é identificada **pelo nome**, normalizado: sem acentos nem caixa, sem sufixos como Ltda, S.A., ME, sem espaços extras (R3). Proposta: quando houver nome *parecido*, mostrar um aviso, e o LO pode juntar duplicatas.
+- **B6.** **Não existe bloqueio de contato**, só de empresa (R4). A importação não traz a URL do LinkedIn, então o contato é identificado por **nome + empresa**. Se a mesma pessoa voltar mais tarde, a plataforma **reaproveita o registro** quando nome e empresa batem. Cada nova prospecção é uma **abordagem** ligada ao contato. Não há garantia contra homônimos; isso é aceitável.
 - **B7.** Só entram na plataforma as conexões **aceitas**. Não se mede convite enviado. A auditoria servia para conferir se o hunter está importando tudo.
 
 **Cadência**
 - **B8.** Existe **uma estrutura de cadência** (hoje 5 toques, WhatsApp e LinkedIn; a cold call entra no futuro). Setor e persona mudam só o **texto** das mensagens.
 - **B9.** Quando a cadência é alterada, todos os contatos passam para a nova versão. Cada toque grava o modelo usado.
-- **B10.** "Cumprir a cadência" = fazer **todos os toques previstos para o dia**. O toque atrasado ainda pode ser feito, mas a cadência daquele contato **para** até ele ser feito e o toque fica marcado como **atrasado** (visível para o hunter e para o LO).
+- **B10.** "Cumprir a cadência" = fazer **todos os toques previstos para o dia**. O toque atrasado ainda pode ser feito e conta como **cumprido (atrasado)**. Enquanto ele não é feito, a cadência daquele contato **para**. Quando é feito, **os toques seguintes andam junto**: a próxima data é calculada a partir do dia real do envio, em dias úteis (R5, R6). O LO e o hunter veem a % de toques feitos no dia e o número de atrasados.
+- **B10a.** A **cold call** (canal futuro) registra o **resultado** (atendeu, não atendeu, caixa postal, positivo, negativo) (R7).
 - **B11.** Contato sem WhatsApp: o toque de WhatsApp é **pulado** e não conta como pendente.
-- **B12.** Resposta: **positiva** ou **negativa**. A positiva vira uma **conversa** até marcar a AT.
+- **B12.** Resposta: **positiva** ou **negativa**. A positiva entra num **funil de conversa**: o hunter cria **tarefas de follow-up** com data para garantir a marcação. A conversa termina em **AT marcada** ou em **concluído**, quando o hunter encerra (R9).
 - **B13.** Retomada: o contato **reaparece na fila** na data marcada, com um selo de retomada, e o hunter decide o que fazer.
 - **B14.** A persona é **sugerida pelo cargo** e o hunter pode corrigir. A análise usa a persona corrigida.
-- **B15.** Teste A/B: em algumas semanas, uma dupla de hunters roda cadências diferentes e a plataforma compara os resultados.
+- **B15.** Teste A/B: em algumas semanas, uma dupla de hunters roda cadências com **mensagens diferentes**, com a mesma estrutura. As métricas que decidem são a **taxa de resposta**, as **respostas positivas** e as **ATs** (R8).
 
 **AT e funil**
 - **B16.** A AT chega pela skill com **nome + empresa**. Quando não dá para identificar o contato, ela vai para uma **fila de conciliação do LO**.
-- **B17.** A AT conta na **semana em que foi marcada** (registrada). O reagendamento **não conta de novo**.
+- **B17.** A AT conta na **semana em que foi marcada** (registrada). O reagendamento **não conta de novo**. Cancelamento e no-show **continuam contando** na semana, mas na pontuação e nas métricas de avanço valem **menos** que uma AT realizada (R10).
+- **B17a.** A AT marcada pelo hunter = "AT Diagnóstico Marcada" no Pipedrive (R11). **Toda AT tem um hunter**: o mesmo que fez a abordagem e registrou a AT. Não existe AT sem hunter (R12).
 - **B18.** O funil depois da AT vem do Pipedrive: AT Diagnóstico Realizada → AT Aprofundamento Marcada → Proposta Agendada → Negociação → Aprovação Verbal. **"Avanço"** = chegar em AT Aprofundamento Marcada ou Proposta Agendada. Perdas e cancelamentos entram na análise.
 - **B19.** A análise por setor usa o **setor da empresa**, e não o setor da alocação do hunter.
 
 **Ciclos, semanas e metas**
-- **B20.** O LO define o ciclo e as semanas (datas livres). O hackathon é um período próprio.
-- **B21.** "Cumprir a prospecção" = cadastrar **N empresas por semana**. O N é o mesmo para todos os hunters.
-- **B22.** Meta: **número de ATs por semana para a equipe toda**.
-- **B23.** Existe competição no hackathon e no ciclo. A regra de pontuação ainda vai ser definida, então o modelo precisa permitir pontuação configurável depois.
+- **B20.** O LO define o ciclo e as semanas (datas livres). O hackathon é um período próprio. Os ingressantes **continuam a cadência** dos próprios contatos depois do hackathon (R15).
+- **B21.** "Cumprir a prospecção" = cadastrar **N empresas por semana**. O N é o mesmo para todos os hunters, mas **o LO pode mudá-lo a cada semana** (R13).
+- **B22.** Meta: **número de ATs por semana para a equipe toda**, definida pelo LO **semana a semana** (R13).
+- **B23.** Existe competição **individual** no hackathon e no ciclo (R14). A regra de pontuação ainda vai ser definida, então o modelo precisa permitir pontuação configurável depois (pesos por evento, por exemplo AT realizada > AT cancelada).
 - **B24.** **Todo o histórico** do app antigo será migrado.
 
 **Outros**
 - **B25.** O export para Sheets fica, como backup.
+- **B25a.** A senha extra de admin **sai**. Ações destrutivas ficam só com o LO, com confirmação na tela e registro em log (R17).
+- **B25b.** A página de tarefas do Pipedrive e o acompanhamento por coortes **continuam como ideia**, mas serão redesenhados do zero (R18).
 - **B26.** Não há regra de retenção nem de LGPD por enquanto.
 - **B27.** Arquitetura para outros núcleos: baixa prioridade agora.
 
@@ -448,3 +453,26 @@ criado: 2026-11-29
   - Pode remover
 - **R18** Do app antigo: a **página de tarefas do Pipedrive** por hunter e as **curvas e coortes** do dashboard são usadas? Se não, morrem.
   - Precisa ser refinado bastante, mas a ideia é a gente ter esse acompanhamento também.
+
+---
+
+## 16. Fechamento do D0
+**Dashboard semanal: perguntas aprovadas** (Q26 + R16). Elas vão orientar as consultas que o modelo precisa responder bem:
+1. Quais setores mais marcaram AT na semana?
+2. Quem foi o hunter da semana (pontuação a definir)?
+3. Estamos atrás da meta de ATs da semana?
+4. O que está convertendo mais?
+5. Quem está atrasado na cadência hoje e na semana?
+6. Todo mundo cumpriu a prospecção (N empresas)?
+7. Quantas ATs por hunter e por setor, e quanto falta para a meta?
+8. Taxa de resposta (e de resposta positiva) por toque, canal e modelo de mensagem.
+9. Conversão resposta positiva → AT por setor e persona, e conversão **prospect → AT**.
+10. Quantas ATs da semana avançaram (Aprofundamento ou Proposta)?
+11. Quantas retomadas vencem esta semana?
+12. Quantas ATs estão na fila de conciliação?
+
+**Pendências que não bloqueiam o modelo** (a resolver depois, sem mudar o schema):
+- **P1.** Empresa que **já é cliente** ou já tem card aberto no Pipedrive também deve ser bloqueada? (parte não respondida da R2). O modelo vai aceitar bloqueios manuais e importados.
+- **P2.** A regra de **pontuação** da competição (B23) fica configurável e será definida depois.
+- **P3.** Os ingressantes podem **prospectar empresas novas** depois do hackathon, ou só continuar a cadência? (R15). Por enquanto, a permissão fica por papel.
+- **P4.** O redesenho das tarefas do Pipedrive e das coortes (B25b).

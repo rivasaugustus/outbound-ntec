@@ -56,7 +56,7 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - [x] **P3A.5** `idSchema` uuid check stays valid with uuid ids; update tests/mocks.
 
 ## Phase D: Data-model design (no DB; deliverables in `docs/data-model/`)
-- [ ] **D0** **Context gate (BLOCKED: waiting on user).** Before any data engineering, the user explains the platform and how the team works (hunters, CNs, cadence, ATs, competitions, Pipedrive usage, what other teams will change in forks). Record it in `docs/data-model/context.md`, then start D1.
+- [x] **D0** **Context gate.** Done 2026-11-29: `docs/data-model/context.md` closed (rules B1–B27, dashboard questions, non-blocking items P1–P4). Before any data engineering, the user explains the platform and how the team works (hunters, CNs, cadence, ATs, competitions, Pipedrive usage, what other teams will change in forks). Record it in `docs/data-model/context.md`, then start D1.
 
 Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per column, ETL rules), `decisions.md` (ADRs), draft `web/prisma/schema.prisma` + generated SQL.
 - [ ] **D1** Identity + config: Better Auth `user` (uuid) + one `member` table (replaces profiles/user_roles/time_comercial: role enum hunter|cn|admin, pipedrive_user_id, login, apelidos, message_name, gender, active). User FKs `Restrict`, deactivate instead of delete. `org_config` single row (timezone, Pipedrive pipeline/stage map/field keys/label, AT types). Admins from env `ADMIN_EMAILS`.

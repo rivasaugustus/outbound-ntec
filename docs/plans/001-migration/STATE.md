@@ -2,16 +2,15 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** D0 (paused)
-- **Last completed:** Phase 3A (Postgres schema + Google-only auth), see git log
-- **Next action:** Wait for the user to explain the platform and how the team works (D0). Write it to `docs/data-model/context.md`, then start D1. Do NOT start data modeling before that.
+- **Current step:** D1
+- **Last completed:** D0 platform context closed (`docs/data-model/context.md`)
+- **Next action:** Start Phase D from `docs/data-model/context.md` (section 14 rules + section 16 dashboard questions are the source of truth; the old schema review in `old-repo-analysis.md` is secondary). Begin with D1 identity/roles per cycle.
 
 ## Last checkpoint (after Phase 3A)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
 Note: delete `web/.next` if tsc complains about removed pages (stale types).
 
 ## Blockers
-- D0: user will provide platform/workflow context later (paused on 2026-11-29 at user's request).
 - Phase 3B: user must create the new Supabase project, fill `web/.env` (DATABASE_URL, DIRECT_URL) and create a Google OAuth client.
 
 ## Held back (package → reason)
@@ -29,4 +28,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P1.9, P2 | Decisions recorded; demo code + embla, vaul, @auth/prisma-adapter, ts-node, bcryptjs removed; checkpoint green | dbde8df |
 | 2026-11-29 | rev 2 | User chose full data-model redesign; Phase D added before 3B | 9707525 |
 | 2026-11-29 | P3A | Postgres provider + directUrl; Google-only auth with domain hook + uuid ids; removed password/signup/email routes and forms; fixed GET /api/users role check (was open to any logged-in user); checkpoint green | 13828f9 |
-| 2026-11-29 | D0 | Paused: user will give platform context before data engineering | (this commit) |
+| 2026-11-29 | D0 | Paused: user will give platform context before data engineering | 8b9f2d4 |
+| 2026-11-29 | D0 | Context written with user in 2 rounds (Q1–Q31, R1–R18); closed | (this commit) |
