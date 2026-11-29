@@ -399,52 +399,52 @@ criado: 2026-11-29
 
 ### Bloqueio de empresa e identidade
 - **R1** ⭐ O bloqueio de 3 meses conta a partir de quando: do **cadastro** da empresa ou da **última atividade** (último toque, resposta, AT)? Se a empresa avança (AT marcada), o bloqueio se estende ou ela fica do hunter "para sempre"?
-  -
+  - Da última atividade. Ela se estende.
 - **R2** ⭐ O **mesmo hunter** pode cadastrar de novo uma empresa que ele mesmo prospectou antes (por exemplo, no ciclo seguinte)? E uma empresa que **já é cliente** ou já tem card aberto no Pipedrive deve ser bloqueada também?
-  -
+  - Nenhum ciclo dura mais de três meses, então ele não consegue.
 - **R3** ⭐ Como a plataforma sabe que é **a mesma empresa**? Pelo nome (normalizado), pela URL do LinkedIn da empresa ou pelo domínio do site? Hoje vocês colam a URL do LinkedIn ao cadastrar?
-  -
+  - Pelo nome.
 - **R4** ⭐ E como sabe que é **o mesmo contato**? A URL do perfil do LinkedIn vem na importação? (Sem um identificador estável, "mesmo registro" vira adivinhação por nome.)
-  -
+  - Não vem, a gente não bloqueia contato, a gente bloqueia empresas.
 
 ### Cadência
 - **R5** ⭐ Quando um toque atrasa e a cadência "para": os toques seguintes **andam junto** (as datas são recalculadas a partir do dia em que o toque atrasado foi feito) ou **mantêm as datas originais**?
-  -
+  - Andam junto
 - **R6** Para o **cumprimento da cadência** na semana: um toque feito com atraso conta como cumprido (atrasado) ou como não cumprido? Como você quer ver isso: % de toques no dia, número de atrasados, ou os dois?
-  -
+  - Cumprido (atrasado), os dois
 - **R7** Na **cold call**, o que precisa ser registrado: só "liguei", ou também o resultado (atendeu, não atendeu, caixa postal, resposta positiva/negativa)?
-  -
+  - Resultado também
 - **R8** No **teste A/B**, o que muda entre as variantes: só as mensagens, ou também a estrutura (número de toques, ordem dos canais, intervalos)? E qual métrica decide o vencedor (taxa de resposta, respostas positivas, ATs)?
-  -
+  - Só as mensagens. Essas são as principais métricas mesmo
 - **R9** Existe a etapa **"conversa"** (respondeu positivo, ainda não marcou)? Vocês querem medir quanto tempo leva de resposta positiva até AT? E uma resposta positiva que nunca vira AT vira o quê depois de um tempo?
-  -
+  - Vira concluído, quando o hunter mandar. A ideia é ter um funil nesse sentido, bem intuitivo com contatos respondidos para que o próprio hunter coloque tasks de follow up para conseguir garantir a marcação da AT.
 
 ### AT e funil
 - **R10** ⭐ Uma AT **cancelada** ou com **no-show** ainda conta para a semana em que foi marcada? (O reagendamento não conta de novo, mas o cancelamento tira da conta?)
-  -
+  - Conta, mas com as métricas de avanço, elas terão menos peso do que uam que acontecu.
 - **R11** Confirmando a primeira etapa: a AT que o hunter marca corresponde a "**AT Diagnóstico Marcada**" no Pipedrive, e "AT Diagnóstico Realizada" é a primeira etapa depois dela?
-  -
+  - Isso!
 - **R12** Quem recebe o crédito da AT: o hunter que fez a abordagem ou quem registrou? Pode haver AT sem hunter (por exemplo, de indicação)?
-  -
+  - Não, e o hunter que fez a abordagem é o que registra
 
 ### Ciclos, competição e métricas
 - **R13** O **N de empresas por semana** (B21) é fixo no ciclo ou o LO muda semana a semana? E a meta de ATs (B22) também muda por semana?
-  -
+  - Ambos mudam
 - **R14** Na competição do **ciclo**, é individual (hunter contra hunter) ou em grupos/duplas? E no hackathon? (No app antigo havia grupos e subgrupos.)
-  -
+  - Individual
 - **R15** Os ingressantes do hackathon: os contatos e as empresas que eles prospectam **continuam** depois do hackathon? Quem continua a cadência desses contatos?
-  -
+  - Sim, e eles mesmo continuam.
 - **R16** Proposta de perguntas para o dashboard semanal (complementando a Q26). Marque ✅ nas que fazem sentido e ❌ nas que não:
-  - [ ] Quem está **atrasado** na cadência hoje e na semana?
-  - [ ] Todo mundo **cumpriu a prospecção** (N empresas)?
-  - [ ] Quantas **ATs por hunter** e por setor na semana, e quanto falta para a meta?
-  - [ ] **Taxa de resposta** (e de resposta positiva) por toque, canal e modelo de mensagem?
-  - [ ] Conversão **resposta positiva → AT** por setor e persona?
-  - [ ] Quantas ATs da semana **avançaram** (Aprofundamento ou Proposta)?
-  - [ ] Quantas **retomadas** vencem esta semana?
-  - [ ] Quantas ATs estão na **fila de conciliação**?
+  - [ ] Quem está **atrasado** na cadência hoje e na semana?✅
+  - [ ] Todo mundo **cumpriu a prospecção** (N empresas)?✅
+  - [ ] Quantas **ATs por hunter** e por setor na semana, e quanto falta para a meta?✅
+  - [ ] **Taxa de resposta** (e de resposta positiva) por toque, canal e modelo de mensagem?✅
+  - [ ] Conversão **resposta positiva → AT** por setor e persona?✅ + Conversão Prospect -> AT
+  - [ ] Quantas ATs da semana **avançaram** (Aprofundamento ou Proposta)?✅
+  - [ ] Quantas **retomadas** vencem esta semana?✅
+  - [ ] Quantas ATs estão na **fila de conciliação**?✅
   -
 - **R17** Q6, a senha extra de admin: a minha sugestão é **remover**. Ações destrutivas ficam só com o LO, com confirmação na tela e registro em log (quem, o quê, quando). Pode ser?
-  -
+  - Pode remover
 - **R18** Do app antigo: a **página de tarefas do Pipedrive** por hunter e as **curvas e coortes** do dashboard são usadas? Se não, morrem.
-  -
+  - Precisa ser refinado bastante, mas a ideia é a gente ter esse acompanhamento também.
