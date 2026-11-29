@@ -13,11 +13,24 @@ ALTER TABLE "cycle" ADD CONSTRAINT cycle_dates CHECK ("endsOn" IS NULL OR "endsO
 CREATE UNIQUE INDEX cycle_one_active_per_kind ON "cycle" ("kind") WHERE "status" = 'ACTIVE';
 
 ALTER TABLE "week" ADD CONSTRAINT week_dates CHECK ("endsOn" >= "startsOn");
+-- Semanas do mesmo ciclo não se sobrepõem (as métricas contam pela data do fato dentro da semana).
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+ALTER TABLE "week" ADD CONSTRAINT week_no_overlap EXCLUDE USING gist (
+  "cycleId" WITH =, daterange("startsOn", "endsOn", '[]') WITH &&
+);
 ALTER TABLE "week" ADD CONSTRAINT week_number_positive CHECK ("number" > 0);
 ALTER TABLE "week" ADD CONSTRAINT week_targets_non_negative
   CHECK (("companyTarget" IS NULL OR "companyTarget" >= 0) AND ("atTarget" IS NULL OR "atTarget" >= 0));
 
 ALTER TABLE "cycle_member" ADD CONSTRAINT cycle_member_has_role CHECK (cardinality("roles") > 0);
+
+-- ── Unicidade com colunas que podem ser NULL (Postgres 15+: NULLS NOT DISTINCT) ──
+-- Sem isso, NULL ≠ NULL e duplicatas passariam (ex.: dois setores de 1º nível com o mesmo nome).
+CREATE UNIQUE INDEX sector_unique_name ON "sector" ("parentId", "name") NULLS NOT DISTINCT;
+CREATE UNIQUE INDEX scoring_rule_unique_event ON "scoring_rule" ("cycleId", "event") NULLS NOT DISTINCT;
+-- No máximo um texto ATIVO para cada combinação passo/setor/persona/variante (resolução sem ambiguidade).
+CREATE UNIQUE INDEX message_template_one_active ON "message_template"
+  ("step", "sectorId", "personaId", "experimentVariantId") NULLS NOT DISTINCT WHERE "active";
 
 -- ── Setores: no máximo 2 níveis (setor → subsetor) ───────────────────────────
 CREATE OR REPLACE FUNCTION sector_check_depth() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -77,6 +90,12 @@ END $$;
 CREATE TRIGGER at_event_append_only BEFORE UPDATE OR DELETE ON "at_event"
   FOR EACH ROW EXECUTE FUNCTION at_event_append_only();
 
+-- AT conciliada precisa ter hunter e abordagem; fora da fila, hunter é obrigatório (B17a).
+ALTER TABLE "at" ADD CONSTRAINT at_reconciled_complete
+  CHECK ("reconciledAt" IS NULL OR ("hunterId" IS NOT NULL AND "approachId" IS NOT NULL));
+ALTER TABLE "at" ADD CONSTRAINT at_hunter_or_queue
+  CHECK ("hunterId" IS NOT NULL OR "approachId" IS NULL);
+
 ALTER TABLE "at_event" ADD CONSTRAINT at_event_reschedule_has_time
   CHECK ("type" NOT IN ('BOOKED', 'RESCHEDULED') OR "newScheduledFor" IS NOT NULL);
 ALTER TABLE "at_event" ADD CONSTRAINT at_event_stage_has_id
@@ -97,3 +116,10 @@ DO $$ DECLARE t text; BEGIN
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
   END LOOP;
 END $$;
+-- Tira os grants das roles da API nas tabelas atuais e nas FUTURAS (migrations novas já nascem fechadas).
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;

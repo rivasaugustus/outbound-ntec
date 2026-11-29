@@ -82,7 +82,7 @@ erDiagram
 | Tabela | O que é | Pontos-chave |
 |---|---|---|
 | `cycle` | Ciclo (`26.2`) ou hackathon | `kind` CYCLE ou HACKATHON. No máximo um ATIVO de cada tipo. `notes` registra o regime de semanas da época (B24). |
-| `week` | Semana definida pelo LO | Datas livres. `companyTarget` é o N empresas/hunter (B21) e `atTarget` a meta de ATs da equipe (B22). Os dois mudam semana a semana. |
+| `week` | Semana definida pelo LO | Datas livres, **sem sobreposição dentro do ciclo** (constraint). `companyTarget` é o N empresas/hunter (B21) e `atTarget` a meta de ATs da equipe (B22). Os dois mudam semana a semana. |
 | `allocation` | Setor do hunter na semana | Um registro por hunter por semana. Opcionalmente, `experimentVariantId` (A/B). |
 | `holiday` | Feriados | Para calcular dias úteis da cadência. |
 
@@ -114,7 +114,7 @@ erDiagram
 ### 5. ATs (B16–B18)
 | Tabela | O que é | Pontos-chave |
 |---|---|---|
-| `at` | **Fonte única** de ATs | `bookedAt` define a semana em que conta (B17). `hunterId` é obrigatório (B17a). `approachId` nulo = **fila de conciliação do LO** (B16). Os campos `*Raw` são a entrada da skill (nome + empresa), usados para conciliar; não são cópia do contato. `status` e `scheduledCurrent` são um resumo recalculado pelo service a partir dos eventos. |
+| `at` | **Fonte única** de ATs | `bookedAt` define a semana em que conta (B17) e `cycleId` o ciclo. `approachId` nulo = **fila de conciliação do LO** (B16). `hunterId` é obrigatório fora da fila (B17a); dentro dela, pode estar nulo se a skill mandou um hunter desconhecido. Os campos `*Raw` são a entrada da skill (nome + empresa), usados para conciliar; não são cópia do contato. `status` e `scheduledCurrent` são um resumo recalculado pelo service a partir dos eventos. |
 | `at_event` | Log append-only | Marcada, remarcada, no-show, realizada, cancelada, reaberta e etapa do Pipedrive. Um trigger impede UPDATE e DELETE. Remarcação **não cria AT nova**, então não conta de novo (B17). |
 | `at_pipedrive_activity` | Atividades do Pipedrive da AT | Antes eram 4 colunas fixas. |
 
@@ -143,6 +143,14 @@ Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São es
 | 4 | O que está convertendo mais | as consultas 8 e 9 com outros recortes (template, persona, porte, variante A/B) |
 
 Todas essas consultas rodam **no banco** (agregação SQL, com os índices do schema), não no navegador.
+
+## Verificação feita
+- `prisma validate` no [schema.draft.prisma](schema.draft.prisma).
+- [schema.draft.sql](schema.draft.sql) + [integrity.sql](integrity.sql) aplicados num **Postgres 17 real** (PGlite) com [integrity.check.mjs](integrity.check.mjs): **25 de 25 checagens passaram**. Cada regra bloqueia o que deve e aceita o que deve, e a API REST do Supabase fica fechada (RLS ligado, sem grants para anon/authenticated).
+
+## Duas perguntas para a revisão (mudam o schema)
+1. **Hackathon e ciclo podem acontecer ao mesmo tempo?** O schema hoje permite um ciclo e um hackathon ativos juntos. Se for assim, as contagens do dashboard serão filtradas **por ciclo** (por isso `at.cycleId` e `approach.cycleId`), e não só por data. Se nunca coexistirem, dá para travar isso no banco.
+2. **Quando o hunter decide recomeçar a cadência numa retomada**, isso é uma **nova abordagem** (recomeça do toque 1, com histórico separado) ou a **mesma abordagem com uma "rodada 2"** de toques? Hoje o schema só aceita cada passo uma vez por abordagem.
 
 ## O que fica para depois (não muda o schema)
 - A regra de pontuação (P2): só ajustar `scoring_rule`.

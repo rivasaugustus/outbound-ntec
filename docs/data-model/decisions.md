@@ -17,6 +17,7 @@ Formato curto: **decisão**, **por quê**, **alternativa descartada**.
 - **Decisão:** `company.nameKey` é único. O bloqueio é calculado sobre `company_prospection.lastActivityAt` (90 dias, configurável) e sobre `company_block`.
 - **Por quê:** "a empresa é do núcleo" (B5), com histórico de quem prospectou e quando, e bloqueio que se estende com a atividade (R1).
 - **Descartado:** uma coluna `blocked_until` na empresa (perde o histórico e precisaria de job para atualizar).
+- **Concorrência:** o service trava a linha da `company` (`SELECT … FOR UPDATE`) na transação de cadastro, para que dois hunters não passem pelo bloqueio ao mesmo tempo.
 - **Atenção:** a identificação pelo nome falha com grafias diferentes ("Itaú" e "Itau Unibanco"). Mitigação: normalização, aviso de nome parecido e o LO pode juntar duplicatas.
 
 ## DM-03. Toques como linhas; datas futuras calculadas
@@ -41,6 +42,8 @@ Formato curto: **decisão**, **por quê**, **alternativa descartada**.
 - **Decisão:** `cycle_member.roles[]` por ciclo. `member` existe independentemente do login e é ligado pelo e-mail no primeiro acesso Google.
 - **Por quê:** a equipe e os papéis mudam a cada ciclo (B1). CNs do Pipedrive podem nunca logar. A migração mantém os ids antigos.
 - **Bootstrap:** `ADMIN_EMAILS` marca `member.isAdmin` no primeiro login, para alguém conseguir criar o primeiro ciclo.
+- **Login sem `member`:** um e-mail válido do domínio que ainda não tem `member` ganha um automaticamente (sem papéis). A pessoa entra, mas não vê nada até o GC atribuir um papel no ciclo.
+- **Migração:** o ETL não cria `user`. `member.id` recebe o id antigo do Supabase Auth, e o `user` nasce no primeiro login Google, ligado pelo e-mail (hook `databaseHooks.user.create.after`).
 
 ## DM-08. Lógica de negócio no TS, integridade no banco
 - **Decisão:** o banco guarda PK, FK, UNIQUE, enums, CHECKs e poucos triggers de integridade ([integrity.sql](integrity.sql)). Período do contato, carimbos de funil, persona e resumo de AT são feitos nos services.
@@ -59,9 +62,13 @@ Formato curto: **decisão**, **por quê**, **alternativa descartada**.
 - **Por quê:** consistência com o template e com o Better Auth. O mapeamento dos nomes antigos está em [mapping.md](mapping.md).
 
 ## DM-12. Fechar a API REST do Supabase
-- **Decisão:** ligar RLS **sem policies** em todas as tabelas do `public` (fim de [integrity.sql](integrity.sql)).
+- **Decisão:** ligar RLS **sem policies** em todas as tabelas do `public` e revogar os grants de `anon`/`authenticated`, inclusive os *default privileges*, para que tabelas futuras já nasçam fechadas (fim de [integrity.sql](integrity.sql)).
 - **Por quê:** o app usa só o Prisma no servidor. Sem isso, qualquer pessoa com a chave pública do projeto leria as tabelas pela API REST do Supabase.
 
 ## DM-13. Caches explícitos e mínimos
 - **Decisão:** os únicos valores derivados gravados são `company_prospection.lastActivityAt`, `approach.status` e o resumo de `at`. Todos são atualizados pelo service na mesma transação do fato que os altera.
 - **Por quê:** são lidos o tempo todo (fila do dia, bloqueio, painel). Recalcular a cada leitura seria caro, e deixar o cálculo num trigger traria de volta a lógica duplicada.
+
+## DM-14. Unicidade com NULL
+- **Decisão:** unicidades que envolvem colunas que aceitam NULL usam `NULLS NOT DISTINCT` (Postgres 15+): setor por (pai, nome), regra de pontuação por (ciclo, evento) e um texto ativo por (passo, setor, persona, variante).
+- **Por quê:** por padrão o Postgres trata NULL ≠ NULL, e o `@@unique` do Prisma deixaria duplicatas passarem.

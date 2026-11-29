@@ -279,6 +279,7 @@ model Cycle {
   members      CycleMember[]
   weeks        Week[]
   approaches   Approach[]
+  ats          At[]
   snapshots    CycleSnapshot[]
   scoringRules ScoringRule[]
 
@@ -390,7 +391,7 @@ model Sector {
   allocationsSubsector Allocation[]      @relation("AllocationSubsector")
   templates            MessageTemplate[]
 
-  @@unique([parentId, name])
+  // unicidade (parentId, name) com NULLS NOT DISTINCT: integrity.sql
   @@map("sector")
 }
 
@@ -679,8 +680,10 @@ model At {
   scheduledOriginal  DateTime  @db.Timestamptz(6)
   scheduledCurrent   DateTime  @db.Timestamptz(6)
   statusAt           DateTime? @db.Timestamptz(6)
-  hunterId           String    @db.Uuid
-  hunter             Member    @relation("AtHunter", fields: [hunterId], references: [id], onDelete: Restrict)
+  hunterId           String?   @db.Uuid // nulo só enquanto está na fila de conciliação (integrity.sql)
+  hunter             Member?   @relation("AtHunter", fields: [hunterId], references: [id], onDelete: Restrict)
+  cycleId            String?   @db.Uuid // ciclo em que a AT conta (do vínculo ativo do hunter), também para ATs na fila
+  cycle              Cycle?    @relation(fields: [cycleId], references: [id], onDelete: Restrict)
   cnId               String?   @db.Uuid
   cn                 Member?   @relation("AtCn", fields: [cnId], references: [id], onDelete: Restrict)
   approachId         String?   @db.Uuid
@@ -711,6 +714,7 @@ model At {
   pipedriveActivities AtPipedriveActivity[]
 
   @@index([bookedAt])
+  @@index([cycleId, bookedAt])
   @@index([hunterId, bookedAt])
   @@index([approachId])
   @@index([status])
@@ -883,7 +887,7 @@ model ScoringRule {
   event   ScoringEvent
   points  Decimal      @db.Decimal(8, 2)
 
-  @@unique([cycleId, event])
+  // unicidade (cycleId, event) com NULLS NOT DISTINCT: integrity.sql
   @@map("scoring_rule")
 }
 

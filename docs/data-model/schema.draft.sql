@@ -432,7 +432,8 @@ CREATE TABLE "at" (
     "scheduledOriginal" TIMESTAMPTZ(6) NOT NULL,
     "scheduledCurrent" TIMESTAMPTZ(6) NOT NULL,
     "statusAt" TIMESTAMPTZ(6),
-    "hunterId" UUID NOT NULL,
+    "hunterId" UUID,
+    "cycleId" UUID,
     "cnId" UUID,
     "approachId" UUID,
     "contactId" UUID,
@@ -677,9 +678,6 @@ CREATE INDEX "allocation_sectorId_idx" ON "allocation"("sectorId");
 CREATE UNIQUE INDEX "allocation_weekId_memberId_key" ON "allocation"("weekId", "memberId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "sector_parentId_name_key" ON "sector"("parentId", "name");
-
--- CreateIndex
 CREATE UNIQUE INDEX "company_size_code_key" ON "company_size"("code");
 
 -- CreateIndex
@@ -761,6 +759,9 @@ CREATE UNIQUE INDEX "at_pipedriveDealId_key" ON "at"("pipedriveDealId");
 CREATE INDEX "at_bookedAt_idx" ON "at"("bookedAt");
 
 -- CreateIndex
+CREATE INDEX "at_cycleId_bookedAt_idx" ON "at"("cycleId", "bookedAt");
+
+-- CreateIndex
 CREATE INDEX "at_hunterId_bookedAt_idx" ON "at"("hunterId", "bookedAt");
 
 -- CreateIndex
@@ -795,9 +796,6 @@ CREATE INDEX "pipedrive_webhook_log_receivedAt_idx" ON "pipedrive_webhook_log"("
 
 -- CreateIndex
 CREATE UNIQUE INDEX "experiment_variant_experimentId_label_key" ON "experiment_variant"("experimentId", "label");
-
--- CreateIndex
-CREATE UNIQUE INDEX "scoring_rule_cycleId_event_key" ON "scoring_rule"("cycleId", "event");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "cycle_snapshot_cycleId_memberId_key" ON "cycle_snapshot"("cycleId", "memberId");
@@ -927,6 +925,9 @@ ALTER TABLE "follow_up_task" ADD CONSTRAINT "follow_up_task_memberId_fkey" FOREI
 
 -- AddForeignKey
 ALTER TABLE "at" ADD CONSTRAINT "at_hunterId_fkey" FOREIGN KEY ("hunterId") REFERENCES "member"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "at" ADD CONSTRAINT "at_cycleId_fkey" FOREIGN KEY ("cycleId") REFERENCES "cycle"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "at" ADD CONSTRAINT "at_cnId_fkey" FOREIGN KEY ("cnId") REFERENCES "member"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

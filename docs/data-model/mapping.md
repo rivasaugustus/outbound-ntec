@@ -35,8 +35,8 @@ criado: 2026-11-29
 ## Pessoas
 | Antigo | Novo | Notas |
 |---|---|---|
-| `auth.users` (id, email) | `user` (id **igual**, email) + `member.userId` | ⚠ O `user` só é criado para quem tem e-mail @polijunior.com.br. Os outros ficam como `member` sem login e são listados para revisão. Contas Google (`account`) são criadas no primeiro login. |
-| `profiles.id` | `member.userId` | |
+| `auth.users` (id, email) | `member.id` (**mesmo id**) + `member.email`, com `userId` nulo | **Nenhum `user` do Better Auth é criado no ETL.** Todo vínculo do domínio aponta para `member.id`, então os ids antigos ficam preservados ali. No primeiro login Google, o Better Auth cria o `user` e o hook liga `member.userId` pelo e-mail. E-mails fora do domínio são listados para revisão. |
+| `profiles.id` | `member.id` (= id do `auth.users`) | |
 | `profiles.display_name` | `member.displayName` | Se estiver vazio, usa o nome do e-mail. |
 | `profiles.email` | `member.email` | |
 | `profiles.gender` | `member.gender` | masculino/feminino/sem_artigo → enum. |
@@ -130,7 +130,7 @@ criado: 2026-11-29
 | `ats.tipo`, `status`, `status_em` | `at.type`, `status`, `statusAt` | agendada→SCHEDULED, realizada→DONE, no_show→NO_SHOW, cancelada→CANCELED. |
 | `ats.registrada_em` | `at.bookedAt` | Define a semana em que a AT conta (B17). |
 | `ats.agendada_original`, `agendada_atual` | `at.scheduledOriginal`, `scheduledCurrent` | |
-| `ats.user_id` / `hunter_login` | `at.hunterId` | ⚠ Resolver pelo `user_id`; se não houver, por `member.login`/`aliases`. Sem hunter → lista para o LO (B17a exige hunter). |
+| `ats.user_id` / `hunter_login` | `at.hunterId` + `at.cycleId` | ⚠ Resolver pelo `user_id`; se não houver, por `member.login`/`aliases`. **Sem hunter resolvido → a AT carrega com `hunterId` nulo e vai para a fila de conciliação** (o CHECK `at_hunter_or_queue` exige que ela fique sem abordagem até ser conciliada). `cycleId` = ciclo que contém `registrada_em`. |
 | `ats.cn_login` | `at.cnId` | Por login/aliases. |
 | `ats.contact_id` | `at.approachId` + `contactId` | Nulo = fila de conciliação. |
 | `ats.prospect`, `empresa`, `cargo`, `linkedin`, `canal`, `motivo_prospeccao` | `at.prospectNameRaw`, `companyNameRaw`, `jobTitleRaw`, `linkedinRaw`, `channelRaw`, `prospectingReason` | |
