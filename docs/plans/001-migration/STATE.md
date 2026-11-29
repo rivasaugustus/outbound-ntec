@@ -2,9 +2,9 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P5.4
-- **Last completed:** P5.2 Prisma 7.10.1 (see git log)
-- **Next action:** P5.4 ESLint 10 (check eslint-config-next 16.4.6 and typescript-eslint peer ranges first) → P5.5 Vitest 5 family → P5.6 lucide 1.x → P5.7 @types/node 24 → P5.9 @react-email/render 2.
+- **Current step:** P5.6
+- **Last completed:** P5.5 + P5.7 Vitest 5 family and @types/node 24
+- **Next action:** P5.6 lucide-react 0.548 → 1.x (fix renamed icons) → P5.9 @react-email/render 2 (check resend peer). Then Phase 5 is done; next is 3B (needs the user's Supabase project).
 
 ## Last checkpoint (after Phase 4)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -39,4 +39,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | D10 | Review answers: cycles never overlap (one active + date exclusion); retomada restart = round 2 (touch.round, response per round); integrity 32/32 | e9ec0b8 |
 | 2026-11-29 | P4.1 | Minor/patch updates; react-hooks v7 lint fixes (use-mobile → useSyncExternalStore, sidebar skeleton useState); removed unused input components/validators; checkpoint green | 983a3e1 |
 | 2026-11-29 | P5.2 | Prisma 7.10.1 + adapter-pg + prisma.config.ts; smoke test on PGlite OK; Turbopack warnings gone; checkpoint green | d9d0f86 |
-| 2026-11-29 | P5.4 | ESLint 10 held (plugin peers); removed unused @eslint/eslintrc | (this commit) |
+| 2026-11-29 | P5.4 | ESLint 10 held (plugin peers); removed unused @eslint/eslintrc | 6113fef |
+| 2026-11-29 | P5.5, P5.7 | Vitest 5 family + Vite 8 + @types/node 24; dropped vite-tsconfig-paths; checkpoint green | (this commit) |

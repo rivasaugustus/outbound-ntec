@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import tsconfigPaths from 'vite-tsconfig-paths'
- import { resolve } from 'path'
- 
+import { resolve } from 'path'
+
 export default defineConfig({
-  plugins: [tsconfigPaths(), react()],
+  // aliases explícitos abaixo (o Vite 8 dispensa o plugin vite-tsconfig-paths)
+  plugins: [react()],
   test: {
     environment: 'node',
     include: ['tests/integration/**/*.test.ts', 'tests/unit/**/*.test.ts'],
@@ -15,15 +15,15 @@ export default defineConfig({
     alias: [
       { 
         find: '@/backend',
-        replacement: resolve(__dirname, './src/app/(backend)') 
+        replacement: resolve(import.meta.dirname, './src/app/(backend)') 
       },
       {
         find: '@/frontend',
-        replacement: resolve(__dirname, './src/app/(frontend)')
+        replacement: resolve(import.meta.dirname, './src/app/(frontend)')
       },
       {
         find: '@',
-        replacement: resolve(__dirname, './src')
+        replacement: resolve(import.meta.dirname, './src')
       },
     ],
   
@@ -31,7 +31,7 @@ export default defineConfig({
     reporter: ['text', 'json', 'html'],
     reportsDirectory: './tests/coverage',
     include: [
-      'src/**',
+      'src/**/*.{ts,tsx}',
     ],
     exclude: [
       'src/generated/**',       // exclude prisma-generated files
