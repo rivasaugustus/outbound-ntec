@@ -40,4 +40,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P4.1 | Minor/patch updates; react-hooks v7 lint fixes (use-mobile → useSyncExternalStore, sidebar skeleton useState); removed unused input components/validators; checkpoint green | 983a3e1 |
 | 2026-11-29 | P5.2 | Prisma 7.10.1 + adapter-pg + prisma.config.ts; smoke test on PGlite OK; Turbopack warnings gone; checkpoint green | d9d0f86 |
 | 2026-11-29 | P5.4 | ESLint 10 held (plugin peers); removed unused @eslint/eslintrc | 6113fef |
-| 2026-11-29 | P5.5, P5.7 | Vitest 5 family + Vite 8 + @types/node 24; dropped vite-tsconfig-paths; checkpoint green | (this commit) |
+| 2026-11-29 | P5.5, P5.7 | Vitest 5 family + Vite 8 + @types/node 24; dropped vite-tsconfig-paths; checkpoint green | b4ade1f |
+| 2026-11-29 | P5.6 | lucide-react 1.84.0, no icon renames needed; checkpoint green | (this commit) |
