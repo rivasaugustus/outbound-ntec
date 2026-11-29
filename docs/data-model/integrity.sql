@@ -1,0 +1,99 @@
+-- RASCUNHO (Plano 001, Fase D7). Vai como migration SQL "raw" logo depois do init do Prisma, na fase 3B.
+-- Regra: aqui ficam só invariantes de INTEGRIDADE que o Prisma não expressa.
+-- Regra de negócio (bloqueio de empresa, cálculo de datas, status, pontuação) fica nos services em TS.
+-- As colunas seguem o padrão do Prisma (camelCase entre aspas), igual às tabelas do Better Auth.
+
+-- ── Configuração em linha única ──────────────────────────────────────────────
+ALTER TABLE "org_config" ADD CONSTRAINT org_config_single_row CHECK ("id" = 1);
+ALTER TABLE "org_config" ADD CONSTRAINT org_config_block_days_positive CHECK ("companyBlockDays" > 0);
+
+-- ── Tempo ───────────────────────────────────────────────────────────────────
+ALTER TABLE "cycle" ADD CONSTRAINT cycle_dates CHECK ("endsOn" IS NULL OR "endsOn" >= "startsOn");
+-- No máximo um ciclo ATIVO de cada tipo (um ciclo e um hackathon podem coexistir).
+CREATE UNIQUE INDEX cycle_one_active_per_kind ON "cycle" ("kind") WHERE "status" = 'ACTIVE';
+
+ALTER TABLE "week" ADD CONSTRAINT week_dates CHECK ("endsOn" >= "startsOn");
+ALTER TABLE "week" ADD CONSTRAINT week_number_positive CHECK ("number" > 0);
+ALTER TABLE "week" ADD CONSTRAINT week_targets_non_negative
+  CHECK (("companyTarget" IS NULL OR "companyTarget" >= 0) AND ("atTarget" IS NULL OR "atTarget" >= 0));
+
+ALTER TABLE "cycle_member" ADD CONSTRAINT cycle_member_has_role CHECK (cardinality("roles") > 0);
+
+-- ── Setores: no máximo 2 níveis (setor → subsetor) ───────────────────────────
+CREATE OR REPLACE FUNCTION sector_check_depth() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW."parentId" IS NOT NULL THEN
+    IF EXISTS (SELECT 1 FROM "sector" p WHERE p."id" = NEW."parentId" AND p."parentId" IS NOT NULL) THEN
+      RAISE EXCEPTION 'subsetor não pode ter subsetor (máximo 2 níveis)';
+    END IF;
+    IF EXISTS (SELECT 1 FROM "sector" c WHERE c."parentId" = NEW."id") THEN
+      RAISE EXCEPTION 'setor com subsetores não pode virar subsetor';
+    END IF;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER sector_check_depth BEFORE INSERT OR UPDATE OF "parentId" ON "sector"
+  FOR EACH ROW EXECUTE FUNCTION sector_check_depth();
+
+-- Setor/subsetor coerentes (empresa e alocação): o setor é de 1º nível e o subsetor pertence a ele.
+CREATE OR REPLACE FUNCTION check_sector_pair() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM "sector" s WHERE s."id" = NEW."sectorId" AND s."parentId" IS NOT NULL) THEN
+    RAISE EXCEPTION 'sectorId precisa ser um setor de 1º nível';
+  END IF;
+  IF NEW."subsectorId" IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM "sector" s WHERE s."id" = NEW."subsectorId" AND s."parentId" = NEW."sectorId"
+  ) THEN
+    RAISE EXCEPTION 'subsectorId não pertence ao setor informado';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER company_check_sector BEFORE INSERT OR UPDATE OF "sectorId", "subsectorId" ON "company"
+  FOR EACH ROW EXECUTE FUNCTION check_sector_pair();
+CREATE TRIGGER allocation_check_sector BEFORE INSERT OR UPDATE OF "sectorId", "subsectorId" ON "allocation"
+  FOR EACH ROW EXECUTE FUNCTION check_sector_pair();
+
+-- ── Cadência ────────────────────────────────────────────────────────────────
+ALTER TABLE "cadence_step" ADD CONSTRAINT cadence_step_positive CHECK ("step" > 0 AND "offsetBusinessDays" >= 0);
+
+-- Toque pulado não tem envio; toque feito tem envio. Resultado de ligação só no canal CALL.
+ALTER TABLE "touch" ADD CONSTRAINT touch_sent_xor_skipped CHECK (
+  ("skipped" AND "sentAt" IS NULL AND "sentOn" IS NULL)
+  OR (NOT "skipped" AND "sentAt" IS NOT NULL AND "sentOn" IS NOT NULL)
+);
+ALTER TABLE "touch" ADD CONSTRAINT touch_call_outcome_only_on_call
+  CHECK ("callOutcome" IS NULL OR "channel" = 'CALL');
+ALTER TABLE "contact_response" ADD CONSTRAINT contact_response_origin_step CHECK ("originStep" IS NULL OR "originStep" >= 0);
+
+-- ── Abordagem: encerrada ⇔ tem motivo ───────────────────────────────────────
+ALTER TABLE "approach" ADD CONSTRAINT approach_closed_has_reason
+  CHECK (("closedAt" IS NULL) = ("closeReason" IS NULL));
+
+-- ── AT: log append-only ─────────────────────────────────────────────────────
+CREATE OR REPLACE FUNCTION at_event_append_only() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'at_event é append-only: registre um novo evento em vez de alterar/apagar';
+END $$;
+CREATE TRIGGER at_event_append_only BEFORE UPDATE OR DELETE ON "at_event"
+  FOR EACH ROW EXECUTE FUNCTION at_event_append_only();
+
+ALTER TABLE "at_event" ADD CONSTRAINT at_event_reschedule_has_time
+  CHECK ("type" NOT IN ('BOOKED', 'RESCHEDULED') OR "newScheduledFor" IS NOT NULL);
+ALTER TABLE "at_event" ADD CONSTRAINT at_event_stage_has_id
+  CHECK ("type" <> 'PIPEDRIVE_STAGE' OR "pipedriveStageId" IS NOT NULL);
+
+-- ── Pipedrive ───────────────────────────────────────────────────────────────
+ALTER TABLE "pd_deal_stage" ADD CONSTRAINT pd_deal_stage_dates CHECK ("leftAt" IS NULL OR "leftAt" >= "enteredAt");
+ALTER TABLE "pipedrive_stage" ADD CONSTRAINT pipedrive_stage_target_days
+  CHECK ("targetDays" IS NULL OR "targetDays" BETWEEN 1 AND 365);
+
+-- ── Supabase: fechar a API REST (PostgREST) ─────────────────────────────────────
+-- O app acessa o banco só pelo Prisma, no servidor, com a role do dono das tabelas (que ignora RLS).
+-- Ligar o RLS sem nenhuma policy impede que a chave pública (anon/authenticated) leia ou grave pela API
+-- REST do Supabase. Sem isso, as tabelas do schema public ficariam expostas.
+-- Rodar de novo (ou incluir em cada migration) quando novas tabelas forem criadas.
+DO $$ DECLARE t text; BEGIN
+  FOR t IN SELECT tablename FROM pg_tables WHERE schemaname = 'public' LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+  END LOOP;
+END $$;
