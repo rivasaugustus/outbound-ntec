@@ -85,7 +85,7 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 - [x] **P5.3** better-auth → 1.7: already reached in P4 (minor inside ^1.5.5).
 - [x] **P5.4** ESLint 9 → 10: **held** (eslint-config-next 16.4.6 pulls eslint-plugin-react ≤9.7, jsx-a11y ≤9, import ≤9 peers). Removed unused `@eslint/eslintrc`.
 - [x] **P5.5** Vitest 5.1.2 + coverage-v8 5.1.2, Vite 8.4 (explicit), plugin-react 6.3, jsdom 31, jest-dom 8. `vite-tsconfig-paths` removed (Vite 8 native; aliases explicit), config renamed `vitest.config.mts`, coverage limited to `src/**/*.{ts,tsx}`.
-- [ ] **P5.9** `@react-email/render` 1 → 2 (peer of resend; check resend's peer range first).
+- [x] **P5.9** `@react-email/render` 1 → 2.3.1 (resend peer is `*`). Note: `lib/email` is fully commented out, so resend + react-email are currently unused (email is optional; decide in Phase 6).
 - [x] **P5.6** lucide-react 0.548 → 1.84.0; the 6 icons in use all still exist.
 - [ ] **P5.7** `@types/node` → Node 24 major.
 - [ ] **P5.8** TypeScript 7: **held** (typescript-eslint peer `>=4.8.4 <6.1.0`). Latest 5.x; recheck later.

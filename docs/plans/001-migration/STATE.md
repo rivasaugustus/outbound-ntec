@@ -2,11 +2,11 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P5.6
-- **Last completed:** P5.5 + P5.7 Vitest 5 family and @types/node 24
-- **Next action:** P5.6 lucide-react 0.548 → 1.x (fix renamed icons) → P5.9 @react-email/render 2 (check resend peer). Then Phase 5 is done; next is 3B (needs the user's Supabase project).
+- **Current step:** P3B.1 (waiting on user)
+- **Last completed:** Phase 5 done (Prisma 7, Vitest 5/Vite 8, lucide 1, react-email 2, @types/node 24; ESLint 10 and TS 7 held)
+- **Next action:** P3B.1: the user creates the new Supabase project (Postgres 15+), fills `web/.env` (DATABASE_URL pooled 6543 `?pgbouncer=true`, DIRECT_URL 5432, BETTER_AUTH_SECRET) and creates a Google OAuth client (GOOGLE_ID/SECRET, redirect `{BETTER_AUTH_URL}/api/auth/callback/google`). Then P3B.2: swap in the draft schema, init migration + integrity.sql + seed, and P3B.2a: move authorization to member/cycle_member.
 
-## Last checkpoint (after Phase 4)
+## Last checkpoint (after Phase 5)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
 Note: delete `web/.next` if tsc complains about removed pages (stale types).
 
@@ -41,4 +41,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P5.2 | Prisma 7.10.1 + adapter-pg + prisma.config.ts; smoke test on PGlite OK; Turbopack warnings gone; checkpoint green | d9d0f86 |
 | 2026-11-29 | P5.4 | ESLint 10 held (plugin peers); removed unused @eslint/eslintrc | 6113fef |
 | 2026-11-29 | P5.5, P5.7 | Vitest 5 family + Vite 8 + @types/node 24; dropped vite-tsconfig-paths; checkpoint green | b4ade1f |
-| 2026-11-29 | P5.6 | lucide-react 1.84.0, no icon renames needed; checkpoint green | (this commit) |
+| 2026-11-29 | P5.6 | lucide-react 1.84.0, no icon renames needed; checkpoint green | f5b2fe6 |
+| 2026-11-29 | P5.9 | @react-email/render 2.3.1; Phase 5 closed; checkpoint green | (this commit) |
