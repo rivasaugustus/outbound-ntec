@@ -59,16 +59,16 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - [x] **D0** **Context gate.** Done 2026-11-29: `docs/data-model/context.md` closed (rules B1–B27, dashboard questions, non-blocking items P1–P4). Before any data engineering, the user explains the platform and how the team works (hunters, CNs, cadence, ATs, competitions, Pipedrive usage, what other teams will change in forks). Record it in `docs/data-model/context.md`, then start D1.
 
 Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per column, ETL rules), `decisions.md` (ADRs), draft `web/prisma/schema.prisma` + generated SQL.
-- [ ] **D1** Identity + config: Better Auth `user` (uuid) + one `member` table (replaces profiles/user_roles/time_comercial: role enum hunter|cn|admin, pipedrive_user_id, login, apelidos, message_name, gender, active). User FKs `Restrict`, deactivate instead of delete. `org_config` single row (timezone, Pipedrive pipeline/stage map/field keys/label, AT types). Admins from env `ADMIN_EMAILS`.
-- [ ] **D2** Lookups instead of CHECKs/hardcoding: personas (match rules as data), portes, sectors (2 levels), holidays, message_templates, sector_templates. Per-fork seeds in `web/prisma/seed/` (NTec default).
-- [ ] **D3** Core: `contacts` slimmed (company_id + company_name_raw, persona_id, status enum, member_id, period_id); `cadence_steps(step, channel, offset_business_days, active)`; `contact_touches(contact_id, step, channel, sent_at, template_id, unique(contact_id, step))`; `contact_stage_events(contact_id, stage, occurred_on, registered_at, source)`; `contact_responses`; `contact_followups`.
-- [ ] **D4** ATs: `ats` single source; `at_eventos` append-only; summary computed in TS service in the same transaction (port `resumoAt`); no copied contact fields.
-- [ ] **D5** Competition/dashboard: periods (absorb competition_settings), groups, subgroups, period_members, period_snapshots, goals, safras (`UNIQUE(inicio)`), alocacoes, ciclo_metas, ab_*. `ranking` as SQL query using `org_config.timezone` + `respondeu_em` (fixes UTC bug).
-- [ ] **D6** Pipedrive mirror: pd_cards, pd_card_etapas, pd_tasks (bigint PD ids), `hunter_login` → member FK; webhook log 90-day purge.
-- [ ] **D7** DB keeps PK/FK/UNIQUE/CHECK/enums + non-declarative integrity triggers (sector/subsector, ≤2 hunters per alocação) in a raw migration; logic → TS; `@updatedAt`. Drop templates, sync_log, sync_settings, admin_attempts, competition_settings.
-- [ ] **D8** timestamptz for events, `date` for business days via org timezone; indexes per planned queries.
-- [ ] **D9** `prisma validate` + `prisma migrate diff --from-empty --to-schema-datamodel`; `mapping.md` covers every old table/column (mapped | dropped | derived).
-- [ ] **D10** Review gate: user approves `docs/data-model/README.md`.
+- [x] **D1** Identity + config: Better Auth `user` (uuid) + one `member` table (replaces profiles/user_roles/time_comercial: role enum hunter|cn|admin, pipedrive_user_id, login, apelidos, message_name, gender, active). User FKs `Restrict`, deactivate instead of delete. `org_config` single row (timezone, Pipedrive pipeline/stage map/field keys/label, AT types). Admins from env `ADMIN_EMAILS`.
+- [x] **D2** Lookups instead of CHECKs/hardcoding: personas (match rules as data), portes, sectors (2 levels), holidays, message_templates, sector_templates. Per-fork seeds in `web/prisma/seed/` (NTec default).
+- [x] **D3** Core: `contacts` slimmed (company_id + company_name_raw, persona_id, status enum, member_id, period_id); `cadence_steps(step, channel, offset_business_days, active)`; `contact_touches(contact_id, step, channel, sent_at, template_id, unique(contact_id, step))`; `contact_stage_events(contact_id, stage, occurred_on, registered_at, source)`; `contact_responses`; `contact_followups`.
+- [x] **D4** ATs: `ats` single source; `at_eventos` append-only; summary computed in TS service in the same transaction (port `resumoAt`); no copied contact fields.
+- [x] **D5** Competition/dashboard: periods (absorb competition_settings), groups, subgroups, period_members, period_snapshots, goals, safras (`UNIQUE(inicio)`), alocacoes, ciclo_metas, ab_*. `ranking` as SQL query using `org_config.timezone` + `respondeu_em` (fixes UTC bug).
+- [x] **D6** Pipedrive mirror: pd_cards, pd_card_etapas, pd_tasks (bigint PD ids), `hunter_login` → member FK; webhook log 90-day purge.
+- [x] **D7** DB keeps PK/FK/UNIQUE/CHECK/enums + non-declarative integrity triggers (sector/subsector, ≤2 hunters per alocação) in a raw migration; logic → TS; `@updatedAt`. Drop templates, sync_log, sync_settings, admin_attempts, competition_settings.
+- [x] **D8** timestamptz for events, `date` for business days via org timezone; indexes per planned queries.
+- [x] **D9** `prisma validate` + `prisma migrate diff --from-empty --to-schema-datamodel`; `mapping.md` covers every old table/column (mapped | dropped | derived).
+- [ ] **D10** Review gate: user approves `docs/data-model/README.md` (+ decisions.md, mapping.md). Draft is in `docs/data-model/schema.draft.prisma` (validated) + `integrity.sql`.
 
 ## Phase 3B: Create Supabase project + apply schema (needs user)
 - [ ] **P3B.1** User: create Supabase project, fill `web/.env` (`DATABASE_URL` pooled 6543, `DIRECT_URL` 5432), Google OAuth client.

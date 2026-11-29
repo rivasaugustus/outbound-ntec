@@ -2,9 +2,9 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** D1
-- **Last completed:** D0 platform context closed (`docs/data-model/context.md`)
-- **Next action:** Start Phase D from `docs/data-model/context.md` (section 14 rules + section 16 dashboard questions are the source of truth; the old schema review in `old-repo-analysis.md` is secondary). Begin with D1 identity/roles per cycle.
+- **Current step:** D10 (waiting on user review)
+- **Last completed:** D1–D9 data model draft (`docs/data-model/`: README, decisions, mapping, schema.draft.prisma validated, schema.draft.sql, integrity.sql)
+- **Next action:** User reviews `docs/data-model/README.md` (D10). Apply requested changes, re-run `prisma validate --schema ../docs/data-model/schema.draft.prisma` (from web/, with dummy DATABASE_URL/DIRECT_URL) and regenerate schema.draft.sql. After approval: Phase 4 (minor deps) → 5 → 3B.
 
 ## Last checkpoint (after Phase 3A)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -29,4 +29,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | rev 2 | User chose full data-model redesign; Phase D added before 3B | 9707525 |
 | 2026-11-29 | P3A | Postgres provider + directUrl; Google-only auth with domain hook + uuid ids; removed password/signup/email routes and forms; fixed GET /api/users role check (was open to any logged-in user); checkpoint green | 13828f9 |
 | 2026-11-29 | D0 | Paused: user will give platform context before data engineering | 8b9f2d4 |
-| 2026-11-29 | D0 | Context written with user in 2 rounds (Q1–Q31, R1–R18); closed | (this commit) |
+| 2026-11-29 | D0 | Context written with user in 2 rounds (Q1–Q31, R1–R18); closed | 1161c45 |
+| 2026-11-29 | D1–D9 | Data model draft written and validated; mapping covers all 34 old tables | (this commit) |
