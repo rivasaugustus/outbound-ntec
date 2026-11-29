@@ -6,7 +6,7 @@ import { customSession } from "better-auth/plugins";
 import { randomUUID } from "node:crypto";
 
 import prisma from "./app/(backend)/services/db";
-import { getUserRole } from "@/backend/services/auth";
+import { getAccess, linkOrCreateMember } from "@/backend/services/auth";
 import { getAllowedEmailDomain, isAllowedEmail } from "@/lib/auth/allowed-domain";
 
 // Login apenas com Google, restrito ao domínio em ALLOWED_EMAIL_DOMAIN (padrão polijunior.com.br).
@@ -43,6 +43,10 @@ export const auth = betterAuth({
                     }
                     return { data: user };
                 },
+                // liga ao member pelo e-mail (ou cria um sem papéis); ADMIN_EMAILS vira isAdmin
+                after: async (user) => {
+                    await linkOrCreateMember(user);
+                },
             },
         },
     },
@@ -53,9 +57,9 @@ export const auth = betterAuth({
     },
     plugins: [
         customSession(async ({ user, session }) => {
-            const role = await getUserRole(session.userId);
+            const access = await getAccess(session.userId);
             return {
-                role,
+                access,
                 user,
                 session,
             };

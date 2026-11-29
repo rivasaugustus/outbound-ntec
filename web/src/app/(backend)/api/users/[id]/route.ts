@@ -2,18 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { blockForbiddenRequests, getUserFromRequest, returnInvalidDataErrors, validBody, zodErrorHandler } from "@/utils/api/server";
 import { AllowedRoutes } from "@/types";
+import { hasAnyRole, LEADERSHIP, PEOPLE_ADMINS } from "@/lib/auth/access";
 import { idSchema, patchSchema } from "@/backend/schemas";
 import { deleteUser, findUserById, updateUser } from "@/backend/services/users";
 import { toErrorMessage } from "@/utils/api/toErrorMessage";
 
+// Qualquer pessoa logada pode alterar/apagar a própria conta; a de outra pessoa, só o GC (ou admin).
 const allowedRoles: AllowedRoutes = {
-  PATCH: ['SUPER_ADMIN', 'ADMIN', 'USER'],
-  DELETE: ['SUPER_ADMIN', 'ADMIN', 'USER']
+  PATCH: undefined,
+  DELETE: undefined
 }
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    // antes não havia checagem: qualquer visitante lia qualquer usuário pelo id
+    const userFromRequest = await getUserFromRequest(request);
+    if (userFromRequest instanceof NextResponse) {
+      return userFromRequest;
+    }
+
     const { id } = await params
+
+    if (id !== userFromRequest.id && !hasAnyRole(userFromRequest.access, LEADERSHIP)) {
+      return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
+    }
 
     const validationResult = idSchema.safeParse(id);
     
@@ -60,8 +72,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       )
     }
 
-    // só permite um usuário de role USER se auto deletar
-    if (userFromRequest.role === 'USER' && id !== userFromRequest.id) {
+    if (id !== userFromRequest.id && !hasAnyRole(userFromRequest.access, PEOPLE_ADMINS)) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
 
@@ -101,8 +112,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       )
     }
 
-    // só permite um usuário de role USER se auto atualizar
-    if (userFromRequest.role === 'USER' && id !== userFromRequest.id) {
+    if (id !== userFromRequest.id && !hasAnyRole(userFromRequest.access, PEOPLE_ADMINS)) {
       return NextResponse.json({ error: "Acesso negado" }, { status: 403 });
     }
 

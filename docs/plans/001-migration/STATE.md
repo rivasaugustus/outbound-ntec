@@ -2,12 +2,12 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P3B.2a (⚠ build is RED until this is done: `User.role` and the old `Role` enum are gone)
-- **Last completed:** P3B.2 schema swapped + migrations `20261129000000_init` and `20261129000100_integrity` applied to Supabase (Postgres 17.12): 40 tables, RLS on everywhere, 0 anon/authenticated grants, triggers + exclusions verified
-- **Next action:** P3B.2a: move authorization to `member` + `cycle_member` (getUserRole/customSession → roles in the active cycle + isAdmin; blockForbiddenRequests, proxy.ts, AllowedRoutes, route role lists; hook user.create.after links member by e-mail or creates one; ADMIN_EMAILS → isAdmin). Then the NTec seed, then the checkpoint.
+- **Current step:** P3B.3 + first real login (waiting on user)
+- **Last completed:** P3B.2a authorization on member/cycle_member + NTec seed; build green again; production server probed against Supabase (pooled URL OK)
+- **Next action:** User adds `ADMIN_EMAILS=<own e-mail>` to `web/.env` (the agent was not allowed to write it), runs `pnpm --filter web dev` and logs in with Google at http://localhost:3000/login. Then check that `member.userId` got linked and `isAdmin=true`. Then P3B.3 (CI: integration tests mock the DB today; e2e needs a test DB + secrets) and Phase 6 (port logic, ETL).
 
-## Last checkpoint (after Phase 5)
-lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
+## Last checkpoint (after P3B.2a)
+lint ✓ · tsc ✓ · vitest 60/60 ✓ · next build ✓ · e2e not run yet (needs DB).
 Note: delete `web/.next` if tsc complains about removed pages (stale types).
 
 ## Blockers
@@ -43,4 +43,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | P5.5, P5.7 | Vitest 5 family + Vite 8 + @types/node 24; dropped vite-tsconfig-paths; checkpoint green | b4ade1f |
 | 2026-11-29 | P5.6 | lucide-react 1.84.0, no icon renames needed; checkpoint green | f5b2fe6 |
 | 2026-11-29 | P5.9 | @react-email/render 2.3.1; Phase 5 closed; checkpoint green | 8fb548e |
-| 2026-11-29 | P3B.1–3B.2 | Supabase project ready (user); fixed DATABASE_URL typo (`ppostgresql`); both URLs OK; approved schema applied via migrate deploy; build red until 3B.2a | (this commit) |
+| 2026-11-29 | P3B.1–3B.2 | Supabase project ready (user); fixed DATABASE_URL typo (`ppostgresql`); both URLs OK; approved schema applied via migrate deploy; build red until 3B.2a | cdcee6a |
+| 2026-11-29 | P3B.2a + seed | Authorization moved to member/cycle_member; migration 0200 (persona_rule regex-only, partial NULLS NOT DISTINCT indexes so Prisma diff ignores them); NTec seed (idempotent); persona matcher passes all old test cases; fixed public GET /api/users/[id] and getUserFromRequest 500; 60 tests; prod server probed OK | (this commit) |

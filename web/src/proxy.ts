@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
-import type { Role } from "./generated/prisma/enums";
+import { hasAnyRole, LEADERSHIP } from "./lib/auth/access";
 
 // Configuration for different page types
 const ROUTE_CONFIG = {
@@ -12,7 +12,7 @@ const ROUTE_CONFIG = {
     "/settings",
   ],
   
-  // Pages that require ADMIN or SUPER_ADMIN role
+  // Painel da liderança: CN, LO, GC (ou admin)
   adminRequired: [
     "/admin/**",
   ],
@@ -38,10 +38,7 @@ function matchesAnyPattern(pathname: string, patterns: string[]): boolean {
   });
 }
 
-function hasRequiredRole(userRole: Role | undefined, requiredRoles: Role[]): boolean {
-  if (!userRole) return false;
-  return requiredRoles.includes(userRole);
-}
+
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -50,7 +47,7 @@ export async function proxy(request: NextRequest) {
     headers: await headers()
   });
   
-  const userRole = session?.role as Role | undefined;
+  const access = session?.access;
   const isAuthenticated = !!session?.user;
 
   // Handle /admin special route
@@ -59,7 +56,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.next();
     }
     
-    if (hasRequiredRole(userRole, ["ADMIN", "SUPER_ADMIN"])) {
+    if (hasAnyRole(access, LEADERSHIP)) {
       // Redirect admin users to dashboard
       return NextResponse.redirect(new URL("/admin/dashboard", request.url));
     } else {
@@ -81,7 +78,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }
     
-    if (!hasRequiredRole(userRole, ["ADMIN", "SUPER_ADMIN"])) {
+    if (!hasAnyRole(access, LEADERSHIP)) {
       return NextResponse.redirect(new URL("/", request.url));
     }
     

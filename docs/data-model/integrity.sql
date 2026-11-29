@@ -1,4 +1,4 @@
--- RASCUNHO (Plano 001, Fase D7). Vai como migration SQL "raw" logo depois do init do Prisma, na fase 3B.
+-- Fonte documentada da integridade em SQL (Plano 001, D7). Aplicada nas migrations web/prisma/migrations/*_integrity e *_persona_rule_pattern_only.
 -- Regra: aqui ficam só invariantes de INTEGRIDADE que o Prisma não expressa.
 -- Regra de negócio (bloqueio de empresa, cálculo de datas, status, pontuação) fica nos services em TS.
 -- As colunas seguem o padrão do Prisma (camelCase entre aspas), igual às tabelas do Better Auth.
@@ -29,8 +29,10 @@ ALTER TABLE "cycle_member" ADD CONSTRAINT cycle_member_has_role CHECK (cardinali
 
 -- ── Unicidade com colunas que podem ser NULL (Postgres 15+: NULLS NOT DISTINCT) ──
 -- Sem isso, NULL ≠ NULL e duplicatas passariam (ex.: dois setores de 1º nível com o mesmo nome).
-CREATE UNIQUE INDEX sector_unique_name ON "sector" ("parentId", "name") NULLS NOT DISTINCT;
-CREATE UNIQUE INDEX scoring_rule_unique_event ON "scoring_rule" ("cycleId", "event") NULLS NOT DISTINCT;
+-- Escritos como índices PARCIAIS (WHERE sempre verdadeiro) porque o Prisma ignora índices parciais no diff;
+-- como índices comuns, todo `prisma migrate diff` tentaria apagá-los (migration 20261129000200).
+CREATE UNIQUE INDEX sector_unique_name ON "sector" ("parentId", "name") NULLS NOT DISTINCT WHERE "id" IS NOT NULL;
+CREATE UNIQUE INDEX scoring_rule_unique_event ON "scoring_rule" ("cycleId", "event") NULLS NOT DISTINCT WHERE "id" IS NOT NULL;
 -- No máximo um texto ATIVO para cada combinação passo/setor/persona/variante (resolução sem ambiguidade).
 CREATE UNIQUE INDEX message_template_one_active ON "message_template"
   ("step", "sectorId", "personaId", "experimentVariantId") NULLS NOT DISTINCT WHERE "active";

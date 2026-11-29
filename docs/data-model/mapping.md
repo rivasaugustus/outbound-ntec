@@ -7,7 +7,7 @@ criado: 2026-11-29
 # Mapeamento: app antigo → modelo novo (base do ETL)
 
 - **Fonte:** o projeto Supabase do app antigo, com as colunas finais tiradas de `src/integrations/supabase/types.ts` (34 tabelas).
-- **Destino:** [schema.draft.prisma](schema.draft.prisma).
+- **Destino:** [web/prisma/schema.prisma](../../web/prisma/schema.prisma).
 - **Legenda:**
   - **→** migra para;
   - **✂** descartado;

@@ -1,6 +1,8 @@
-// Testa schema.draft.sql + integrity.sql num Postgres 17 em memória (PGlite).
-// Uso (fora do repo, numa pasta temporária):
-//   npm i @electric-sql/pglite@0.3 && node integrity.check.mjs <schema.draft.sql> <integrity.sql>
+// Testa as migrations reais (init + integridade) num Postgres 17 em memória (PGlite).
+// Uso (numa pasta temporária fora do repo, com a cópia deste arquivo):
+//   npm i @electric-sql/pglite@0.3
+//   cat web/prisma/migrations/*/migration.sql > /tmp/all.sql   (em ordem: init, integrity, persona_rule…)
+//   node integrity.check.mjs /tmp/all.sql /dev/null
 import { PGlite } from "@electric-sql/pglite";
 import { btree_gist } from "@electric-sql/pglite/contrib/btree_gist";
 import { readFileSync } from "node:fs";

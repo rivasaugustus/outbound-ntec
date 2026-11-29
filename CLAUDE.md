@@ -55,7 +55,10 @@ pnpm install      # Install all workspace dependencies
 - The client is generated to `web/src/generated/prisma/`. Import `PrismaClient` from `@/generated/prisma/client` (only in `services/db`) and enums from `@/generated/prisma/enums`.
 - At runtime the app connects through the `@prisma/adapter-pg` driver adapter with `DATABASE_URL` (Supabase pooled).
 - The CLI (`migrate`, `db push`) reads `web/prisma.config.ts`, which uses `DIRECT_URL`, because migrations don't work through the pooler. `.env` is loaded there via `dotenv`; Prisma 7 does not load it by itself.
-- `migrate dev` no longer runs `generate`. Run `pnpm --filter web exec prisma generate` after schema changes.
+- `migrate dev`/`migrate deploy` don't run `generate`. Run `pnpm --filter web exec prisma generate` after schema changes.
+- **New migration:** `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --script` → review → save as `prisma/migrations/<timestamp>_<name>/migration.sql` → `prisma migrate deploy`. Extra integrity (triggers, exclusions, partial unique indexes) lives in raw-SQL migrations; see `docs/data-model/integrity.sql`. Never let a diff drop those objects.
+- **Seed:** `pnpm --filter web exec prisma db seed` (idempotent; NTec defaults in `web/prisma/seed/ntec.ts`).
+- **Data model:** `docs/data-model/` (rules in `context.md`, spec in `README.md`, decisions, old→new mapping).
 
 
 ## Architecture
@@ -102,7 +105,7 @@ Resources must be plural (`/users`, `/materias`, `/lessons`).
 
 ### Authentication (Better Auth)
 
-Better Auth manages most user operations automatically — use its built-in functions instead of custom implementations. Do **not** allow direct updates to user passwords or emails via generic update routes; use dedicated auth endpoints for those. Refer to `web/docs/BETTER-AUTH.md` for the custom routes added beyond the library defaults.
+Authorization: roles are per cycle (`member` + `cycle_member`), exposed as `session.access`; guard routes with `blockForbiddenRequests(req, LEADERSHIP | CONFIGURATORS | PEOPLE_ADMINS)` from `@/lib/auth/access` (see `web/docs/BETTER-AUTH.md`). Better Auth manages most user operations automatically — use its built-in functions instead of custom implementations. Do **not** allow direct updates to user passwords or emails via generic update routes; use dedicated auth endpoints for those. Refer to `web/docs/BETTER-AUTH.md` for the custom routes added beyond the library defaults.
 
 ### Frontend Patterns
 

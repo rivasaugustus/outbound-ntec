@@ -1,14 +1,14 @@
 ---
 tipo: especificacao
-status: aprovado (D10) — vira schema na fase 3B
+status: aprovado (D10) e aplicado no Supabase (3B, 2026-11-29)
 tags: [outbound-ntec, data-model]
 criado: 2026-11-29
 ---
 # Modelo de dados: Cadência Outbound (rascunho v1)
 
-> **Para revisão do Augustus (passo D10).** Nada disto foi aplicado em banco ainda.
+> **Aplicado** no Supabase em 2026-11-29 (migrations `20261129000000_init`, `_integrity`, `_persona_rule_pattern_only`). O schema vivo é o `web/prisma/schema.prisma`.
 > - Regras de negócio: [context.md](context.md), seção 14. Cada tabela abaixo cita as regras (B…) que atende.
-> - Schema: [schema.draft.prisma](schema.draft.prisma), validado com `prisma validate`. SQL gerado: [schema.draft.sql](schema.draft.sql).
+> - Schema: [web/prisma/schema.prisma](../../web/prisma/schema.prisma), validado com `prisma validate`. SQL gerado: [migrations](../../web/prisma/migrations).
 > - Integridade no banco: [integrity.sql](integrity.sql). Decisões e motivos: [decisions.md](decisions.md). Migração do app antigo: [mapping.md](mapping.md).
 
 ## Visão geral em 30 segundos
@@ -92,7 +92,7 @@ erDiagram
 | `org_config` | Linha única: fuso, dias de bloqueio (90), funil e etiqueta do Pipedrive, chaves de campos customizados. |
 | `sector` | Setores e subsetores (2 níveis, garantido por trigger). |
 | `company_size` | Portes. |
-| `persona`, `persona_rule` | Personas e regras (regex por cargo/headline, com prioridade). Uma persona é a padrão. |
+| `persona`, `persona_rule` | Personas e regras: cada regra é uma regex JS completa, aplicada ao cargo e depois ao headline, por prioridade. Uma persona é a padrão. Lógica em `web/src/lib/outbound/persona.ts`, testada com os casos do app antigo. |
 | `cadence_step` | **Estrutura única** da cadência: passo, canal e intervalo em dias úteis. Hoje: LinkedIn 1, WhatsApp 1, LinkedIn 2, WhatsApp 2, LinkedIn 3. A cold call entra como linha nova. |
 | `message_template` | Texto de cada passo, opcionalmente por setor, persona ou variante A/B. **Editar cria versão nova**, então o toque sabe exatamente qual texto foi enviado. |
 | `pipedrive_stage` | Mapa das etapas do Pipedrive para o funil (`FunnelStage`), com `countsAsAdvance` (Aprofundamento e Proposta) e meta de dias. |
@@ -145,8 +145,8 @@ Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São es
 Todas essas consultas rodam **no banco** (agregação SQL, com os índices do schema), não no navegador.
 
 ## Verificação feita
-- `prisma validate` no [schema.draft.prisma](schema.draft.prisma).
-- [schema.draft.sql](schema.draft.sql) + [integrity.sql](integrity.sql) aplicados num **Postgres 17 real** (PGlite) com [integrity.check.mjs](integrity.check.mjs): **32 de 32 checagens passaram**. Cada regra bloqueia o que deve e aceita o que deve, e a API REST do Supabase fica fechada (RLS ligado, sem grants para anon/authenticated).
+- `prisma validate` no [web/prisma/schema.prisma](../../web/prisma/schema.prisma).
+- [migrations](../../web/prisma/migrations) + [integrity.sql](integrity.sql) aplicados num **Postgres 17 real** (PGlite) com [integrity.check.mjs](integrity.check.mjs): **32 de 32 checagens passaram**. Cada regra bloqueia o que deve e aceita o que deve, e a API REST do Supabase fica fechada (RLS ligado, sem grants para anon/authenticated).
 
 ## Perguntas da revisão (respondidas em 2026-11-29)
 1. Hackathon e ciclo podem coexistir? **Não.** O banco garante um período ativo por vez, sem sobreposição de datas.

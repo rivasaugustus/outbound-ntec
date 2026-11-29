@@ -72,8 +72,8 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 
 ## Phase 3B: Create Supabase project + apply schema (needs user)
 - [x] **P3B.1** User: create Supabase project, fill `web/.env` (`DATABASE_URL` pooled 6543, `DIRECT_URL` 5432), Google OAuth client.
-- [x] **P3B.2** (schema + migrations applied 2026-11-29; seed pending) Replace `web/prisma/schema.prisma` with the approved draft (rewritten for Prisma 7 if Phase 5 is done). `prisma migrate dev --name init` + `integrity.sql` as a raw migration + NTec seed.
-- [ ] **P3B.2a** **Authorization moves to `member` + `cycle_member`** (the build breaks until this is done: `User.role` and the old `Role` enum disappear). Rewrite `getUserRole`/`customSession` (roles in the active cycle + `isAdmin`), `blockForbiddenRequests`, `proxy.ts`, `AllowedRoutes` and the route role lists. Add the hook `databaseHooks.user.create.after`: link `member.userId` by e-mail, or create a `member` without roles; `ADMIN_EMAILS` → `isAdmin`.
+- [x] **P3B.2** (schema + 3 migrations + NTec seed applied 2026-11-29) Replace `web/prisma/schema.prisma` with the approved draft (rewritten for Prisma 7 if Phase 5 is done). `prisma migrate dev --name init` + `integrity.sql` as a raw migration + NTec seed.
+- [x] **P3B.2a** (done: `lib/auth/access.ts` groups + `hasAnyRole`, `services/auth/access.ts` getAccess/linkOrCreateMember, session.access, guards/proxy/routes; fixed 2 template bugs: GET /api/users/[id] was public, getUserFromRequest always 500) **Authorization moves to `member` + `cycle_member`** (the build breaks until this is done: `User.role` and the old `Role` enum disappear). Rewrite `getUserRole`/`customSession` (roles in the active cycle + `isAdmin`), `blockForbiddenRequests`, `proxy.ts`, `AllowedRoutes` and the route role lists. Add the hook `databaseHooks.user.create.after`: link `member.userId` by e-mail, or create a `member` without roles; `ADMIN_EMAILS` → `isAdmin`.
 - [ ] **P3B.3** CI test DB + secrets.
 
 ## Phase 4: Minor/patch within current majors

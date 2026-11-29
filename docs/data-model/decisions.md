@@ -78,3 +78,11 @@ Formato curto: **decisão**, **por quê**, **alternativa descartada**.
 - **Decisão:** hackathon e ciclo nunca coexistem. Um índice garante no máximo um `cycle` ATIVO, e uma exclusão impede datas sobrepostas.
 - **Por quê:** é a resposta da revisão. Garante que "a semana em que o fato aconteceu" sempre aponte para um único período.
 - **Atenção na migração:** se os períodos antigos tiverem datas sobrepostas, o ETL lista os casos e o LO ajusta as datas antes da carga.
+
+## DM-16. Regra de persona = regex JS completa (sem coluna de campo)
+- **Decisão:** `persona_rule.pattern` é uma regex JS completa sobre o texto sem acento e minúsculo. Exceções ("product owner") e contexto ("coordenador" só com área operacional) usam lookbehind e lookahead. As mesmas regras valem para cargo e headline.
+- **Por quê:** reproduz o app antigo (palavras, frases a ignorar e contexto) sem colunas extras. Os casos de teste antigos passam sem mudança (`web/tests/unit/lib/persona.test.ts`). Aplicado na 3B (migration `_persona_rule_pattern_only`).
+
+## DM-17. Índices com NULLS NOT DISTINCT escritos como parciais
+- **Decisão:** as unicidades em SQL puro que não são parciais são escritas com `WHERE "id" IS NOT NULL`, que é sempre verdadeiro.
+- **Por quê:** o `prisma migrate diff` ignora índices parciais. Como índices comuns, cada migration nova tentaria apagá-los.

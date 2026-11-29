@@ -1,24 +1,21 @@
 import { vi } from 'vitest';
-import { Role } from '@/generated/prisma/enums';
+import type { Access } from '@/lib/auth/access';
 
-let currentRole: Role | null = null
-let currentUser: any = null
-let currentSession: any = null
+let currentAccess: Access | null = null
+let currentUser: { id: string; email: string; name: string } | null = null
+let currentSession: { id: string; userId: string; expiresAt: Date; token: string } | null = null
 
-export const getCurrentRole = () => currentRole;
+export const getCurrentAccess = () => currentAccess;
 
-export const setCurrentRole = (role: Role | null) => {
-  currentRole = role
-  
-  if (role) {
-    currentUser = {
-      id: 'test-user-id',
-      email: 'test@example.com',
-      name: 'Test User'
-    }
+/** null = deslogado. */
+export const setCurrentAccess = (access: Access | null) => {
+  currentAccess = access
+
+  if (access) {
+    currentUser = { id: '11111111-1111-4111-8111-111111111111', email: 'test@polijunior.com.br', name: 'Test User' }
     currentSession = {
       id: 'test-session-id',
-      userId: 'test-user-id',
+      userId: '11111111-1111-4111-8111-111111111111',
       expiresAt: new Date(Date.now() + 864000),
       token: 'test-token'
     }
@@ -32,18 +29,9 @@ export const mockAuth = {
   api: {
     getSession: vi.fn().mockImplementation(() => {
       if (!currentSession) {
-        return Promise.resolve({ data: null, error: null })
+        return Promise.resolve(null)
       }
-      
-      return Promise.resolve({
-          user: currentUser,
-          session: currentSession,
-          role: currentRole
-      })
+      return Promise.resolve({ user: currentUser, session: currentSession, access: currentAccess })
     })
   }
 }
-
-export const mockGetUserRole = vi.fn().mockImplementation(() => {
-  return Promise.resolve(currentRole)
-})

@@ -27,6 +27,9 @@ export function zodErrorHandler(error: any) {
     );
   }
     
+  // erro inesperado: registra no log do servidor (antes era engolido sem rastro)
+  console.error("[api] erro inesperado:", error);
+
   return NextResponse.json(
     toErrorMessage('Erro Interno do Servidor'),
     { status: 500 }

@@ -53,11 +53,6 @@ enum Channel {
   CALL
 }
 
-enum PersonaField {
-  JOB_TITLE
-  HEADLINE
-}
-
 /// Estado de uma abordagem (uma prospecção de um contato por um hunter).
 enum ApproachStatus {
   WAITING // importado, cadência ainda não começou
@@ -420,14 +415,14 @@ model Persona {
   @@map("persona")
 }
 
-/// Regra de sugestão de persona por cargo/headline (B14). Avaliadas por prioridade, no TS.
+/// Regra de sugestão de persona (B14). Avaliada no TS por prioridade (menor primeiro): a primeira que casar vence.
+/// Aplicada primeiro ao cargo e, se nada casar, ao headline; sem match, vale a persona isDefault.
 model PersonaRule {
-  id        String       @id @default(uuid()) @db.Uuid
-  personaId String       @db.Uuid
-  persona   Persona      @relation(fields: [personaId], references: [id], onDelete: Cascade)
-  field     PersonaField
-  pattern   String // regex, aplicado ao texto normalizado (sem acento, minúsculo)
-  priority  Int          @default(0)
+  id        String  @id @default(uuid()) @db.Uuid
+  personaId String  @db.Uuid
+  persona   Persona @relation(fields: [personaId], references: [id], onDelete: Cascade)
+  pattern   String // regex JS completa sobre o texto sem acento e minúsculo (pode usar lookahead/lookbehind)
+  priority  Int     @default(0)
 
   @@index([personaId])
   @@map("persona_rule")

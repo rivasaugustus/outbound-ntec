@@ -1,20 +1,14 @@
 import { auth } from "@/auth";
 import { NextRequest, NextResponse } from "next/server";
 
+/** Usuário logado + acesso (papéis no ciclo ativo, isAdmin, memberId). */
 export async function getUserFromRequest(request: NextRequest) {
-  const session = await auth.api.getSession(request);
+  // Better Auth espera { headers }; passar o NextRequest inteiro gerava 500 (bug herdado do template)
+  const session = await auth.api.getSession({ headers: request.headers });
 
-  const userWithoutRole = session?.user;
-  const role = session?.role;
-
-  if (!session || !userWithoutRole || !role) {
+  if (!session?.user || !session.access) {
     return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
   }
 
-  const user = {
-    ...userWithoutRole,
-    role
-  }
- 
-  return user;
+  return { ...session.user, access: session.access };
 }

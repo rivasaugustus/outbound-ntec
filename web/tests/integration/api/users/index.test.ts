@@ -21,12 +21,12 @@ describe("GET /api/users", () => {
     vi.clearAllMocks();
   });
 
-  it("only allows admin roles", async () => {
+  it("only allows leadership roles (CN, LO, GC)", async () => {
     (blockForbiddenRequests as Mock).mockResolvedValue(null);
     (userService.getAllUsers as Mock).mockResolvedValue([]);
 
     await GET(request());
-    expect(blockForbiddenRequests).toHaveBeenCalledWith(expect.anything(), ["SUPER_ADMIN", "ADMIN"]);
+    expect(blockForbiddenRequests).toHaveBeenCalledWith(expect.anything(), ["CN", "LO", "GC"]);
   });
 
   it("returns the guard response when forbidden", async () => {

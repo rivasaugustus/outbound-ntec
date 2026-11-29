@@ -3,12 +3,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { blockForbiddenRequests, zodErrorHandler } from "@/utils/api/server";
 import { getAllUsers } from "../../services/users";
 import { AllowedRoutes } from "@/types";
+import { LEADERSHIP } from "@/lib/auth/access";
 
 const allowedRoles: AllowedRoutes = {
-  GET: ["SUPER_ADMIN", "ADMIN"]
+  GET: LEADERSHIP
 }
 
-// lista usuários (admin). Cadastro acontece pelo login Google (better-auth).
+// lista usuários (liderança). Cadastro acontece pelo login Google (better-auth).
 export async function GET(request: NextRequest) {
   try {
     const forbidden = await blockForbiddenRequests(request, allowedRoles.GET);
