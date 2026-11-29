@@ -259,76 +259,82 @@ criado: 2026-11-29
 
 ### Pessoas e acesso
 - **Q1** ⭐ Uma pessoa pode mudar de papel entre ciclos (por exemplo, hunter em 26.1 e CN em 26.2)? O histórico precisa mostrar o papel que ela tinha **na época**?
-  -
+  - Sim, mas isso é só o Gerente Comercial ter a possibilidade de gerir os cargos de cada usuário na plataforma.
 - **Q2** CNs, LO e GC também prospectam ou fazem cadência? Ou só os hunters?
-  -
+  - Não, só os hunters.
 - **Q3** Quem pode **configurar**: criar ciclo e semanas, alocar setores, editar cadências e modelos, personas e metas? Só o LO, ou qualquer pessoa da liderança?
-  -
+  - Só o Líder de Outbound.
 - **Q4** O hunter vê o ranking ou os números dos outros hunters? Ou só os próprios?
-  -
+  - Só os próprios. A pontuação é restrita e ainda está em análise.
 - **Q5** Os ingressantes do hackathon entram com login @polijunior.com.br? Todo mundo que participa do hackathon vira hunter do ciclo?
-  -
+  - Sim, entram com login @polijunior.com.br. Não, não viram hunters do ciclo.
 - **Q6** A senha extra de admin (ADMIN_PASSWORD) para ações destrutivas ainda faz sentido? Ou basta o papel?
-  -
+  - Não sei ainda.
 
 ### Prospecção e contatos
 - **Q7** ⭐ A empresa pertence ao **hunter** ou ao **núcleo**? Dois hunters (ou dois ciclos) podem prospectar a mesma empresa? O que acontece nesse caso: bloqueia, avisa ou permite?
-  -
+  - A empresa pertence ao núcleo. Dois hunters não podem prospectar a mesma empresa. A empresa fica nessa lista de bloqueio por 3 meses. Nesse caso, é bloqueado mesmo.
 - **Q8** ⭐ O mesmo contato (pessoa) pode voltar em outro ciclo ou com outro hunter? Ele deve ser o **mesmo registro** com histórico, ou um registro novo?
-  -
+  - Sim, acho que seria legal manter o mesmo registro.
 - **Q9** Vocês querem medir **convites enviados vs. aceitos** no LinkedIn? Hoje só entram na plataforma as conexões aceitas. *(O app antigo tinha uma "auditoria de conexões" no painel.)*
-  -
+  - Só conseguimos medir os aceitos, a auditoria era pra eu garantir que o pessoal estava importando na plataforma.
 
 ### Cadência e respostas
 - **Q10** ⭐ O que significa exatamente "**cumprir a cadência**"? Fazer o toque no dia planejado? Com quantos dias de tolerância? Toque atrasado conta como cumprido ou como atrasado?
-  -
+  - Significa realizar todas as tarefas da cadência no dia. Caso atrase, ele ainda tem a disponibilidade de fazer e a cadência pararia, mas marcaria como atrasadada para o LO e para o hunter.
 - **Q11** ⭐ Quando a cadência é personalizada por setor e persona, **o que muda**: só o texto das mensagens, ou também o número de toques, os canais e os intervalos?
-  -
+  - Só as mensagens, mas ainda queremos implementar as cold calls como um novo toque na cadência.
 - **Q12** Se a cadência mudar no meio do ciclo, os contatos que já estão nela continuam na versão antiga? Vocês querem comparar versões (o que o app antigo chamava de A/B)?
-  -
+  - Não, os contatos passam a ter a nova versão. Sim, em algumas semanas eu quero alocar uma dupla de hunters para realizar um teste A/B entre cadências, com a plataforma metrificando e fornecendo esse acomapnhamento.
 - **Q13** Os tipos de resposta são só **positiva e negativa**? Ou há outros (por exemplo "não é a pessoa certa", "já tem fornecedor", "pediu proposta")? Uma resposta positiva vira o quê: AT direto, ou uma conversa até marcar?
-  -
+  - Sim, vira uma conversa até marcar.
 - **Q14** Na **retomada**, o contato recomeça a cadência inteira, recebe um toque único na data marcada, ou só aparece na fila e o hunter decide?
-  -
+  - Aparece na fila com uma badge de retomada e o hunter decide
 - **Q15** A persona é sugerida automaticamente pelo cargo e o hunter pode corrigir? Se a persona for corrigida depois, a análise usa a corrigida?
-  -
+  - Isso!
 - **Q16** Contato sem WhatsApp: o toque de WhatsApp é **pulado**, **trocado** por LinkedIn, ou o contato sai da cadência? Para a obrigação, o toque pulado conta?
-  -
+  - O toque de WhatsApp é pulado.
 
 ### AT, Pipedrive e funil
 - **Q17** ⭐ Como uma AT se liga ao **contato** da plataforma? A skill manda algum identificador (LinkedIn, telefone, e-mail, nome+empresa)? Já aconteceu de uma AT não casar com nenhum contato?
-  -
+  - A skill manda o nome+empresa e há uma página de conciliação para o LO quando não for possível fazer essa detecção.
 - **Q18** ⭐ "AT marcada naquela semana conta para aquela semana": a data que vale é a de quando a AT foi **marcada** (registrada) ou a data **da reunião**? E uma AT reagendada conta de novo?
-  -
+  - A de quando a AT for marcada e não, uma AT reagendada não vale de novo.
 - **Q19** Quais são as etapas exatas do funil **depois** da AT no Pipedrive (nomes, na ordem) e quais contam como "avanço"? Perda e cancelamento entram na análise?
-  -
+  - AT Diagnostico Realizada -> AT Aprofundamento Marcada -> Proposta Agendada -> Negociação -> Aprovação Verbal. O avanço é contato com AT Aprofundamento e Proposta Agendada. Sim, tudo isso entra na análise.
 - **Q20** Para analisar "setor que mais avança", o setor que vale é o **da empresa** ou o **da alocação do hunter** naquela semana? (Normalmente coincidem; quando não coincidem?)
-  -
+  - O da empresa, porque o hunter provavelmente vai marcar numa semana em que ele está alocado em outro setor, então precisaria ter essa conciliação também.
 
 ### Ciclos, semanas e metas
 - **Q21** ⭐ O que significa "**cumprir a prospecção**"? Um número de empresas por semana? De conexões? Ele é o mesmo para todos os hunters, ou cada um tem o seu?
-  -
+  - Prospectar o numero de empresas por semana (igual para todos)
 - **Q22** Quais **metas** existem (empresas, conexões, toques, respostas, ATs)? Elas são por hunter e por semana, por ciclo, por setor?
-  -
+  - Existem as metas de AT e são por semana para a equipe toda
 - **Q23** A **competição** (ranking, grupos, subgrupos, pontuação) ainda existe? Só no hackathon, ou no ciclo também?
-  -
+  - Existe em ambos
 - **Q24** A semana começa na segunda? Quem define as datas do ciclo e das semanas? A semana do hackathon pertence ao ciclo seguinte ou é separada?
-  -
+  - O LO precisa ter essa opção de definir as semanas.
 - **Q25** ⭐ **Histórico:** quais ciclos existem no app antigo, e como eram as semanas em cada um (quando mudou para o ritmo escalonado)? Vamos migrar **todo** o histórico ou só o ciclo atual?
-  -
+  - Vamos migrar todo o histórico de lá.
 
 ### Métricas e dashboards
 - **Q26** Liste as **5 a 10 perguntas** que a liderança faz toda semana na Reunião de Outbound (por exemplo, "quem está atrasado na cadência?", "quantas ATs por setor?"). O dashboard novo vai nascer daí.
-  -
+  - Quais os setores que mais marcaram?
+  - Quem foi o hunter da semana (pontuação ainda vai ser definida)?
+  - Estamos atrás da meta?
+  - O que está convertendo mais?
+    [Não sei mais perguntas]
 - **Q27** Do app atual, o que é **realmente usado** hoje: export para Sheets, página de tarefas do Pipedrive, reconciliação, curvas, A/B? O que pode morrer?
-  -
+  - O export não é utilizado mas é bom ter, para garantir um backup.
 - **Q28** Você tem um exemplo concreto de "**relatório que não bate**" (qual número contra qual)? Isso vira um teste de regressão.
-  -
+  - Não.
 
 ### Forks
 - **Q29** ⭐ Outro núcleo pode ter um **funil de outbound com outras etapas** (por exemplo, sem LinkedIn, com ligação ou com e-mail)? Ou o fluxo prospectar → conectar → cadência → resposta → AT é o mesmo para todos?
-  -
+  - É o mesmo para todos
 - **Q30** Os outros núcleos usam o **mesmo Pipedrive** (mesma conta, funis diferentes) ou contas separadas?
-  -
+  - Usam outras contas
 - **Q31** Dados de leads (telefone, LinkedIn): há alguma regra de **retenção** ou LGPD (apagar depois de X tempo, anonimizar contatos descartados)?
-  -
+  - Não.
+    
+    ## Não se importe muito com a arquitetura para outros núcleos por agora.
