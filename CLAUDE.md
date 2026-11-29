@@ -2,6 +2,13 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Plans (read first)
+
+Multi-session work is tracked in `docs/plans/`.
+- At session start, read `docs/plans/INDEX.md` and the `STATE.md` of any plan marked "in progress", then continue from its **Next action**.
+- After every step: tick it in that plan's `PLAN.md`, update `STATE.md` (current step, last completed, next action, log row), and commit as `chore(plan-NNN): <step id> <summary>`.
+- New plan: copy `docs/plans/_TEMPLATE/` to `docs/plans/NNN-name/` and add a row to `INDEX.md`.
+
 ## Repository Overview
 
 This is the NTec (PoliJunior) monorepo template — a full-stack web + mobile framework using pnpm workspaces. It contains three packages:
