@@ -24,6 +24,7 @@ Formato curto: **decisão**, **por quê**, **alternativa descartada**.
 - **Decisão:** a tabela `touch` tem uma linha por toque feito ou pulado. A data planejada do próximo toque é calculada (último envio + dias úteis), não gravada.
 - **Por quê:** "os toques andam junto" (R5) e a cadência pode mudar sem migrar nada (B9). A quantidade de toques e os canais viram configuração (`cadence_step`), e a cold call entra sem mudar o schema.
 - **Descartado:** `sent1..5_at` (estrutura fixa, como no app antigo) e gravar todos os toques futuros (precisaria reescrever a cada atraso).
+- **Rodadas:** quando o hunter recomeça a cadência numa retomada, a mesma abordagem ganha uma nova rodada (`round` = 2, 3…). O histórico e as métricas ficam na mesma abordagem, e cada rodada tem os seus toques e a sua resposta. Decidido pelo Augustus na revisão.
 
 ## DM-04. Cadência única, texto versionado
 - **Decisão:** um único `cadence_step`. Setor, persona e variante A/B mudam só o `message_template`. Editar um texto cria uma versão nova, e o toque aponta para a versão exata.
@@ -72,3 +73,8 @@ Formato curto: **decisão**, **por quê**, **alternativa descartada**.
 ## DM-14. Unicidade com NULL
 - **Decisão:** unicidades que envolvem colunas que aceitam NULL usam `NULLS NOT DISTINCT` (Postgres 15+): setor por (pai, nome), regra de pontuação por (ciclo, evento) e um texto ativo por (passo, setor, persona, variante).
 - **Por quê:** por padrão o Postgres trata NULL ≠ NULL, e o `@@unique` do Prisma deixaria duplicatas passarem.
+
+## DM-15. Um período por vez
+- **Decisão:** hackathon e ciclo nunca coexistem. Um índice garante no máximo um `cycle` ATIVO, e uma exclusão impede datas sobrepostas.
+- **Por quê:** é a resposta da revisão. Garante que "a semana em que o fato aconteceu" sempre aponte para um único período.
+- **Atenção na migração:** se os períodos antigos tiverem datas sobrepostas, o ETL lista os casos e o LO ajusta as datas antes da carga.

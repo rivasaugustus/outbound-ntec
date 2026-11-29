@@ -372,7 +372,7 @@ criado: 2026-11-29
 - **B10a.** A **cold call** (canal futuro) registra o **resultado** (atendeu, não atendeu, caixa postal, positivo, negativo) (R7).
 - **B11.** Contato sem WhatsApp: o toque de WhatsApp é **pulado** e não conta como pendente.
 - **B12.** Resposta: **positiva** ou **negativa**. A positiva entra num **funil de conversa**: o hunter cria **tarefas de follow-up** com data para garantir a marcação. A conversa termina em **AT marcada** ou em **concluído**, quando o hunter encerra (R9).
-- **B13.** Retomada: o contato **reaparece na fila** na data marcada, com um selo de retomada, e o hunter decide o que fazer.
+- **B13.** Retomada: o contato **reaparece na fila** na data marcada, com um selo de retomada, e o hunter decide o que fazer. Se ele recomeçar a cadência, é uma **rodada 2** na mesma abordagem (revisão D10).
 - **B14.** A persona é **sugerida pelo cargo** e o hunter pode corrigir. A análise usa a persona corrigida.
 - **B15.** Teste A/B: em algumas semanas, uma dupla de hunters roda cadências com **mensagens diferentes**, com a mesma estrutura. As métricas que decidem são a **taxa de resposta**, as **respostas positivas** e as **ATs** (R8).
 
@@ -384,7 +384,7 @@ criado: 2026-11-29
 - **B19.** A análise por setor usa o **setor da empresa**, e não o setor da alocação do hunter.
 
 **Ciclos, semanas e metas**
-- **B20.** O LO define o ciclo e as semanas (datas livres). O hackathon é um período próprio. Os ingressantes **continuam a cadência** dos próprios contatos depois do hackathon (R15).
+- **B20.** O LO define o ciclo e as semanas (datas livres). O hackathon é um período próprio. **Hackathon e ciclo nunca acontecem ao mesmo tempo** (revisão D10). Os ingressantes **continuam a cadência** dos próprios contatos depois do hackathon (R15).
 - **B21.** "Cumprir a prospecção" = cadastrar **N empresas por semana**. O N é o mesmo para todos os hunters, mas **o LO pode mudá-lo a cada semana** (R13).
 - **B22.** Meta: **número de ATs por semana para a equipe toda**, definida pelo LO **semana a semana** (R13).
 - **B23.** Existe competição **individual** no hackathon e no ciclo (R14). A regra de pontuação ainda vai ser definida, então o modelo precisa permitir pontuação configurável depois (pesos por evento, por exemplo AT realizada > AT cancelada).

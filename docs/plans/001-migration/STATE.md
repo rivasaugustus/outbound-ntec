@@ -2,9 +2,9 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** D10 (waiting on user review)
-- **Last completed:** D1–D9 data model draft (`docs/data-model/`: README, decisions, mapping, schema.draft.prisma validated, schema.draft.sql, integrity.sql)
-- **Next action:** User reviews `docs/data-model/README.md` (D10) and answers its 2 open questions (hackathon+cycle concurrency; retomada restart = new approach or round 2). Apply changes, re-run `prisma validate`, regenerate schema.draft.sql and re-run `integrity.check.mjs` (25/25 passing on PGlite). After approval: Phase 4 → 5 → 3B.
+- **Current step:** P4.1
+- **Last completed:** Phase D, data model approved (`docs/data-model/`, integrity 32/32 on PGlite)
+- **Next action:** P4.1: `pnpm up -r` (minor/patch only, no `--latest`) in the repo root, then run the checkpoint (lint, tsc, test, build). Then Phase 5 majors one family at a time. 3B (Supabase project) only after 4 and 5.
 
 ## Last checkpoint (after Phase 3A)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
@@ -34,4 +34,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | D0 | Paused: user will give platform context before data engineering | 8b9f2d4 |
 | 2026-11-29 | D0 | Context written with user in 2 rounds (Q1–Q31, R1–R18); closed | 1161c45 |
 | 2026-11-29 | D1–D9 | Data model draft written and validated; mapping covers all 34 old tables | 87b765c |
-| 2026-11-29 | D (review fixes) | Advisor review fixes (nullable at.hunterId + queue CHECKs, at.cycleId, NULLS NOT DISTINCT, week overlap exclusion, future-proof RLS revoke, ETL identity via member.id, 3B auth step); integrity tested 25/25 on Postgres 17 | (this commit) |
+| 2026-11-29 | D (review fixes) | Advisor review fixes (nullable at.hunterId + queue CHECKs, at.cycleId, NULLS NOT DISTINCT, week overlap exclusion, future-proof RLS revoke, ETL identity via member.id, 3B auth step); integrity tested 25/25 on Postgres 17 | 3a207d7 |
+| 2026-11-29 | D10 | Review answers: cycles never overlap (one active + date exclusion); retomada restart = round 2 (touch.round, response per round); integrity 32/32 | (this commit) |

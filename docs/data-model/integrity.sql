@@ -9,12 +9,15 @@ ALTER TABLE "org_config" ADD CONSTRAINT org_config_block_days_positive CHECK ("c
 
 -- ── Tempo ───────────────────────────────────────────────────────────────────
 ALTER TABLE "cycle" ADD CONSTRAINT cycle_dates CHECK ("endsOn" IS NULL OR "endsOn" >= "startsOn");
--- No máximo um ciclo ATIVO de cada tipo (um ciclo e um hackathon podem coexistir).
-CREATE UNIQUE INDEX cycle_one_active_per_kind ON "cycle" ("kind") WHERE "status" = 'ACTIVE';
+-- Hackathon e ciclo NUNCA coexistem: no máximo um período ATIVO e períodos sem sobreposição de datas.
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+CREATE UNIQUE INDEX cycle_one_active ON "cycle" ((true)) WHERE "status" = 'ACTIVE';
+ALTER TABLE "cycle" ADD CONSTRAINT cycle_no_overlap EXCLUDE USING gist (
+  daterange("startsOn", "endsOn", '[]') WITH &&
+);
 
 ALTER TABLE "week" ADD CONSTRAINT week_dates CHECK ("endsOn" >= "startsOn");
 -- Semanas do mesmo ciclo não se sobrepõem (as métricas contam pela data do fato dentro da semana).
-CREATE EXTENSION IF NOT EXISTS btree_gist;
 ALTER TABLE "week" ADD CONSTRAINT week_no_overlap EXCLUDE USING gist (
   "cycleId" WITH =, daterange("startsOn", "endsOn", '[]') WITH &&
 );
@@ -76,6 +79,9 @@ ALTER TABLE "touch" ADD CONSTRAINT touch_sent_xor_skipped CHECK (
 );
 ALTER TABLE "touch" ADD CONSTRAINT touch_call_outcome_only_on_call
   CHECK ("callOutcome" IS NULL OR "channel" = 'CALL');
+ALTER TABLE "touch" ADD CONSTRAINT touch_round_positive CHECK ("round" > 0);
+ALTER TABLE "approach" ADD CONSTRAINT approach_round_positive CHECK ("currentRound" > 0);
+ALTER TABLE "contact_response" ADD CONSTRAINT contact_response_round_positive CHECK ("round" > 0);
 ALTER TABLE "contact_response" ADD CONSTRAINT contact_response_origin_step CHECK ("originStep" IS NULL OR "originStep" >= 0);
 
 -- ── Abordagem: encerrada ⇔ tem motivo ───────────────────────────────────────

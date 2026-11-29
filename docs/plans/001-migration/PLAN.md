@@ -46,7 +46,7 @@ On failure: fix or revert the step, and write the outcome in STATE.md before mov
 - **Data model: full redesign** before creating the Supabase project (see Phase D; findings in old-repo-analysis.md). Cheapest moment since the frontend is rewritten anyway.
 - **Frontend:** whole new UI. Port business logic (`src/lib/*.ts` + tests), data model and server functions; not the old components.
 
-**Order:** 3A → D → 4 → 5 → 3B → 6.
+**Order:** 3A → D → 4 → 5 → 3B → 6. (3A and D done.)
 
 ## Phase 3A: Postgres + auth on the template models (no DB needed)
 - [x] **P3A.1** `schema.prisma`: provider `postgresql`, `directUrl = env("DIRECT_URL")`, drop `@map("_id")`; regenerate Better Auth models (`npx @better-auth/cli generate`).
@@ -68,7 +68,7 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 - [x] **D7** DB keeps PK/FK/UNIQUE/CHECK/enums + non-declarative integrity triggers (sector/subsector, ≤2 hunters per alocação) in a raw migration; logic → TS; `@updatedAt`. Drop templates, sync_log, sync_settings, admin_attempts, competition_settings.
 - [x] **D8** timestamptz for events, `date` for business days via org timezone; indexes per planned queries.
 - [x] **D9** `prisma validate` + `prisma migrate diff --from-empty --to-schema-datamodel`; `mapping.md` covers every old table/column (mapped | dropped | derived).
-- [ ] **D10** Review gate: user approves `docs/data-model/README.md` (+ decisions.md, mapping.md). Draft is in `docs/data-model/schema.draft.prisma` (validated) + `integrity.sql`.
+- [x] **D10** Review gate (closed 2026-11-29: hackathon and cycle never overlap; retomada restart = round 2 on the same approach): user approves `docs/data-model/README.md` (+ decisions.md, mapping.md). Draft is in `docs/data-model/schema.draft.prisma` (validated) + `integrity.sql`.
 
 ## Phase 3B: Create Supabase project + apply schema (needs user)
 - [ ] **P3B.1** User: create Supabase project, fill `web/.env` (`DATABASE_URL` pooled 6543, `DIRECT_URL` 5432), Google OAuth client.

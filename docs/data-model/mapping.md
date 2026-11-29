@@ -73,7 +73,7 @@ criado: 2026-11-29
 ## Tempo e competição
 | Antigo | Novo | Notas |
 |---|---|---|
-| `periods` (id, name, kind, status, started_at, closed_at, created_at) | `cycle` (mesmo id; `code`/`name` = name; kind competicao→HACKATHON, ciclo→CYCLE; status active→ACTIVE, closed→CLOSED; `startsOn` = data local de started_at; `closedAt`) | ⚠ `notes` registra o regime de semanas daquele período (pedir ao Augustus, B24). |
+| `periods` (id, name, kind, status, started_at, closed_at, created_at) — ⚠ períodos com datas sobrepostas são listados para o LO ajustar (DM-15) | `cycle` (mesmo id; `code`/`name` = name; kind competicao→HACKATHON, ciclo→CYCLE; status active→ACTIVE, closed→CLOSED; `startsOn` = data local de started_at; `closedAt`) | ⚠ `notes` registra o regime de semanas daquele período (pedir ao Augustus, B24). |
 | `period_members` (period_id, user_id, joined_at) | `cycle_member` (roles: HUNTER em ciclo, INGRESSANTE em hackathon) | |
 | `period_members.group_id`, `subgroup_id`, `groups`, `subgroups` | ✂ como tabelas | A competição passa a ser individual (R14). Os nomes dos grupos continuam nos snapshots. |
 | `period_snapshots` (hunter_id, points, frozen_at, demais contagens) | `cycle_snapshot` (memberId, points, frozenAt, `data` = JSON com sent1..5, contacts/leads/ats/propostas/aprovacoes/vendas_count, weekly_wins, first_at_bonus, group_name, subgroup_name, extra) | |
@@ -113,9 +113,9 @@ criado: 2026-11-29
 | `contacts.created_at` | `approach.importedAt` + `weekId` | |
 | `contacts.connected_at` | `approach.connectedOn` | |
 | `contacts.step1_date` | `approach.cadenceStartOn` | |
-| `contacts.sent1_at..sent5_at` | `touch` (um por passo preenchido: step, canal de `STEPS`, `sentAt`, `sentOn`) | `plannedOn` é recalculado com a regra antiga (offsets + dias úteis); `isLate = sentOn > plannedOn`. Passo de WhatsApp vazio com `sem_whatsapp` → `skipped`. `templateId` é ⚠ desconhecido no histórico (fica nulo, exceto o toque de origem da resposta, abaixo). |
+| `contacts.sent1_at..sent5_at` | `touch` (um por passo preenchido, `round = 1`: step, canal de `STEPS`, `sentAt`, `sentOn`) | `plannedOn` é recalculado com a regra antiga (offsets + dias úteis); `isLate = sentOn > plannedOn`. Passo de WhatsApp vazio com `sem_whatsapp` → `skipped`. `templateId` é ⚠ desconhecido no histórico (fica nulo, exceto o toque de origem da resposta, abaixo). |
 | `contacts.status` | `approach.status` + `closeReason` | aguardando→WAITING; em_cadencia→IN_CADENCE; respondeu+positiva sem AT→CONVERSATION; respondeu+negativa→DONE/NEGATIVE_REPLY; respondeu sem tipo→CONVERSATION ⚠; com AT→AT_BOOKED; concluido→DONE/CADENCE_FINISHED; descartado→DISCARDED. |
-| `contacts.respondeu_em`, `resposta_tipo`, `resposta_etapa` | `contact_response` (respondedOn, kind, originStep) | |
+| `contacts.respondeu_em`, `resposta_tipo`, `resposta_etapa` | `contact_response` (round 1: respondedOn, kind, originStep) | O app antigo não tinha rodadas: todo o histórico é rodada 1. |
 | `contacts.resposta_modelo` | `touch.templateId` do passo `resposta_etapa` (por `code`) | ⚠ Quando o code não for encontrado, fica nulo. |
 | `contacts.retomar_em`, `retomar_motivo`, `retomada_marcada_em`, `retomado_em` | `resumption` (resumeOn, reason, createdAt, resumedAt) | |
 | `contacts.at_marcada_em`, `at_registrado_em` | ⚠ conciliação com `at` | Contato com `at_marcada_em` e sem linha em `ats` → cria `at` (origin IMPORT, bookedAt = at_registrado_em ou at_marcada_em). Os dois lados são listados para o LO conferir. |

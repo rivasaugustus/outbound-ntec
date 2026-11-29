@@ -1,6 +1,6 @@
 ---
 tipo: especificacao
-status: rascunho para revisão (D10)
+status: aprovado (D10) — vira schema na fase 3B
 tags: [outbound-ntec, data-model]
 criado: 2026-11-29
 ---
@@ -81,7 +81,7 @@ erDiagram
 ### 2. Tempo (B20–B22)
 | Tabela | O que é | Pontos-chave |
 |---|---|---|
-| `cycle` | Ciclo (`26.2`) ou hackathon | `kind` CYCLE ou HACKATHON. No máximo um ATIVO de cada tipo. `notes` registra o regime de semanas da época (B24). |
+| `cycle` | Ciclo (`26.2`) ou hackathon | `kind` CYCLE ou HACKATHON. **Nunca coexistem**: no máximo um período ATIVO e datas sem sobreposição (constraints). `notes` registra o regime de semanas da época (B24). |
 | `week` | Semana definida pelo LO | Datas livres, **sem sobreposição dentro do ciclo** (constraint). `companyTarget` é o N empresas/hunter (B21) e `atTarget` a meta de ATs da equipe (B22). Os dois mudam semana a semana. |
 | `allocation` | Setor do hunter na semana | Um registro por hunter por semana. Opcionalmente, `experimentVariantId` (A/B). |
 | `holiday` | Feriados | Para calcular dias úteis da cadência. |
@@ -105,11 +105,11 @@ erDiagram
 | `company_prospection` | Cada vez que um hunter prospecta a empresa | `prospectedOn`, `weekId` (lote) e `lastActivityAt`. **Bloqueio (B5):** existe prospecção de *outro* hunter com `lastActivityAt` nos últimos 90 dias, ou um `company_block` vigente → recusa. `lastActivityAt` é atualizado pelo service a cada toque, resposta ou AT. |
 | `company_block` | Bloqueio manual | Para empresa que já é cliente ou tem card aberto (P1). Com ou sem prazo. |
 | `contact` | A pessoa | Identificada por `nameKey` + empresa, sem unicidade rígida (B6). `personaId` é a persona atual (corrigida) e `personaSuggestedId` a que a regra sugeriu (B14). `noWhatsapp` (B11). |
-| `approach` | Uma prospecção do contato por um hunter | Hunter, ciclo, semana da importação, conexão e início da cadência. `status`: WAITING → IN_CADENCE → CONVERSATION → AT_BOOKED, ou DONE/DISCARDED, com `closeReason`. |
-| `touch` | Toque feito ou pulado | `plannedOn` (planejado no momento do envio), `sentAt`/`sentOn`, `isLate` ("cumprido atrasado", B10), `skipped` (sem WhatsApp, B11), `templateId` (texto exato), `callOutcome` (cold call, B10a). **Os toques futuros não são gravados**: são calculados a partir do último toque feito + `offsetBusinessDays` em dias úteis. Por isso "andam junto" quando um toque atrasa (B10). |
-| `contact_response` | Resposta | POSITIVE ou NEGATIVE, `respondedOn` e `originStep` (qual toque converteu). |
+| `approach` | Uma prospecção do contato por um hunter | Hunter, ciclo, semana da importação, conexão, início da cadência e `currentRound` (rodada atual). `status`: WAITING → IN_CADENCE → CONVERSATION → AT_BOOKED, ou DONE/DISCARDED, com `closeReason`. |
+| `touch` | Toque feito ou pulado | `plannedOn` (planejado no momento do envio), `sentAt`/`sentOn`, `isLate` ("cumprido atrasado", B10), `skipped` (sem WhatsApp, B11), `templateId` (texto exato), `callOutcome` (cold call, B10a), `round`. **Os toques futuros não são gravados**: são calculados a partir do último toque feito + `offsetBusinessDays` em dias úteis. Por isso "andam junto" quando um toque atrasa (B10). |
+| `contact_response` | Resposta | Uma por rodada: POSITIVE ou NEGATIVE, `respondedOn` e `originStep` (qual toque converteu). |
 | `follow_up_task` | Follow-up do funil de conversa | Criado pelo hunter depois da resposta positiva (B12). |
-| `resumption` | Retomada | Data em que o contato volta à fila com o selo; `resumedAt` quando o hunter agiu (B13). |
+| `resumption` | Retomada | Data em que o contato volta à fila com o selo; `resumedAt` quando o hunter agiu (B13). Se ele decidir **recomeçar a cadência**, abre a **rodada 2** na mesma abordagem (`startedRound`), com os toques de novo a partir do passo 1. |
 
 ### 5. ATs (B16–B18)
 | Tabela | O que é | Pontos-chave |
@@ -146,11 +146,11 @@ Todas essas consultas rodam **no banco** (agregação SQL, com os índices do sc
 
 ## Verificação feita
 - `prisma validate` no [schema.draft.prisma](schema.draft.prisma).
-- [schema.draft.sql](schema.draft.sql) + [integrity.sql](integrity.sql) aplicados num **Postgres 17 real** (PGlite) com [integrity.check.mjs](integrity.check.mjs): **25 de 25 checagens passaram**. Cada regra bloqueia o que deve e aceita o que deve, e a API REST do Supabase fica fechada (RLS ligado, sem grants para anon/authenticated).
+- [schema.draft.sql](schema.draft.sql) + [integrity.sql](integrity.sql) aplicados num **Postgres 17 real** (PGlite) com [integrity.check.mjs](integrity.check.mjs): **32 de 32 checagens passaram**. Cada regra bloqueia o que deve e aceita o que deve, e a API REST do Supabase fica fechada (RLS ligado, sem grants para anon/authenticated).
 
-## Duas perguntas para a revisão (mudam o schema)
-1. **Hackathon e ciclo podem acontecer ao mesmo tempo?** O schema hoje permite um ciclo e um hackathon ativos juntos. Se for assim, as contagens do dashboard serão filtradas **por ciclo** (por isso `at.cycleId` e `approach.cycleId`), e não só por data. Se nunca coexistirem, dá para travar isso no banco.
-2. **Quando o hunter decide recomeçar a cadência numa retomada**, isso é uma **nova abordagem** (recomeça do toque 1, com histórico separado) ou a **mesma abordagem com uma "rodada 2"** de toques? Hoje o schema só aceita cada passo uma vez por abordagem.
+## Perguntas da revisão (respondidas em 2026-11-29)
+1. Hackathon e ciclo podem coexistir? **Não.** O banco garante um período ativo por vez, sem sobreposição de datas.
+2. Recomeço de cadência na retomada? **Rodada 2 na mesma abordagem.** `touch.round`, `contact_response.round` e `approach.currentRound`.
 
 ## O que fica para depois (não muda o schema)
 - A regra de pontuação (P2): só ajustar `scoring_rule`.

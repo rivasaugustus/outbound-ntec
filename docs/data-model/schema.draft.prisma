@@ -578,15 +578,16 @@ model Approach {
   companyProspectionId String?             @db.Uuid
   companyProspection   CompanyProspection? @relation(fields: [companyProspectionId], references: [id], onDelete: Restrict)
   status               ApproachStatus      @default(WAITING)
+  currentRound         Int                 @default(1) // rodada atual da cadência (retomada com recomeço = rodada 2, 3…)
   connectedOn          DateTime?           @db.Date // conexão aceita no LinkedIn
-  cadenceStartOn       DateTime?           @db.Date // data planejada do toque 1
+  cadenceStartOn       DateTime?           @db.Date // data planejada do toque 1 da rodada 1 (rodadas seguintes: Resumption.resumedAt)
   closedAt             DateTime?           @db.Timestamptz(6)
   closeReason          CloseReason?
   importedAt           DateTime            @default(now()) @db.Timestamptz(6)
   updatedAt            DateTime            @updatedAt @db.Timestamptz(6)
 
   touches      Touch[]
-  response     ContactResponse?
+  responses    ContactResponse[]
   resumptions  Resumption[]
   followUps    FollowUpTask[]
   ats          At[]
@@ -604,6 +605,7 @@ model Touch {
   id          String           @id @default(uuid()) @db.Uuid
   approachId  String           @db.Uuid
   approach    Approach         @relation(fields: [approachId], references: [id], onDelete: Cascade)
+  round       Int              @default(1) // rodada da cadência (retomada que recomeça = rodada 2)
   step        Int
   channel     Channel
   plannedOn   DateTime         @db.Date // data planejada no momento do envio
@@ -616,22 +618,24 @@ model Touch {
   callOutcome CallOutcome? // só para Channel.CALL (B10a)
   createdAt   DateTime         @default(now()) @db.Timestamptz(6)
 
-  @@unique([approachId, step])
+  @@unique([approachId, round, step])
   @@index([sentOn])
   @@index([templateId])
   @@map("touch")
 }
 
-/// Resposta do contato numa abordagem (B12). Grava em qual toque veio, para a análise.
+/// Resposta do contato numa rodada da abordagem (B12). Grava em qual toque veio, para a análise.
 model ContactResponse {
   id           String       @id @default(uuid()) @db.Uuid
-  approachId   String       @unique @db.Uuid
+  approachId   String       @db.Uuid
   approach     Approach     @relation(fields: [approachId], references: [id], onDelete: Cascade)
+  round        Int          @default(1)
   kind         ResponseKind
   respondedOn  DateTime     @db.Date
   originStep   Int? // toque que gerou a resposta (0 = antes do 1º toque)
   registeredAt DateTime     @default(now()) @db.Timestamptz(6)
 
+  @@unique([approachId, round])
   @@index([respondedOn])
   @@map("contact_response")
 }
@@ -645,6 +649,7 @@ model Resumption {
   reason     String?
   createdAt  DateTime  @default(now()) @db.Timestamptz(6)
   resumedAt  DateTime? @db.Timestamptz(6) // quando o hunter agiu
+  startedRound Int?    // preenchido quando o hunter decidiu recomeçar a cadência (nova rodada)
 
   @@index([resumeOn])
   @@index([approachId])

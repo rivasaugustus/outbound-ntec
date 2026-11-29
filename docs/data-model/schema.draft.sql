@@ -358,6 +358,7 @@ CREATE TABLE "approach" (
     "weekId" UUID,
     "companyProspectionId" UUID,
     "status" "ApproachStatus" NOT NULL DEFAULT 'WAITING',
+    "currentRound" INTEGER NOT NULL DEFAULT 1,
     "connectedOn" DATE,
     "cadenceStartOn" DATE,
     "closedAt" TIMESTAMPTZ(6),
@@ -372,6 +373,7 @@ CREATE TABLE "approach" (
 CREATE TABLE "touch" (
     "id" UUID NOT NULL,
     "approachId" UUID NOT NULL,
+    "round" INTEGER NOT NULL DEFAULT 1,
     "step" INTEGER NOT NULL,
     "channel" "Channel" NOT NULL,
     "plannedOn" DATE NOT NULL,
@@ -390,6 +392,7 @@ CREATE TABLE "touch" (
 CREATE TABLE "contact_response" (
     "id" UUID NOT NULL,
     "approachId" UUID NOT NULL,
+    "round" INTEGER NOT NULL DEFAULT 1,
     "kind" "ResponseKind" NOT NULL,
     "respondedOn" DATE NOT NULL,
     "originStep" INTEGER,
@@ -406,6 +409,7 @@ CREATE TABLE "resumption" (
     "reason" TEXT,
     "createdAt" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "resumedAt" TIMESTAMPTZ(6),
+    "startedRound" INTEGER,
 
     CONSTRAINT "resumption_pkey" PRIMARY KEY ("id")
 );
@@ -732,13 +736,13 @@ CREATE INDEX "touch_sentOn_idx" ON "touch"("sentOn");
 CREATE INDEX "touch_templateId_idx" ON "touch"("templateId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "touch_approachId_step_key" ON "touch"("approachId", "step");
-
--- CreateIndex
-CREATE UNIQUE INDEX "contact_response_approachId_key" ON "contact_response"("approachId");
+CREATE UNIQUE INDEX "touch_approachId_round_step_key" ON "touch"("approachId", "round", "step");
 
 -- CreateIndex
 CREATE INDEX "contact_response_respondedOn_idx" ON "contact_response"("respondedOn");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "contact_response_approachId_round_key" ON "contact_response"("approachId", "round");
 
 -- CreateIndex
 CREATE INDEX "resumption_resumeOn_idx" ON "resumption"("resumeOn");
