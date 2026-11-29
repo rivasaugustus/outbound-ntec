@@ -2,11 +2,11 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P4.1
-- **Last completed:** Phase D, data model approved (`docs/data-model/`, integrity 32/32 on PGlite)
-- **Next action:** P4.1: `pnpm up -r` (minor/patch only, no `--latest`) in the repo root, then run the checkpoint (lint, tsc, test, build). Then Phase 5 majors one family at a time. 3B (Supabase project) only after 4 and 5.
+- **Current step:** P5.2
+- **Last completed:** Phase 4 minor/patch updates, checkpoint green
+- **Next action:** Phase 5, one family per commit with checkpoint: P5.2 Prisma 7.10.1 (CLI = client; new generator/prisma.config.ts; update allowBuilds) → P5.4 ESLint 10 (if eslint-config-next peers allow) → P5.5 Vitest 5 family → P5.6 lucide 1.x → P5.7 @types/node 24 → P5.9 @react-email/render 2. TS 7 stays held.
 
-## Last checkpoint (after Phase 3A)
+## Last checkpoint (after Phase 4)
 lint ✓ · tsc ✓ · vitest 7/7 ✓ · next build ✓ · e2e not run yet (needs DB).
 Note: delete `web/.next` if tsc complains about removed pages (stale types).
 
@@ -14,6 +14,7 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 - Phase 3B: user must create the new Supabase project, fill `web/.env` (DATABASE_URL, DIRECT_URL) and create a Google OAuth client.
 
 ## Notes
+- Since Phase 4 the build prints 2 Turbopack warnings ("Dynamic filesystem access") from the Prisma 6 generated client (`src/generated/prisma`). The build still passes. Expected to go away with the Prisma 7 `prisma-client` generator (P5.2).
 - The draft schema and the validate/diff commands use Prisma 6 syntax (`url` in the datasource, `--to-schema-datamodel`). Phase 5 (Prisma 7) runs before 3B, so rewrite both then.
 
 ## Held back (package → reason)
@@ -35,4 +36,5 @@ Note: delete `web/.next` if tsc complains about removed pages (stale types).
 | 2026-11-29 | D0 | Context written with user in 2 rounds (Q1–Q31, R1–R18); closed | 1161c45 |
 | 2026-11-29 | D1–D9 | Data model draft written and validated; mapping covers all 34 old tables | 87b765c |
 | 2026-11-29 | D (review fixes) | Advisor review fixes (nullable at.hunterId + queue CHECKs, at.cycleId, NULLS NOT DISTINCT, week overlap exclusion, future-proof RLS revoke, ETL identity via member.id, 3B auth step); integrity tested 25/25 on Postgres 17 | 3a207d7 |
-| 2026-11-29 | D10 | Review answers: cycles never overlap (one active + date exclusion); retomada restart = round 2 (touch.round, response per round); integrity 32/32 | (this commit) |
+| 2026-11-29 | D10 | Review answers: cycles never overlap (one active + date exclusion); retomada restart = round 2 (touch.round, response per round); integrity 32/32 | e9ec0b8 |
+| 2026-11-29 | P4.1 | Minor/patch updates; react-hooks v7 lint fixes (use-mobile → useSyncExternalStore, sidebar skeleton useState); removed unused input components/validators; checkpoint green | (this commit) |

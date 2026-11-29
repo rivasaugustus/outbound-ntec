@@ -77,14 +77,15 @@ Output: `README.md` (Mermaid ERD + per-table specs), `mapping.md` (old→new per
 - [ ] **P3B.3** CI test DB + secrets.
 
 ## Phase 4: Minor/patch within current majors
-- [ ] **P4.1** `pnpm up -r` (no `--latest`), checkpoint.
+- [x] **P4.1** `pnpm up -r` + exact pins bumped within major (next/eslint-config-next 16.4.6, react 19.3.1, resend 6.41.0, vitest+coverage 4.1.12, better-auth 1.7.29, zod 4.6.7, tailwind 4.3.5, prisma 6.19.3). New react-hooks lint rules fixed; dead input components removed. Note: pnpm 12 keeps the installed version for `pkg@major`; pass exact versions.
 
 ## Phase 5: Majors, one family per step (check neighbours' peerDependencies first)
-- [ ] **P5.1** Next + React + eslint-config-next.
+- [x] **P5.1** Next + React + eslint-config-next: no major available (latest are 16.x / 19.x, done in P4).
 - [ ] **P5.2** (after P3A) Prisma 6 → 7.10.1 (stable `prev` tag; npm `latest` is 8.0.0-rc, skip). Pin CLI = client. Follow 7.x upgrade guide (generator, `prisma.config.ts`), update `onlyBuiltDependencies`.
-- [ ] **P5.3** better-auth → 1.7; regenerate schema + migrate.
+- [x] **P5.3** better-auth → 1.7: already reached in P4 (minor inside ^1.5.5).
 - [ ] **P5.4** ESLint 9 → 10 if eslint-config-next and typescript-eslint support it.
-- [ ] **P5.5** Vitest 4 → 5 (+ `@vitest/coverage-v8` exact match), `@vitejs/plugin-react` 6, `vite-tsconfig-paths` 6, jsdom.
+- [ ] **P5.5** Vitest 4 → 5 (+ `@vitest/coverage-v8` exact match), `@vitejs/plugin-react` 6, `vite-tsconfig-paths` 6, jsdom 31, `@testing-library/jest-dom` 8.
+- [ ] **P5.9** `@react-email/render` 1 → 2 (peer of resend; check resend's peer range first).
 - [ ] **P5.6** lucide-react 0.x → 1.x; fix renamed icons.
 - [ ] **P5.7** `@types/node` → Node 24 major.
 - [ ] **P5.8** TypeScript 7: **held** (typescript-eslint peer `>=4.8.4 <6.1.0`). Latest 5.x; recheck later.

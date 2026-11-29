@@ -607,13 +607,8 @@ function SidebarMenuSkeleton({
 }: React.ComponentProps<"div"> & {
   showIcon?: boolean
 }) {
-  // Random width between 50 to 90%.
-  const widthRef = React.useRef<string | null>(null)
-  if (widthRef.current === null) {
-    // eslint-disable-next-line react-hooks/purity
-    widthRef.current = `${Math.floor(Math.random() * 40) + 50}%`
-  }
-  const width = widthRef.current
+  // Random width between 50 to 90%, fixed for the component's lifetime.
+  const [width] = React.useState(() => `${Math.floor(Math.random() * 40) + 50}%`)
 
   return (
     <div
