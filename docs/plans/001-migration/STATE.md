@@ -2,15 +2,16 @@
 
 - **Branch:** `chore/migration-001` (off `dev`)
 - **Updated:** 2026-11-29
-- **Current step:** P1.9 / P6.1 (waiting on user decisions)
-- **Last completed:** P1.1-P1.7 mobile removed (cdea4da)
-- **Next action:** Get user answers on: (1) DB strategy for the old Supabase data, (2) auth migration, (3) what "multi-tenant / adapt to their style" means, (4) delete template demo code. Then rewrite Phase 3 and Phase 6 steps in PLAN.md.
+- **Current step:** P3A.1
+- **Last completed:** P1.9 + Phase 2 demo code and dead deps removed (see git log)
+- **Next action:** P3A.1: switch `web/prisma/schema.prisma` to postgresql + `directUrl`, drop `@map("_id")`, regenerate Better Auth models. Order after that: 3A → 4 → 5 → (3B when user has Supabase project) → 6.
 
-## Baseline (after Phase 1)
+## Last checkpoint (after Phase 2)
 lint ✓ · tsc ✓ · vitest 2/2 ✓ · next build ✓ · e2e not run yet (needs DB).
+Note: delete `web/.next` if tsc complains about removed pages (stale types).
 
 ## Blockers
-- Phase 3 depends on the DB-strategy decision (old app already has a 39-migration Supabase schema with prod data).
+- Phase 3B: user must create the new Supabase project, fill `web/.env` (DATABASE_URL, DIRECT_URL) and create a Google OAuth client.
 
 ## Held back (package → reason)
 - `typescript` 7 → typescript-eslint peer range is `>=4.8.4 <6.1.0`.
@@ -23,4 +24,5 @@ lint ✓ · tsc ✓ · vitest 2/2 ✓ · next build ✓ · e2e not run yet (need
 | 2026-11-29 | P0.1 | Blocked: no corepack on Node 26 | 48653e9 |
 | 2026-11-29 | P0 | pnpm 12.23.0 pinned, settings → pnpm-workspace.yaml, .npmrc removed. Build failed on duplicate @types/react (fixed by P1) | bbc0a45 |
 | 2026-11-29 | P1.1-P1.7 | Mobile removed; checkpoint green | cdea4da |
-| 2026-11-29 | P6.0 | Old repo analysed → old-repo-analysis.md | (this commit) |
+| 2026-11-29 | P6.0 | Old repo analysed → old-repo-analysis.md | 70a6815 |
+| 2026-11-29 | P1.9, P2 | Decisions recorded; demo code + embla, vaul, @auth/prisma-adapter, ts-node, bcryptjs removed; checkpoint green | (this commit) |
