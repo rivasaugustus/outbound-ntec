@@ -39,4 +39,10 @@ describe("routeDecision", () => {
   it("unknown paths pass through (404 page)", () => {
     expect(routeDecision("/nao-existe", s(["HUNTER"]))).toBeNull();
   });
+
+  it("component gallery is open only when enabled (not production)", () => {
+    expect(routeDecision("/componentes", null, { galleryEnabled: true })).toBeNull();
+    expect(routeDecision("/componentes", null)).toBe("/login");
+    expect(routeDecision("/componentes", s(["HUNTER"]), { galleryEnabled: false })).toBeNull(); // falls through: page 404s in prod
+  });
 });

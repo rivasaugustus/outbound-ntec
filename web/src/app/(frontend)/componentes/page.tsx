@@ -1,0 +1,18 @@
+import { notFound } from "next/navigation";
+import { GalleryStatic } from "./_components/GalleryStatic";
+import { GalleryInteractive } from "./_components/GalleryInteractive";
+
+// Component gallery with sample data, for reviewing B1b visually. Not in production.
+export default function ComponentesPage() {
+  if (process.env.VERCEL_ENV === "production") notFound();
+  return (
+    <main className="mx-auto flex max-w-[1240px] flex-col gap-[18px] px-8 py-6">
+      <header>
+        <h1>Componentes</h1>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
+      </header>
+      <GalleryStatic />
+      <GalleryInteractive />
+    </main>
+  );
+}
