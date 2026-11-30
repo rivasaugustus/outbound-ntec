@@ -30,7 +30,8 @@ A v1 seguia de perto o design system do app antigo. A v2 foi refeita do zero a p
   - a sidebar larga com grupos;
   - os selos coloridos em todo lugar: agora quase tudo é selo neutro e a cor entra só onde há significado;
   - o tema claro: a referência é escura, e o claro volta só se alguém pedir.
-- **Mascote:** um macaco em pixel art desenhado como **placeholder**, porque não há o arquivo do mascote oficial. Trocar em `mascot()` (`app/ui.js`).
+- **Mascote oficial** (`app/assets/mascote.png`, fundo removido; `mascote-rosto.png` recortado para a barra de ícones). Aparece no topo da barra, no guia de cada Início, no login, em “Aguardando acesso”, na fila em dia e na celebração de AT. Renderizado com `image-rendering: pixelated`.
+- **Fundo mais escuro** (#0E0E10), pedido na revisão da v2: os painéis de vidro ganham mais contraste.
 
 ## Navegação e perfis
 - **Seções na barra de ícones**, com sub-telas em abas segmentadas (como "Quadro | Fila"):

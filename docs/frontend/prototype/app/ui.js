@@ -88,12 +88,10 @@ function celebrate(title, text){
 }
 async function copyText(t){ try{ await navigator.clipboard.writeText(t); return true; }catch(e){ return false; } }
 
-/* Pixel mascot placeholder (swap for the official NTec mascot asset) */
-function mascot(w=84){
-  const G = ['....BBBBBBBB....','..BBBBBBBBBBBB..','.BBBBBBBBBBBBBB.','.BBKKKKBBKKKKBB.','LBBKWWKKKKWWKBBL','LBBKWKKBBKWKKBBL','.BBKKKKSSKKKKBB.','.BBSSSSSSSSSSBB.','..BSSSKSSKSSSB..','..BSSSSSSSSSSB..','...BSSKKKKSSB...','....BBSSSSBB....','...DDDDDDDDDD...','..DDDDWDDWDDDD..','.DDDDDWDDWDDDDD.','.DDDDDDDDDDDDDD.','DDDDDDDDDDDDDDDD','DDDDDDDDDDDDDDDD'];
-  const COL = { B:'#1A6CF0', L:'#8DB5FF', K:'#0E0F14', W:'#FFFFFF', S:'#A9C6FF', D:'#34384A' };
-  const rects = G.flatMap((r,y)=>[...r].map((c,x)=>c!=='.'?`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${COL[c]}"/>`:'')).join('');
-  return `<svg viewBox="0 0 16 18" width="${w}" height="${w*18/16}" shape-rendering="crispEdges" aria-hidden="true">${rects}</svg>`;
+/* NTec mascot (assets/mascote.png, full body; assets/mascote-rosto.png, head) */
+function mascot(w=84, face=false){
+  return face ? `<img src="assets/mascote-rosto.png" width="${w}" height="${w}" alt="" class="px-art">`
+              : `<img src="assets/mascote.png" width="${w}" height="${Math.round(w*1024/960)}" alt="" class="px-art">`;
 }
 
 /* Outbound flow guide (role-aware), inspired by the reference's validation guide */
@@ -112,7 +110,7 @@ function guide(role){
   const hunter = role==='Hunter' || role==='Ingressante';
   if(guideHidden) return `<div class="row-between panel" style="padding:10px 12px 10px 18px"><span class="dense muted">Guia “Como anda uma abordagem no NTec” escondido.</span><button class="btn btn-outline btn-sm" data-act="toggleGuide">Mostrar o guia</button></div>`;
   return `<section class="panel"><div class="panel-head" style="margin-bottom:12px"><div><h2>Como anda uma abordagem no NTec</h2><p>O fluxo do outbound, passo a passo, e onde cada um mora aqui. ${ROLE_TXT[role]||''}</p></div><button class="btn btn-secondary btn-sm" data-act="toggleGuide">Esconder o guia</button></div>
-    <div class="guide-wrap"><div class="mascot">${mascot(84)}</div><div class="guide">${GUIDE.map(s=>`<a class="guide-step ${s.roles.includes(role)?'me':''}" href="#${hunter?s.href.hunter:s.href.all}"><div class="gs-top"><span class="gs-n">${s.n}</span>${ic(s.icon)}<span class="gs-who">${s.who}</span></div><h3>${s.t}</h3><p>${s.p}</p><div class="gs-foot">${hunter?s.foot.hunter:s.foot.all}</div></a>`).join('')}</div></div></section>`;
+    <div class="guide-wrap"><div class="mascot">${mascot(104)}</div><div class="guide">${GUIDE.map(s=>`<a class="guide-step ${s.roles.includes(role)?'me':''}" href="#${hunter?s.href.hunter:s.href.all}"><div class="gs-top"><span class="gs-n">${s.n}</span>${ic(s.icon)}<span class="gs-who">${s.who}</span></div><h3>${s.t}</h3><p>${s.p}</p><div class="gs-foot">${hunter?s.foot.hunter:s.foot.all}</div></a>`).join('')}</div></div></section>`;
 }
 ACT.toggleGuide = () => { guideHidden = !guideHidden; try{ localStorage.setItem('guide-hidden', guideHidden?'1':'0'); }catch(e){} App.render(); };
 
@@ -158,7 +156,7 @@ function rail(){
   const p = P(state.viewer), cnt = counts(), secs = sectionsFor(), cur = sectionOf(state.route);
   const groups = [['inicio','envios','conversas','base','ats'],['painel','modelos'],['config','pessoas']];
   const items = groups.map(g => secs.filter(s=>g.includes(s.id)).map(s=>`<a href="#${s.routes[0][0]}" class="${cur&&cur.id===s.id?'active':''}" ${cur&&cur.id===s.id?'aria-current="page"':''} aria-label="${s.label}" data-tip="${s.label}">${ic(s.icon)}<span class="lbl">${s.label}</span>${s.count&&cnt[s.count]?`<span class="cnt ${s.count==='rec'?'alert':''}">${cnt[s.count]}</span>`:''}</a>`).join('')).filter(Boolean).join('<span class="rail-sep"></span>');
-  return `<nav class="rail" aria-label="Navegação"><div class="rail-logo" title="Outbound NTec">${mascot(40)}</div>${items}
+  return `<nav class="rail" aria-label="Navegação"><div class="rail-logo" title="Outbound NTec">${mascot(46, true)}</div>${items}
     <div class="rail-foot"><button class="me-btn" data-act="meMenu" aria-label="${esc(p.name)}: menu da conta">${av(p.id,'lg')}<span class="meta"><b>${esc(p.name)}</b><span>${p.roles.join(' · ')}</span></span></button></div></nav>`;
 }
 function viewAs(){

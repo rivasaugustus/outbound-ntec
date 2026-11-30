@@ -16,7 +16,7 @@ Classes em `app/app.css`; helpers em `app/ui.js`. No app real, sobre shadcn/ui (
 | **Abas segmentadas** (`.seg`) | sub-telas da seção (Contatos · Empresas · Importar) · modos (Fila · Quadro, Lista · Quadro) | pílula escura, item ativo mais claro |
 | **Números de destaque** (`stat`) | normal · `lead` (rótulo azul, métrica-guia) · `alert` (rótulo vermelho) | canto superior direito, como "2 esperando AS · 1 precisa de atenção" na referência |
 | **Guia do fluxo** (`guide`) | 7 passos; o que é do papel ganha contorno claro; ícone + responsáveis no topo; contagem no rodapé; "Esconder o guia" | aparece no Início de todos os papéis, com o mascote |
-| **Mascote** (`mascot`) | 40, 64, 72, 84px | **provisório em pixel art**: trocar pelo asset oficial |
+| **Mascote** (`mascot`) | corpo inteiro (`assets/mascote.png`) · rosto (`assets/mascote-rosto.png`, barra de ícones) | pixel art oficial do NTec, sempre `image-rendering: pixelated` |
 
 ## Superfícies
 | Componente | Variações |

@@ -23,7 +23,7 @@ Fonte única: o bloco `:root` de `app/app.css`. Direção: vidro grafite (painé
 ### Superfícies (camadas de vidro)
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg` | `#1D1D1F` (+ brilho radial suave no topo) | fundo |
+| `--bg` | `#0E0E10` (+ brilho radial suave no topo) | fundo (escurecido na revisão) |
 | `--panel` | `rgba(255,255,255,.055)` + `blur(24px)` | painel (seção), raio 26 |
 | `--panel-border` | `rgba(255,255,255,.07)` | borda do painel |
 | `--card` | `rgba(255,255,255,.07)` | cartão dentro do painel, raio 16 |
