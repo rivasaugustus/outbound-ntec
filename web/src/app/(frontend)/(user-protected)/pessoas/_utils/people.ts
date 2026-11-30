@@ -1,5 +1,5 @@
 import type { Role } from "@/generated/prisma/enums";
-import { ddmm } from "@/lib/date-only";
+import { ddmmAt } from "@/lib/date-only";
 
 // Pure helpers for Pessoas e papéis.
 
@@ -19,8 +19,7 @@ export function toggleRole(roles: Role[], role: Role): Role[] {
 export function lastSeenLabel(p: { hasLoggedIn: boolean; lastSeenAt: string | null }): string {
   if (!p.hasLoggedIn) return "ainda não entrou";
   if (!p.lastSeenAt) return "—";
-  const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(p.lastSeenAt));
-  return ddmm(ymd);
+  return ddmmAt(p.lastSeenAt);
 }
 
 /** Matches the server rule (ALLOWED_EMAIL_DOMAIN); used only for the inline hint. */

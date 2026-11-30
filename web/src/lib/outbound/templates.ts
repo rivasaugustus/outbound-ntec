@@ -1,6 +1,7 @@
 // Which message text a contact gets for a cadence step (B8): one cadence structure; sector,
-// persona and A/B variant change only the text. Inheritance, most specific first:
-//   A/B variant › persona › subsector › sector › default.
+// persona and A/B variant change only the text. Inheritance, most specific first (the old app's
+// order, confirmed by the user 2026-11-30; the A/B variant sits above everything):
+//   variant › subsector+persona › subsector › sector+persona › sector › persona › default.
 // A template applies when every key it sets matches the contact; the most specific one wins.
 
 export type TemplateKeys = { sectorId: string | null; personaId: string | null; experimentVariantId: string | null };
@@ -16,19 +17,15 @@ function applies(t: TemplateKeys, c: ContactKeys): boolean {
 
 /** Bigger = more specific, following the inheritance order above. */
 function specificity(t: TemplateKeys, c: ContactKeys): number {
-  let score = 0;
-  if (t.experimentVariantId) score += 8;
-  if (t.personaId) score += 4;
-  if (t.sectorId && t.sectorId === c.subsectorId) score += 2;
-  else if (t.sectorId) score += 1;
-  return score;
+  const sectorLevel = !t.sectorId ? 0 : t.sectorId === c.subsectorId ? 2 : 1;
+  return (t.experimentVariantId ? 100 : 0) + sectorLevel * 2 + (t.personaId ? 1 : 0);
 }
 
 /** Where the winning text comes from (its most specific key), for "vem de: …". */
 export function originOf(t: TemplateKeys, c: ContactKeys): TemplateOrigin {
   if (t.experimentVariantId) return "variant";
-  if (t.personaId) return "persona";
   if (t.sectorId) return t.sectorId === c.subsectorId ? "subsector" : "sector";
+  if (t.personaId) return "persona";
   return "default";
 }
 

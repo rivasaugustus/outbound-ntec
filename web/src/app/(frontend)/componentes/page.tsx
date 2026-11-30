@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { GalleryStatic } from "./_components/GalleryStatic";
 import { GalleryInteractive } from "./_components/GalleryInteractive";
 import { GalleryCiclos } from "./_components/GalleryCiclos";
+import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
 
@@ -14,6 +15,7 @@ export default function ComponentesPage() {
         <h1>Componentes</h1>
         <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
       </header>
+      <GalleryCadencia />
       <GallerySetoresPersonas />
       <GalleryPessoasAlocacoes />
       <GalleryCiclos />

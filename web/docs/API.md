@@ -100,7 +100,7 @@ Leitura: qualquer pessoa logada. Escrita: só LO. Uma estrutura de cadência par
 | GET | `/api/message-templates?step=&sectorId=&personaId=&experimentVariantId=&all=` | Textos ativos (ou todas as versões com `all=true`); `null` = sem setor/persona/variante |
 | POST | `/api/message-templates` | `{ step, sectorId?, personaId?, experimentVariantId?, body }` cria a **próxima versão** da combinação e desativa a anterior (mesmo código; a primeira ganha código novo, ex. `WT02-3f9a2c1b`). Texto igual ao ativo não cria versão |
 | GET | `/api/message-templates/history?step=&sectorId=&personaId=&experimentVariantId=` | Versões de uma combinação, com quantos toques usaram cada uma |
-| GET | `/api/message-templates/resolve?sectorId=&subsectorId=&personaId=&experimentVariantId=` | Para cada passo ativo: texto usado e de onde vem (`variant` › `persona` › `subsector` › `sector` › `default`) |
+| GET | `/api/message-templates/resolve?sectorId=&subsectorId=&personaId=&experimentVariantId=` | Para cada passo ativo: texto usado e de onde vem (`variant` › subsector+persona › `subsector` › sector+persona › `sector` › `persona` › `default`; ordem do app antigo, decidida em 2026-11-30) |
 | DELETE | `/api/message-templates/:id` | Desativa o texto próprio de uma combinação (volta a herdar). O texto padrão do passo não pode (409) |
 
 ### Bloqueios de empresa (A1e)
