@@ -89,3 +89,16 @@ Leitura: qualquer pessoa logada (os formulários de empresa e contato usam). Esc
 | PATCH | `/api/personas/:id` | `label`, `sort`, `active`, `isDefault: true` (troca a padrão; a padrão não pode ser desativada) |
 | PUT | `/api/personas/rules` | `{ rules: [{ personaId, pattern, priority }] }` substitui todas as regras; regex inválida ou prioridade repetida → 400 |
 | POST | `/api/personas/suggest` | `{ jobTitle, headline? }` → `{ code, label, source: jobTitle \| headline \| default }` ("Testar a sugestão") |
+
+### Cadência e modelos de mensagem (A1d)
+Leitura: qualquer pessoa logada. Escrita: só LO. Uma estrutura de cadência para todos (B8); setor, persona e variante A/B mudam só o texto.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/cadence-steps` | `{ steps, inProgress }` (abordagens em cadência, para o aviso "vale para todos") |
+| PUT | `/api/cadence-steps` | `{ steps: [{ step, label, channel, offsetBusinessDays, active }] }` numerados 1..n. Passos não são removidos nem renumerados (os toques guardam o número): desative ou acrescente no fim. Datas futuras não são gravadas, então a mudança já vale para todos |
+| GET | `/api/message-templates?step=&sectorId=&personaId=&experimentVariantId=&all=` | Textos ativos (ou todas as versões com `all=true`); `null` = sem setor/persona/variante |
+| POST | `/api/message-templates` | `{ step, sectorId?, personaId?, experimentVariantId?, body }` cria a **próxima versão** da combinação e desativa a anterior (mesmo código; a primeira ganha código novo, ex. `WT02-3f9a2c1b`). Texto igual ao ativo não cria versão |
+| GET | `/api/message-templates/history?step=&sectorId=&personaId=&experimentVariantId=` | Versões de uma combinação, com quantos toques usaram cada uma |
+| GET | `/api/message-templates/resolve?sectorId=&subsectorId=&personaId=&experimentVariantId=` | Para cada passo ativo: texto usado e de onde vem (`variant` › `persona` › `subsector` › `sector` › `default`) |
+| DELETE | `/api/message-templates/:id` | Desativa o texto próprio de uma combinação (volta a herdar). O texto padrão do passo não pode (409) |
