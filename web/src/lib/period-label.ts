@@ -1,8 +1,8 @@
 // Header label for the current period: "Ciclo 26.2 · S08 · 24/11 a 28/11".
 
 export type PeriodView = {
-  cycle: { code: string; kind: string; status: string } | null;
-  week: { number: number; startsOn: string; endsOn: string } | null;
+  cycle: { id?: string; code: string; kind: string; status: string } | null;
+  week: { id?: string; number: number; startsOn: string; endsOn: string; companyTarget?: number | null; atTarget?: number | null } | null;
 };
 
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;

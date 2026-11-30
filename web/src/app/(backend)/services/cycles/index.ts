@@ -79,7 +79,7 @@ export async function closeCycle(id: string) {
 
 export type CurrentPeriod = {
   cycle: { id: string; code: string; name: string; kind: string; status: string } | null;
-  week: { id: string; number: number; startsOn: Date; endsOn: Date } | null;
+  week: { id: string; number: number; startsOn: Date; endsOn: Date; companyTarget: number | null; atTarget: number | null } | null;
 };
 
 /**
@@ -88,13 +88,13 @@ export type CurrentPeriod = {
  * before the first week starts, the first week.
  */
 export async function getCurrentPeriod(cycleId: string | null, today = todayInTimezone()): Promise<CurrentPeriod> {
-  const select = { id: true, code: true, name: true, kind: true, status: true } as const;
+  const select = { id: true, code: true, name: true, kind: true, status: true } as const; // id used by the client
   const cycle = cycleId
     ? await prisma.cycle.findUnique({ where: { id: cycleId }, select })
     : await prisma.cycle.findFirst({ where: { status: "ACTIVE" }, select });
   if (!cycle) return { cycle: null, week: null };
 
-  const weekSelect = { id: true, number: true, startsOn: true, endsOn: true } as const;
+  const weekSelect = { id: true, number: true, startsOn: true, endsOn: true, companyTarget: true, atTarget: true } as const;
   const week =
     (await prisma.week.findFirst({ where: { cycleId: cycle.id, startsOn: { lte: today } }, orderBy: { number: "desc" }, select: weekSelect })) ??
     (await prisma.week.findFirst({ where: { cycleId: cycle.id }, orderBy: { number: "asc" }, select: weekSelect }));
