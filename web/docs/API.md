@@ -131,3 +131,11 @@ B21: cumprir a prospecção = cadastrar N empresas por semana. B5: bloqueio ríg
 | POST | `/api/companies` | hunter/ingressante | `{ names, sectorId, subsectorId?, sizeId?, gender, weekId? }` (um setor/porte/artigo/semana para o lote; semana padrão = atual) → por nome: `created`, `prospected` ou `skipped` com motivo. Cada empresa é verificada com a linha travada (`FOR UPDATE`) |
 | GET | `/api/companies?weekId=&memberId=` | logado | Suas prospecções (com setor, porte, artigo, nº de contatos); `memberId` de outro hunter só para a liderança |
 | PATCH | `/api/companies/:id` | quem prospectou ou liderança | `name` (recalcula o nome normalizado; repetido → 409), `sectorId`, `subsectorId`, `sizeId`, `gender` |
+
+### Importação de conexões (A2b)
+Hunter/ingressante. Parser do app antigo (`lib/outbound/linkedin.ts`, `company-from-headline.ts`), com os testes dele.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| POST | `/api/imports/preview` | `{ text, fromDate? }` (página de conexões colada) → linhas com `status` (`new`, `duplicate` = já importado/repetido, `filtered` = antes da data, `noDate`, `blocked`), cargo, empresa sugerida entre as **suas** empresas (ou `companyGuess` tirado do headline, só como dica) e persona sugerida. Não grava nada |
+| POST | `/api/imports` | `{ rows: [{ name, headline, jobTitle, connectedAt, companyId, personaId }] }` → `{ imported, inCadence, withoutCompany, skipped[] }`. Com empresa: precisa ser sua e não bloqueada, reaproveita o contato por nome + empresa (B6), começa a cadência hoje e estende a atividade da empresa. Sem empresa: fica aguardando ("sem empresa") |

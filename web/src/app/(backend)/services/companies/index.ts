@@ -14,7 +14,7 @@ export { previewCompanies } from "./preview";
 
 export type RegisterResult = { name: string; status: "created" | "prospected" | "skipped"; reason?: string };
 
-async function resolveWeek(weekId: string | undefined, cycleId: string | null) {
+export async function resolveWeek(weekId: string | undefined, cycleId: string | null) {
   if (!weekId) {
     const { week, cycle } = await getCurrentPeriod(cycleId);
     if (!week || !cycle) throw new ApiError(400, "Não há semana atual: peça ao LO para criar as semanas do ciclo");

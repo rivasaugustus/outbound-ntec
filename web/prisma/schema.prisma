@@ -536,8 +536,8 @@ model Contact {
   id                 String   @id @default(uuid()) @db.Uuid
   name               String
   nameKey            String // nome normalizado, para reaproveitar o registro
-  companyId          String   @db.Uuid
-  company            Company  @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  companyId          String?  @db.Uuid // nulo = "sem empresa": o hunter completa depois (decisão 2026-11-30)
+  company            Company? @relation(fields: [companyId], references: [id], onDelete: Restrict)
   jobTitle           String   @default("")
   headline           String   @default("")
   phone              String?
