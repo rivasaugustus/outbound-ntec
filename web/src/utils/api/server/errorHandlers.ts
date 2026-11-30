@@ -1,6 +1,7 @@
 import { ZodError } from "zod";
 import { NextResponse } from "next/server";
 import { toErrorMessage } from "../toErrorMessage";
+import { ApiError, dbErrorResponse } from "./apiError";
 
 export function returnInvalidDataErrors(error: ZodError) {
   const errors = error.issues.map(err => ({
@@ -27,6 +28,15 @@ export function zodErrorHandler(error: any) {
     );
   }
     
+  if (error instanceof ApiError) {
+    return NextResponse.json(toErrorMessage(error.message), { status: error.status });
+  }
+
+  const dbResponse = dbErrorResponse(error);
+  if (dbResponse) {
+    return dbResponse;
+  }
+
   // erro inesperado: registra no log do servidor (antes era engolido sem rastro)
   console.error("[api] erro inesperado:", error);
 

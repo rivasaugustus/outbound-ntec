@@ -28,3 +28,34 @@ if (!validationResult.success) {
   return returnInvalidDataErrors(validationResult);
 }
 ```
+### `handleRoute` + `ApiError` (padrão a partir do plano 002)
+Para rotas novas, use `handleRoute(request, roles, handler, status?)` de `@/utils/api/server`: aplica `blockForbiddenRequests`, devolve o retorno do handler como JSON e trata os erros:
+- `ZodError` (de `schema.parse` ou `parseBody`) → 400;
+- `ApiError(status, message)` lançado pelo service (`notFound`, `conflict`) → aquele status;
+- erros do Prisma/Postgres → `P2002`/`P2003` e violações de `integrity.sql` (sobreposição `23P01`, check `23514`) → 409, `P2025` → 404;
+- o resto → 500 (com log).
+
+```typescript
+export async function POST(request: NextRequest) {
+  return handleRoute(request, CONFIGURATORS, async () => createCycle(await parseBody(request, createCycleSchema)), 201);
+}
+```
+
+### Endpoints de tempo (A1a)
+Leitura: qualquer pessoa logada. Escrita: só LO (`CONFIGURATORS`, B3). Datas no formato `AAAA-MM-DD`.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/cycles` | Lista ciclos (mais recente primeiro) com contagem de semanas |
+| POST | `/api/cycles` | Cria ciclo/hackathon como `PLANNED` (`code`, `name`, `kind`, `startsOn`, `endsOn?`, `notes?`) |
+| GET | `/api/cycles/:id` | Ciclo + semanas |
+| PATCH | `/api/cycles/:id` | Edita (ciclo encerrado → 409) |
+| POST | `/api/cycles/:id/activate` | `PLANNED` → `ACTIVE`; já existe um ativo → 409 |
+| POST | `/api/cycles/:id/close` | `ACTIVE` → `CLOSED` (placar congelado vem no A5) |
+| GET | `/api/cycles/:id/weeks` | Semanas do ciclo |
+| POST | `/api/cycles/:id/weeks` | Cria semana (`number` opcional = próxima); dentro das datas do ciclo; sem sobreposição (409) |
+| PATCH | `/api/weeks/:id` | Datas, reunião, `companyTarget` (N empresas, B21), `atTarget` (meta de ATs da equipe, B22). Semana passada: datas travadas, metas editáveis |
+| DELETE | `/api/weeks/:id` | Só semana que ainda não começou; em uso → 409 |
+| GET | `/api/holidays?year=` | Feriados (dias úteis da cadência) |
+| POST | `/api/holidays` | `{ date, name }`; data repetida → 409 |
+| DELETE | `/api/holidays/:date` | Remove |
