@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#11 merged)
-- **Current step:** B2b Pessoas e papéis + Alocações done (PR `feat/b2b-pessoas-alocacoes` → `dev`); B2c next.
-- **Last completed:** B2b: Pessoas e papéis (cycle picker, waiting banner, add person, roles + Pipedrive IDs, deactivate/reactivate) and Alocações (hunters × 4 weeks around the current, sector/subsector dialog, copy current→next with undo).
+- **Updated:** 2026-11-30 (PR #2, #4–#12 merged)
+- **Current step:** B2c Setores e portes + Personas done (PR `feat/b2c-setores-personas` → `dev`); B2d next.
+- **Last completed:** B2c: Setores e portes (tree, reorder, activate, subsectors, delete unused; sizes) and Personas (cards, default, client-side tester on unsaved rules, rules editor simple/advanced with reorder).
 - **Next action (resume checklist):**
-  1. User: review/merge the B2b PR. Tell the agent which database the Vercel preview uses before clicking around (data created there is real).
-  2. Agent: B2c Setores e portes + Personas; B2d Cadência e mensagens (no reorder arrows) + Bloqueios.
+  1. User: review/merge the B2c PR. Tell the agent which database the Vercel preview uses before clicking around (data created there is real).
+  2. Agent: B2d Cadência e mensagens (no reorder arrows) + Bloqueios + Modelos de mensagem (read-only, uses the same resolve API).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -42,3 +42,4 @@
 | 2026-11-30 | A1e | Company blocks + name normalization (+20 tests); A1 complete | (this commit) |
 | 2026-11-30 | B2a | Ciclos e semanas screen + API additions (+16 tests) | (this commit) |
 | 2026-11-30 | B2b | Pessoas e papéis + Alocações screens (+7 tests) | (this commit) |
+| 2026-11-30 | B2c | Setores e portes + Personas screens (+8 tests) | (this commit) |
