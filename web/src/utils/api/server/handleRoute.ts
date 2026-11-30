@@ -3,6 +3,7 @@ import type { Role } from "@/generated/prisma/enums";
 import { blockForbiddenRequests } from "./blockRequest";
 import { zodErrorHandler } from "./errorHandlers";
 import { ApiError } from "./apiError";
+import { getUserFromRequest } from "./getUserFromRequest";
 
 /**
  * Guard + error handling shared by route handlers.
@@ -40,4 +41,11 @@ export async function parseBody<S extends { parse: (data: unknown) => unknown }>
     throw new ApiError(400, "Formato de dados inválido - JSON malformado");
   }
   return schema.parse(body) as ReturnType<S["parse"]>;
+}
+
+/** Member id of the caller (null for an admin without a member row). Use inside a handleRoute handler. */
+export async function getActorMemberId(request: NextRequest): Promise<string | null> {
+  const user = await getUserFromRequest(request);
+  if (user instanceof NextResponse) throw user;
+  return user.access.memberId;
 }

@@ -59,3 +59,17 @@ Leitura: qualquer pessoa logada. Escrita: só LO (`CONFIGURATORS`, B3). Datas no
 | GET | `/api/holidays?year=` | Feriados (dias úteis da cadência) |
 | POST | `/api/holidays` | `{ date, name }`; data repetida → 409 |
 | DELETE | `/api/holidays/:date` | Remove |
+
+### Pessoas, papéis e alocações (A1b)
+Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita só pelo GC (`PEOPLE_ADMINS`, B1). Alocações: leitura por qualquer pessoa logada; escrita só pelo LO (B3). Sem `cycleId`, vale o ciclo ativo.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/members?cycleId=` | Pessoas com `roles` no ciclo, `hasLoggedIn` e `lastSeenAt` |
+| POST | `/api/members` | Cadastra antes do primeiro login (`email` do domínio permitido, `displayName`, `messageName?`, `gender?`, `login?`, `roles?`, `cycleId?`); e-mail/login repetido → 409 |
+| PATCH | `/api/members/:id` | Nome, nome nas mensagens, gênero, login, apelidos, IDs do Pipedrive, `active`. Sem DELETE e sem trocar e-mail. Não dá para desativar a si mesmo |
+| PUT | `/api/members/:id/roles` | `{ roles, cycleId? }` substitui os papéis no ciclo; lista vazia tira a pessoa do ciclo. O GC não pode tirar o próprio GC; ciclo encerrado → 409 |
+| GET | `/api/weeks/:id/allocations` | Alocações da semana (pessoa, setor, subsetor) |
+| PUT | `/api/weeks/:id/allocations/:memberId` | `{ sectorId, subsectorId? }`: só hunter/ingressante do ciclo; setor de 1º nível e ativo; subsetor do mesmo setor |
+| DELETE | `/api/weeks/:id/allocations/:memberId` | Remove a alocação |
+| POST | `/api/weeks/:id/allocations/copy` | `{ fromWeekId }` substitui as alocações da semana pelas de outra semana do mesmo ciclo (sem a variante A/B) |
