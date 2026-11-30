@@ -50,7 +50,8 @@ export function ConfirmDialog({ open, onOpenChange, title, text, word, confirmLa
   const close = (o: boolean) => { if (!o) setTyped(""); onOpenChange(o); };
   const confirm = async () => {
     setBusy(true);
-    try { await onConfirm(); close(false); } finally { setBusy(false); }
+    // on failure the dialog stays open; the caller shows the error (toast)
+    try { await onConfirm(); close(false); } catch { /* stay open */ } finally { setBusy(false); }
   };
   return (
     <Dialog
