@@ -1,16 +1,23 @@
 import type { Metadata } from "next";
-import { Rubik } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/common/ToastProvider";
 
-const rubik = Rubik({
-  variable: "--font-rubik",
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
-})
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  weight: ["500"],
+});
 
 export const metadata: Metadata = {
-  title: "monorepo base",
-  description: "Plataforma para olimpíadas científicas e reforço escolar",
+  title: "Outbound NTec",
+  description: "Cadência de outbound do NTec (Poli Júnior): da conexão à AT.",
 };
 
 export default function RootLayout({
@@ -19,10 +26,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
-      <body
-        className={`${rubik.variable} antialiased`}
-      >
+    <html lang="pt-BR" className="dark">
+      <body className={`${inter.variable} ${jetbrainsMono.variable} antialiased`}>
         {children}
 
         <ToastProvider />

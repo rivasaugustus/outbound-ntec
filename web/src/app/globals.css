@@ -3,9 +3,66 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Design tokens from the approved Claude prototype (docs/frontend/prototype/README.md).
+ * Dark only ("warm graphite"), like the prototype. Raw values live in :root below;
+ * @theme exposes them as Tailwind utilities (bg-panel, text-heading, text-ntec-text, rounded-card...).
+ */
 @theme {
-  --font-rubik: var(--font-rubik);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  /* legacy alias: template pages still use font-rubik until B1 */
+  --font-rubik: var(--font-inter);
 
+  --color-bg: #141211;
+  --color-panel: #25231F;
+  --color-panel-flat: #1A1816;
+  --color-panel-border: rgba(255, 248, 235, .07);
+  --color-raised: #3A3834;
+  --color-raised-hover: #44423D;
+  --color-raised-border: rgba(255, 248, 235, .05);
+  --color-col: rgba(255, 248, 235, .035);
+  --color-well: rgba(0, 0, 0, .25);
+  --color-chip: #4A4844;
+  --color-chip-strong: #57554F;
+  --color-line: rgba(255, 248, 235, .08);
+  --color-line-strong: rgba(255, 248, 235, .17);
+  --color-outline: #ECEAE6;
+  --color-heading: #F5F3F0;
+  --color-fg: #DAD7D2;
+  --color-subtle: #908D87;
+  --color-ntec: #1A6CF0;
+  --color-ntec-hover: #2F7DF7;
+  --color-ntec-text: #6AAEFF;
+  --color-ntec-soft: rgba(26, 108, 240, .2);
+  --color-ntec-line: rgba(106, 174, 255, .45);
+  --color-li: #6AAEFF;
+  --color-wa: #45D0BE;
+  --color-call: #C39BFF;
+  --color-ok: #7CCB95;
+  --color-ok-soft: rgba(124, 203, 149, .13);
+  --color-warn: #E9B160;
+  --color-warn-text: #EFC37E;
+  --color-warn-soft: rgba(233, 177, 96, .14);
+  --color-warn-line: rgba(233, 177, 96, .45);
+  --color-danger: #E5676D;
+  --color-danger-text: #F0898D;
+  --color-danger-soft: rgba(229, 103, 109, .13);
+  --color-danger-line: rgba(229, 103, 109, .55);
+  --color-light-pill: #DAD8D7;
+  --color-on-light: #1A1816;
+
+  --radius-chip: 999px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-col: 22px;
+  --radius-panel: 26px;
+
+  --shadow-pop: 0 24px 60px rgba(0, 0, 0, .55);
+  --ease-out-quint: cubic-bezier(.23, 1, .32, 1);
+  --background-image-panel: linear-gradient(180deg, #2E2C28 0%, #25231F 100%);
+
+  /* legacy template palette: removed in B1 when the shell/login/admin pages are rewritten */
   --color-pink-50: #FDF7FB;
   --color-pink-100: #EED8E5;
   --color-pink-200: #EDB6D6;
@@ -19,14 +76,23 @@
   --color-pink-950: #12080E;
 }
 
+html {
+  color-scheme: dark;
+}
 body {
-  font-family: var(--font-rubik), Tahoma, Geneva, Verdana, sans-serif;
-  background-color: var(--color-pink-50);
-  overflow-x: hidden;
+  font: 14px/20px var(--font-sans);
+  background:
+    radial-gradient(1200px 600px at 70% -10%, rgba(255, 240, 220, .025), transparent 60%),
+    var(--color-bg);
+  background-attachment: fixed;
+  color: var(--color-fg);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  overflow-x: clip;
 }
 ::selection {
-  color: var(--color-pink-100);
-  background-color: var(--color-pink-500);
+  color: var(--color-heading);
+  background-color: var(--color-ntec);
 }
 
 @utility button-md {
@@ -170,71 +236,38 @@ body {
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* shadcn/ui semantic variables, mapped onto the prototype tokens (dark only). */
 :root {
-  --radius: 0.625rem;
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-}
-
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --radius: 10px;
+  --background: #141211;
+  --foreground: #DAD7D2;
+  --card: #25231F;
+  --card-foreground: #DAD7D2;
+  --popover: #25231F;
+  --popover-foreground: #DAD7D2;
+  --primary: #1A6CF0;
+  --primary-foreground: #FFFFFF;
+  --secondary: #3A3834;
+  --secondary-foreground: #F5F3F0;
+  --muted: #3A3834;
+  --muted-foreground: #A6A39D;
+  --accent: #44423D;
+  --accent-foreground: #F5F3F0;
+  --destructive: #E5676D;
+  --border: rgba(255, 248, 235, .08);
+  --input: rgba(255, 248, 235, .17);
+  --ring: #6AAEFF;
+  --chart-1: #E2E0DC;
+  --chart-2: #6AAEFF;
+  --chart-3: #45D0BE;
+  --chart-4: #C39BFF;
+  --chart-5: #E9B160;
+  --sidebar: #1A1816;
+  --sidebar-foreground: #DAD7D2;
+  --sidebar-primary: #1A6CF0;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #3A3834;
+  --sidebar-accent-foreground: #F5F3F0;
+  --sidebar-border: rgba(255, 248, 235, .07);
+  --sidebar-ring: #6AAEFF;
 }
