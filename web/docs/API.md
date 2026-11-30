@@ -113,3 +113,11 @@ Leitura: liderança. Escrita: só LO. B5: empresa trabalhada por um hunter fica 
 | DELETE | `/api/company-blocks/:id` | Remove um bloqueio manual |
 
 `getBlockStatus(companyId, memberId)` (service) é o que o cadastro de empresa (A2) usa para recusar uma empresa bloqueada. Normalização do nome: `lib/outbound/company-name.ts` (`companyNameKey`).
+
+### Adições em ciclos (B2a)
+| Método | Rota | O que faz |
+|---|---|---|
+| DELETE | `/api/cycles/:id` | Só ciclo planejado, sem semanas e sem pessoas (erros e dados de teste); senão 409 |
+| GET | `/api/cycles/:id/members` | Quem tem papel no ciclo (liderança) |
+
+`POST /api/cycles/:id/activate` agora recusa (409) um ciclo em que ninguém tem papel de GC: ao ativar, só os papéis dele valem, e sem GC ninguém conseguiria liberar acesso.

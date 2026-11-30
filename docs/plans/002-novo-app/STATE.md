@@ -1,19 +1,21 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#9 merged)
-- **Current step:** A1 done (A1e PR `feat/a1e-company-blocks` → `dev`); B2 next.
-- **Last completed:** A1e: manual company blocks (by normalized name; new company needs sector), automatic 90-day list, `getBlockStatus` for A2, `companyNameKey` (B5a).
+- **Updated:** 2026-11-30 (PR #2, #4–#10 merged)
+- **Current step:** B2a Ciclos e semanas done (PR `feat/b2a-ciclos` → `dev`); B2b next.
+- **Last completed:** B2a: Ciclos e semanas screen (create/activate/delete-empty/close cycles, weeks editor with copy-next and per-week errors, people); SWR + `lib/api-client.ts`; date-only helpers; Table primitive; activation requires a GC in the cycle.
 - **Next action (resume checklist):**
-  1. User: review/merge the A1e PR.
-  2. Agent: B2 config screens on `feat/b2-*` off `dev` (one PR per screen or pair), plus the DataTable component: Ciclos e semanas, Alocações, Pessoas e papéis, Setores e portes, Personas, Cadência e mensagens (no reorder arrows), Bloqueios.
-  3. Agent (in parallel when useful): A2 prospecting (companies with `getBlockStatus`, LinkedIn import with `loadCompiledRules`, contacts/approaches).
+  1. User: review/merge the B2a PR. Tell the agent which database the Vercel preview uses before clicking around (cycles created there are real; only empty PLANNED cycles can be deleted).
+  2. Agent: B2b Pessoas e papéis (+ cycle picker so the GC can give roles in a PLANNED cycle before activating) and Alocações, off `dev`.
+  3. Agent: B2c Setores e portes + Personas; B2d Cadência e mensagens (no reorder arrows) + Bloqueios.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
 
 ## Notes
+- Frontend pattern (B2a): `page.tsx` (client) composes; `actions/` = SWR hooks + mutations via `@/lib/api-client`; `_utils/` pure + unit-tested; `_components/` take props/callbacks and are also rendered with sample data in `/componentes` (only visual check without a Google session). Dates: slice ISO strings (`@/lib/date-only`), never `new Date()` for display. The full DataTable waits for Contatos (B3).
+- Activating a cycle requires an active GC in it (otherwise everyone would be locked out, since only the active cycle's roles count).
 - Cadence steps can't be reordered or deleted (touches store the step number). User decision 2026-11-30: **drop the ↑/↓ arrows** on Cadência; deactivate or append instead.
 - Base components: `web/src/components/app/ui` (import from `@/components/app/ui`); gallery `/componentes` is open without login only when `VERCEL_ENV !== "production"`.
 - Access between cycles (user decision 2026-11-30): with no ACTIVE cycle, roles come from the most recent cycle the person has a role in (`services/auth/access.ts`). With an active cycle, only its roles count.
@@ -39,3 +41,4 @@
 | 2026-11-30 | A1c | Sectors, sizes, personas API (+24 tests) | (this commit) |
 | 2026-11-30 | A1d | Cadence steps, versioned templates, resolve (+21 tests) | (this commit) |
 | 2026-11-30 | A1e | Company blocks + name normalization (+20 tests); A1 complete | (this commit) |
+| 2026-11-30 | B2a | Ciclos e semanas screen + API additions (+16 tests) | (this commit) |

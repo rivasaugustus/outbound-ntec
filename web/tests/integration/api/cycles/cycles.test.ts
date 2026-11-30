@@ -4,12 +4,13 @@ import { ApiError } from "@/utils/api/server/apiError";
 import { as, ctx, ID, loggedOut, req } from "../../mocks/access";
 
 vi.mock("@/backend/services/cycles", () => ({
-  listCycles: vi.fn(), getCycle: vi.fn(), createCycle: vi.fn(), updateCycle: vi.fn(),
+  listCycles: vi.fn(), getCycle: vi.fn(), createCycle: vi.fn(), updateCycle: vi.fn(), deleteCycle: vi.fn(), cycleMembers: vi.fn(),
   activateCycle: vi.fn(), closeCycle: vi.fn(),
 }));
 
 import { GET as list, POST as create } from "@/backend/api/cycles/route";
-import { GET as getOne, PATCH } from "@/backend/api/cycles/[id]/route";
+import { GET as getOne, PATCH, DELETE as del } from "@/backend/api/cycles/[id]/route";
+import { GET as members } from "@/backend/api/cycles/[id]/members/route";
 import { POST as activate } from "@/backend/api/cycles/[id]/activate/route";
 import { POST as close } from "@/backend/api/cycles/[id]/close/route";
 
@@ -131,5 +132,25 @@ describe("activate / close", () => {
     as(["LO"]);
     (svc.closeCycle as Mock).mockResolvedValue({ id: ID, status: "CLOSED" });
     expect((await close(req("x", "POST"), ctx({ id: ID }))).status).toBe(200);
+  });
+});
+
+describe("delete and members", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("DELETE is LO only", async () => {
+    as(["GC"]);
+    expect((await del(req("x", "DELETE"), ctx({ id: ID }))).status).toBe(403);
+    as(["LO"]);
+    (svc.deleteCycle as Mock).mockResolvedValue({});
+    expect((await del(req("x", "DELETE"), ctx({ id: ID }))).status).toBe(200);
+  });
+
+  it("members: leadership only", async () => {
+    as(["HUNTER"]);
+    expect((await members(req("x"), ctx({ id: ID }))).status).toBe(403);
+    as(["GC"]);
+    (svc.cycleMembers as Mock).mockResolvedValue([]);
+    expect((await members(req("x"), ctx({ id: ID }))).status).toBe(200);
   });
 });
