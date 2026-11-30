@@ -19,5 +19,6 @@ test('protected pages redirect to login', async ({ page }) => {
 
 test('login shows the error that came back from Google', async ({ page }) => {
   await page.goto('/login?error=FORBIDDEN&error_description=Use%20um%20e-mail%20%40polijunior.com.br')
-  await expect(page.getByRole('alert')).toContainText('Use um e-mail @polijunior.com.br')
+  // filter: Next.js also renders a hidden role="alert" route announcer
+  await expect(page.getByRole('alert').filter({ hasText: 'Use um e-mail @polijunior.com.br' })).toBeVisible()
 })
