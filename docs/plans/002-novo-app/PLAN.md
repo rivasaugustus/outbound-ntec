@@ -40,7 +40,7 @@ Pattern for each slice:
   - `pnpm --filter web exec playwright install --with-deps`;
   - GitHub secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`);
   - E2E must not depend on the prod DB (test DB or mocked session).
-- [ ] **A1** Time and config (split into PRs: A1a cycles/weeks/holidays ✅ 2026-11-30, A1b people+roles/allocations ✅ 2026-11-30, A1c sectors/sizes/personas, A1d cadence steps/templates, A1e company blocks): cycles, weeks + targets, allocations, people and roles (GC), sectors/sizes, personas (read + test matcher), cadence steps, versioned message templates, manual company blocks.
+- [ ] **A1** Time and config (split into PRs: A1a cycles/weeks/holidays ✅ 2026-11-30, A1b people+roles/allocations ✅ 2026-11-30, A1c sectors/sizes/personas ✅ 2026-11-30, A1d cadence steps/templates, A1e company blocks): cycles, weeks + targets, allocations, people and roles (GC), sectors/sizes, personas (read + test matcher), cadence steps, versioned message templates, manual company blocks.
 - [ ] **A2** Prospecting:
   - companies: name normalization + 90-day block in a transaction with `FOR UPDATE`, "similar name" hint;
   - LinkedIn import (`parseLinkedInConnections`, `buildImportRows`, `enriquecimento`);

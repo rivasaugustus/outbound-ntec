@@ -73,3 +73,19 @@ Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita só pelo GC (`P
 | PUT | `/api/weeks/:id/allocations/:memberId` | `{ sectorId, subsectorId? }`: só hunter/ingressante do ciclo; setor de 1º nível e ativo; subsetor do mesmo setor |
 | DELETE | `/api/weeks/:id/allocations/:memberId` | Remove a alocação |
 | POST | `/api/weeks/:id/allocations/copy` | `{ fromWeekId }` substitui as alocações da semana pelas de outra semana do mesmo ciclo (sem a variante A/B) |
+
+### Setores, portes e personas (A1c)
+Leitura: qualquer pessoa logada (os formulários de empresa e contato usam). Escrita: só LO.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/sectors` | Árvore setor › subsetor, com número de empresas |
+| POST | `/api/sectors` | `{ name, parentId?, sort? }`; só dois níveis; nome repetido no mesmo pai → 409 |
+| PATCH | `/api/sectors/:id` | `name`, `sort`, `active` |
+| DELETE | `/api/sectors/:id` | Só setor sem subsetores e sem uso (empresas, alocações, modelos); senão 409 "desative" |
+| GET/POST | `/api/company-sizes` | Portes (`code`, `label`, `sort`) com número de empresas |
+| PATCH/DELETE | `/api/company-sizes/:id` | Edita / exclui se não estiver em uso |
+| GET | `/api/personas` | Personas com as regras em ordem de prioridade |
+| PATCH | `/api/personas/:id` | `label`, `sort`, `active`, `isDefault: true` (troca a padrão; a padrão não pode ser desativada) |
+| PUT | `/api/personas/rules` | `{ rules: [{ personaId, pattern, priority }] }` substitui todas as regras; regex inválida ou prioridade repetida → 400 |
+| POST | `/api/personas/suggest` | `{ jobTitle, headline? }` → `{ code, label, source: jobTitle \| headline \| default }` ("Testar a sugestão") |
