@@ -1,7 +1,7 @@
 # Conversas
 
 - Brief: seção 5.3 · Rota: `#conversas` · Visto como: Ana Ribeiro (Hunter)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#conversas
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#conversas
 
 ## O que a tela mostra
 - Lista com visões Follow-ups de hoje · Atrasados · Todas; Quadro opcional.

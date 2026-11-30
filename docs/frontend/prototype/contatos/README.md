@@ -1,7 +1,7 @@
 # Contatos
 
 - Brief: seção 5.5 · Rota: `#contatos` · Visto como: Ana (hunter) e Gabriel (liderança)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#contatos
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#contatos
 
 ## O que a tela mostra
 - Tabela de 50 por página com a trilha da cadência e a rodada.

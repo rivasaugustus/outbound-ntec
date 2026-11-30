@@ -1,7 +1,7 @@
 # ATs
 
 - Brief: seção 5.8 · Rota: `#ats` · Visto como: Ana (hunter) e Gabriel (liderança)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#ats
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#ats
 
 ## O que a tela mostra
 - Faixa de 5 números; No-show em alerta.

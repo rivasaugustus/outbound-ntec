@@ -1,7 +1,7 @@
 # Envios de hoje
 
 - Brief: seção 5.2 + 5.4 · Rota: `#envios` · Visto como: Ana Ribeiro (Hunter)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#envios
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#envios
 
 ## O que a tela mostra
 - Fila: abas por passo (atrasados primeiro), cartão com Copiar/Abrir WhatsApp + Marcar como enviado, prévia de uma linha da mensagem, "Ver mensagem", "Respondeu", menu "…".

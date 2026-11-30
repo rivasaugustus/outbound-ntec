@@ -1,7 +1,7 @@
 # Evolução (Painel)
 
 - Brief: seção 6 (complemento pedido na revisão) · Rota: `#evolucao` · Visto como: Gabriel Lima (LO)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#evolucao
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#evolucao
 
 ## O que a tela mostra
 - **Equipe:** colunas de ATs por semana com a meta da equipe em degrau (o título diz o achado: "meta batida em 1 de 7 semanas fechadas") + 6 gráficos pequenos, um por métrica: empresas por hunter (vs. meta N), % de toques no dia, atrasados, taxa de resposta, positiva → AT, ATs que avançaram.

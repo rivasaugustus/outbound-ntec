@@ -1,7 +1,7 @@
 # Empresas
 
 - Brief: seção 5.6 · Rota: `#empresas` · Visto como: Ana Ribeiro (Hunter)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#empresas
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#empresas
 
 ## O que a tela mostra
 - Cadastro em lote com prévia ao vivo: novas, já cadastradas, bloqueadas, "parecida com".

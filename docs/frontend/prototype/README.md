@@ -4,7 +4,7 @@ status: protótipo v2.2 (a revisar)
 tags: [outbound-ntec, frontend, prototipo]
 criado: 2026-11-30
 ---
-# Protótipo · Outbound NTec (v2)
+# Protótipo · Outbound NTec (v2.2)
 
 - **Protótipo navegável:** https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ (privado; compartilhe pelo menu Share da página).
 - **Código:** `app/` (HTML + CSS + JS, sem build). Para abrir localmente: `npx serve docs/frontend/prototype/app` e abra `/#inicio`.
@@ -13,8 +13,23 @@ criado: 2026-11-30
   - **Ver como** (abaixo das abas) troca o perfil: Hunter, Ingressante, CN, LO, GC, sem papel e deslogado. Cada papel tem o próprio Início.
   - A barra **Protótipo** no rodapé muda o **estado da tela**: vazio, carregando, erro e os estados próprios de cada tela.
 
+## Estrutura da pasta
+```
+docs/frontend/prototype/
+├── README.md            este índice
+├── tokens.md            tokens finais
+├── components.md        componentes e variações
+├── decisions.md         decisões e mudanças em relação ao brief
+├── exportar.py          regenera os prototipo.html a partir de app/
+├── app/                 código-fonte do protótipo (index.html, app.css, ui.js, data.js, screens/, assets/)
+└── <tela>/              uma pasta por tela
+    ├── README.md        o que a tela mostra, rota, perfil, link
+    ├── prototipo.html   export HTML autocontido, aberto nesta tela
+    └── *.png            capturas 2x (tela, estados, diálogos)
+```
+
 ## Entregáveis (seção 10 do brief)
-1. **Protótipo de cada tela:** o link acima + uma pasta por tela com as capturas (2x) e um README.
+1. **Protótipo de cada tela:** `<tela>/prototipo.html` (export HTML) + o link do artifact + as capturas na mesma pasta.
 2. **Tokens finais:** [tokens.md](tokens.md).
 3. **Componentes e variações:** [components.md](components.md).
 4. **Decisões e mudanças:** [decisions.md](decisions.md).

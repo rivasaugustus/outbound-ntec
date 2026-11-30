@@ -1,7 +1,7 @@
 # Início (por papel)
 
 - Brief: seção 5.1 + perfis · Rota: `#inicio` · Visto como: Ana, Júlia, Helena, Gabriel, Igor
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#inicio
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#inicio
 
 ## O que a tela mostra
 - **Hunter / Ingressante:** guia do fluxo aberto (é um fluxo de verdade), vagas de ATs da equipe e quadro Minha semana.

@@ -1,7 +1,7 @@
 # Importar conexões
 
 - Brief: seção 5.7 · Rota: `#importar` · Visto como: Ana Ribeiro (Hunter)
-- Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#importar
+- Protótipo: [prototipo.html](prototipo.html) (export autocontido, abre offline com dois cliques, já nesta tela e no perfil certo) · online: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#importar
 
 ## O que a tela mostra
 - Colar → Conferir a prévia → Pronto.
