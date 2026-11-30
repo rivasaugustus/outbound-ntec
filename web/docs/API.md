@@ -102,3 +102,14 @@ Leitura: qualquer pessoa logada. Escrita: só LO. Uma estrutura de cadência par
 | GET | `/api/message-templates/history?step=&sectorId=&personaId=&experimentVariantId=` | Versões de uma combinação, com quantos toques usaram cada uma |
 | GET | `/api/message-templates/resolve?sectorId=&subsectorId=&personaId=&experimentVariantId=` | Para cada passo ativo: texto usado e de onde vem (`variant` › `persona` › `subsector` › `sector` › `default`) |
 | DELETE | `/api/message-templates/:id` | Desativa o texto próprio de uma combinação (volta a herdar). O texto padrão do passo não pode (409) |
+
+### Bloqueios de empresa (A1e)
+Leitura: liderança. Escrita: só LO. B5: empresa trabalhada por um hunter fica bloqueada para os outros até `OrgConfig.companyBlockDays` (90) dias depois da última atividade; bloqueios manuais cobrem "já é cliente", "card aberto no Pipedrive" etc. (P1).
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/company-blocks` | `{ blockDays, manual, automatic }`: manuais ativos e, para consulta, empresas trabalhadas nos últimos N dias com `freesAt` |
+| POST | `/api/company-blocks` | `{ companyName, reason, until?, sectorId? }`: acha a empresa pelo nome normalizado (B5a); empresa ainda não cadastrada precisa de `sectorId` e é criada |
+| DELETE | `/api/company-blocks/:id` | Remove um bloqueio manual |
+
+`getBlockStatus(companyId, memberId)` (service) é o que o cadastro de empresa (A2) usa para recusar uma empresa bloqueada. Normalização do nome: `lib/outbound/company-name.ts` (`companyNameKey`).

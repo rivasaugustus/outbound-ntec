@@ -4,3 +4,4 @@ export * from "./time.schema";
 export * from "./people.schema";
 export * from "./taxonomy.schema";
 export * from "./cadence.schema";
+export * from "./blocks.schema";
