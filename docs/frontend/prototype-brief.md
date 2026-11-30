@@ -4,7 +4,7 @@ status: pronto para prototipar
 tags: [outbound-ntec, frontend, prototipo]
 criado: 2026-11-29
 ---
-# Brief do protótipo: Cadência Outbound (novo frontend)
+[]()# Brief do protótipo: Cadência Outbound (novo frontend)
 
 > **Para que serve:** é a entrada para construir, no Claude, o protótipo do frontend novo do Cadência Outbound. O documento é autossuficiente: dá para colar ou enviar inteiro sem nenhum outro arquivo.
 > **Escopo:** só a interface (telas, estados, fluxos). Regras de negócio e dados já estão decididos e implementados no backend. O protótipo não precisa calcular nada de verdade, só mostrar o comportamento com dados de exemplo.
