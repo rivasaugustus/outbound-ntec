@@ -121,3 +121,13 @@ Leitura: liderança. Escrita: só LO. B5: empresa trabalhada por um hunter fica 
 | GET | `/api/cycles/:id/members` | Quem tem papel no ciclo (liderança) |
 
 `POST /api/cycles/:id/activate` agora recusa (409) um ciclo em que ninguém tem papel de GC: ao ativar, só os papéis dele valem, e sem GC ninguém conseguiria liberar acesso.
+
+### Empresas (A2a)
+B21: cumprir a prospecção = cadastrar N empresas por semana. B5: bloqueio rígido de 90 dias (manual ou trabalhada por outro hunter). B5a: identidade pelo nome normalizado.
+
+| Método | Rota | Quem | O que faz |
+|---|---|---|---|
+| POST | `/api/companies/preview` | hunter/ingressante | `{ text }` (uma empresa por linha ou `;`) → cada nome com `status`: `new`, `similar` ("parecida com"), `free` (já cadastrada, livre: vira sua), `mine` (já é sua), `blocked` (com o motivo). Não grava nada |
+| POST | `/api/companies` | hunter/ingressante | `{ names, sectorId, subsectorId?, sizeId?, gender, weekId? }` (um setor/porte/artigo/semana para o lote; semana padrão = atual) → por nome: `created`, `prospected` ou `skipped` com motivo. Cada empresa é verificada com a linha travada (`FOR UPDATE`) |
+| GET | `/api/companies?weekId=&memberId=` | logado | Suas prospecções (com setor, porte, artigo, nº de contatos); `memberId` de outro hunter só para a liderança |
+| PATCH | `/api/companies/:id` | quem prospectou ou liderança | `name` (recalcula o nome normalizado; repetido → 409), `sectorId`, `subsectorId`, `sizeId`, `gender` |

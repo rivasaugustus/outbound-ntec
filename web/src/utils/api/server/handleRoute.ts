@@ -49,3 +49,10 @@ export async function getActorMemberId(request: NextRequest): Promise<string | n
   if (user instanceof NextResponse) throw user;
   return user.access.memberId;
 }
+
+/** The caller's access (roles in the cycle, memberId, cycleId). Use inside a handleRoute handler. */
+export async function getActorAccess(request: NextRequest) {
+  const user = await getUserFromRequest(request);
+  if (user instanceof NextResponse) throw user;
+  return user.access;
+}

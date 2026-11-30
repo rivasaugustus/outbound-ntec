@@ -10,8 +10,10 @@ import { todayInTimezone } from "@/lib/outbound/dates";
 
 const DAY_MS = 86_400_000;
 
-async function blockDays(): Promise<number> {
-  const cfg = await prisma.orgConfig.findUnique({ where: { id: 1 }, select: { companyBlockDays: true } });
+type Db = Pick<typeof prisma, "orgConfig" | "companyBlock" | "companyProspection">;
+
+export async function blockDays(db: Db = prisma): Promise<number> {
+  const cfg = await db.orgConfig.findUnique({ where: { id: 1 }, select: { companyBlockDays: true } });
   return cfg?.companyBlockDays ?? 90;
 }
 
@@ -72,12 +74,14 @@ export type BlockStatus =
   | { blocked: true; kind: "worked"; by: string; freesAt: Date };
 
 /** Can this hunter register (prospect) this company now? Used by company registration (A2). */
-export async function getBlockStatus(companyId: string, memberId: string, now = new Date(), today = todayInTimezone()): Promise<BlockStatus> {
-  const manual = await prisma.companyBlock.findFirst({ where: { companyId, ...activeManual(today) }, select: { reason: true, until: true } });
+export async function getBlockStatus(
+  companyId: string, memberId: string, now = new Date(), today = todayInTimezone(), db: Db = prisma
+): Promise<BlockStatus> {
+  const manual = await db.companyBlock.findFirst({ where: { companyId, ...activeManual(today) }, select: { reason: true, until: true } });
   if (manual) return { blocked: true, kind: "manual", ...manual };
 
-  const days = await blockDays();
-  const other = await prisma.companyProspection.findFirst({
+  const days = await blockDays(db);
+  const other = await db.companyProspection.findFirst({
     where: { companyId, memberId: { not: memberId }, lastActivityAt: { gte: new Date(now.getTime() - days * DAY_MS) } },
     orderBy: { lastActivityAt: "desc" },
     select: { lastActivityAt: true, member: { select: { displayName: true } } },

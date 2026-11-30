@@ -1,18 +1,20 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#13 merged)
-- **Current step:** B2 done (B2d PR `feat/b2d-cadencia-modelos-bloqueios` → `dev`); next A2 + B3 (prospecting).
-- **Last completed:** B2d: Cadência e mensagens (steps editor, messages matrix, versioned text editor with variables + live preview, history), Modelos de mensagem (read-only, resolve), Bloqueios; template priority switched to the old app order.
+- **Updated:** 2026-11-30 (PR #2, #4–#14 merged)
+- **Current step:** A2a companies done (PR `feat/a2a-companies` → `dev`); A2b next.
+- **Last completed:** A2a: company batch preview (new/similar/free/mine/blocked), registration with FOR UPDATE + block check, list, edit; ported old `parseCompanyLines`/`matchCompany` + prototype similarity rule.
 - **Next action (resume checklist):**
-  1. User: review/merge the B2d PR. Still open: which database the Vercel preview uses (data created there is real).
-  2. Agent: A2 prospecting API (companies with `getBlockStatus` + similar-name hint, LinkedIn import with `loadCompiledRules`, contacts/approaches + filters + timeline), then B3 screens (Empresas, Importar, Contatos + DataTable).
+  1. User: review/merge the A2a PR.
+  2. Agent: A2b LinkedIn import (port old `cadencia.ts` parser + `importar.ts` + `enriquecimento.ts` with their tests; migration making `contact.companyId` optional, **agent applies it with `prisma migrate deploy` after the PR is merged**, user decision 2026-11-30), then A2c contacts, then B3 screens.
   3. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
 
 ## Notes
+- Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
+- Contacts may be "sem empresa" (user decision 2026-11-30): `contact.companyId` becomes optional in A2b.
 - Template priority (user decision 2026-11-30, old app order): variant › subsector+persona › subsector › sector+persona › sector › persona › default (`lib/outbound/templates.ts`).
 - Message variables + preview renderer: `lib/outbound/render-template.ts` (A3 fills real values).
 - Frontend pattern (B2a): `page.tsx` (client) composes; `actions/` = SWR hooks + mutations via `@/lib/api-client`; `_utils/` pure + unit-tested; `_components/` take props/callbacks and are also rendered with sample data in `/componentes` (only visual check without a Google session). Dates: slice ISO strings (`@/lib/date-only`), never `new Date()` for display. The full DataTable waits for Contatos (B3).
@@ -46,3 +48,4 @@
 | 2026-11-30 | B2b | Pessoas e papéis + Alocações screens (+7 tests) | (this commit) |
 | 2026-11-30 | B2c | Setores e portes + Personas screens (+8 tests) | (this commit) |
 | 2026-11-30 | B2d | Cadência e mensagens, Modelos, Bloqueios screens; template priority = old app order (+5 tests); B2 complete | (this commit) |
+| 2026-11-30 | A2a | Companies API: preview, register with lock, list, edit (+16 tests) | (this commit) |
