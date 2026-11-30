@@ -7,3 +7,4 @@ export * from "./cadence.schema";
 export * from "./blocks.schema";
 export * from "./companies.schema";
 export * from "./imports.schema";
+export * from "./contacts.schema";

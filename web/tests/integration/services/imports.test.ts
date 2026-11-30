@@ -75,7 +75,7 @@ describe("commitImport", () => {
     db.contact.findFirst.mockResolvedValue(null);
     const r = await commitImport({ rows: [row()] }, "ana", "c26", NOW);
     expect(r).toEqual({ imported: 1, inCadence: 1, withoutCompany: 0, skipped: [] });
-    expect(db.contact.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ nameKey: "bruno lima", companyId: "c-alfa", personaSuggestedId: "p-ti", personaId: "p-ti" }) }));
+    expect(db.contact.create).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ nameKey: "bruno lima", companyId: "c-alfa", personaSuggestedId: "p-ti", personaId: null }) }));
     expect(db.approach.create).toHaveBeenCalledWith({ data: expect.objectContaining({ memberId: "ana", cycleId: "c26", weekId: "w8", companyProspectionId: "pros-1", status: "IN_CADENCE", connectedOn: new Date("2026-11-26T00:00:00.000Z") }) });
     expect(db.companyProspection.update).toHaveBeenCalledWith({ where: { id: "pros-1" }, data: { lastActivityAt: NOW } });
   });
