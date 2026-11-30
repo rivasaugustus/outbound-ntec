@@ -6,7 +6,7 @@
 - **Last completed:** A1a: cycles (create/edit/activate/close), weeks + targets, holidays; `handleRoute`/`ApiError`/DB-error→409 mapping (web/docs/API.md).
 - **Next action (resume checklist):**
   1. User: approve the screen mapping in `docs/frontend/prototype/README.md` and answer its 4 open questions (Evolução, Retomadas as a tab, dark only, Modelos visible to all). B1+ waits for this.
-  2. User: review/merge PR #2 (B0) then the A1a PR (stacked on B0; retarget is automatic once #2 merges).
+  2. User: review/merge PR #2 (B0, CI green). Then retarget PR #3 (A1a) to `dev` by hand (repo doesn't auto-delete merged branches, so GitHub won't retarget it); CI only runs on PRs into `dev`/`main`, so #3 gets CI after the retarget.
   3. Agent: A1b (people + roles, allocations) on `feat/a1b-people-allocations`, then A1c…A1e, one PR each.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
   5. User: `docs/frontend/prototype-brief.md` has a stray `[]()` before the H1 (uncommitted local edit on the old branch); discard it if accidental.
