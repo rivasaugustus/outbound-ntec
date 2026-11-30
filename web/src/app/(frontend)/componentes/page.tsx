@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { GalleryStatic } from "./_components/GalleryStatic";
 import { GalleryInteractive } from "./_components/GalleryInteractive";
 import { GalleryCiclos } from "./_components/GalleryCiclos";
+import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
 
 // Component gallery with sample data, for reviewing B1b visually. Not in production.
 export default function ComponentesPage() {
@@ -12,6 +13,7 @@ export default function ComponentesPage() {
         <h1>Componentes</h1>
         <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
       </header>
+      <GalleryPessoasAlocacoes />
       <GalleryCiclos />
       <GalleryStatic />
       <GalleryInteractive />
