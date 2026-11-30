@@ -15,21 +15,23 @@ const all = [
 ];
 
 describe("resolveTemplate", () => {
-  it("persona beats subsector, subsector beats sector, sector beats default", () => {
-    expect(resolveTemplate(all, contact)?.id).toBe("owner");
-    expect(resolveTemplate(all, { ...contact, personaId: "c_level" })?.id).toBe("hospitais");
-    expect(resolveTemplate(all, { ...contact, personaId: "c_level", subsectorId: null })?.id).toBe("saude");
+  it("old app order: subsector › sector › persona › default", () => {
+    expect(resolveTemplate(all, contact)?.id).toBe("hospitais");
+    expect(resolveTemplate(all, { ...contact, subsectorId: null })?.id).toBe("saude");
+    expect(resolveTemplate(all, { ...contact, sectorId: "industria", subsectorId: null })?.id).toBe("owner");
     expect(resolveTemplate(all, { sectorId: "industria", subsectorId: null, personaId: null, experimentVariantId: null })?.id).toBe("default");
+  });
+
+  it("sector+persona beats the sector alone; subsector beats sector+persona", () => {
+    const withCombo = [...all, T("saude+owner", "saude", "owner_op")];
+    expect(resolveTemplate(withCombo, { ...contact, subsectorId: null })?.id).toBe("saude+owner");
+    expect(resolveTemplate(withCombo, contact)?.id).toBe("hospitais");
+    expect(resolveTemplate([...withCombo, T("hosp+owner", "hospitais", "owner_op")], contact)?.id).toBe("hosp+owner");
   });
 
   it("the A/B variant beats everything, only for hunters in that variant", () => {
     expect(resolveTemplate(all, { ...contact, experimentVariantId: "B" })?.id).toBe("varB");
-    expect(resolveTemplate(all, { ...contact, experimentVariantId: "A" })?.id).toBe("owner");
-  });
-
-  it("a combined template (sector + persona) beats persona alone", () => {
-    const withCombo = [...all, T("saude+owner", "saude", "owner_op")];
-    expect(resolveTemplate(withCombo, contact)?.id).toBe("saude+owner");
+    expect(resolveTemplate(all, { ...contact, experimentVariantId: "A" })?.id).toBe("hospitais");
   });
 
   it("never picks another sector's text; null when nothing applies", () => {
@@ -39,7 +41,8 @@ describe("resolveTemplate", () => {
   it("originOf names the most specific key", () => {
     expect(originOf(T("x", "hospitais"), contact)).toBe("subsector");
     expect(originOf(T("x", "saude"), contact)).toBe("sector");
-    expect(originOf(T("x", "saude", "owner_op"), contact)).toBe("persona");
+    expect(originOf(T("x", "saude", "owner_op"), contact)).toBe("sector");
+    expect(originOf(T("x", null, "owner_op"), contact)).toBe("persona");
     expect(originOf(T("x"), contact)).toBe("default");
   });
 });

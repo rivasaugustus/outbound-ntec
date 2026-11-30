@@ -21,3 +21,6 @@ export function addDays(ymd: string, days: number): string {
 export function todayYmd(timezone = "America/Sao_Paulo", now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
 }
+
+/** A timestamp (not a date-only value) shown as dd/mm in São Paulo time. */
+export const ddmmAt = (iso: string, timezone = "America/Sao_Paulo") => ddmm(todayYmd(timezone, new Date(iso)));
