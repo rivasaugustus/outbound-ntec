@@ -1,20 +1,20 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#8 merged)
-- **Current step:** A1d done (PR `feat/a1d-cadence-templates` → `dev`); A1e next.
-- **Last completed:** A1d: cadence structure (edit/deactivate/append, never renumber), versioned message templates (save = new version), history, resolve with inheritance variant › persona › subsector › sector › default.
+- **Updated:** 2026-11-30 (PR #2, #4–#9 merged)
+- **Current step:** A1 done (A1e PR `feat/a1e-company-blocks` → `dev`); B2 next.
+- **Last completed:** A1e: manual company blocks (by normalized name; new company needs sector), automatic 90-day list, `getBlockStatus` for A2, `companyNameKey` (B5a).
 - **Next action (resume checklist):**
-  1. User: review/merge the A1d PR. Decide on step reordering (see Notes).
-  2. Agent: A1e (company blocks) off `dev`.
-  3. Agent: B2 config screens (Ciclos e semanas, Alocações, Pessoas e papéis first: their APIs exist) once A1c–A1e land, plus the DataTable component.
+  1. User: review/merge the A1e PR.
+  2. Agent: B2 config screens on `feat/b2-*` off `dev` (one PR per screen or pair), plus the DataTable component: Ciclos e semanas, Alocações, Pessoas e papéis, Setores e portes, Personas, Cadência e mensagens (no reorder arrows), Bloqueios.
+  3. Agent (in parallel when useful): A2 prospecting (companies with `getBlockStatus`, LinkedIn import with `loadCompiledRules`, contacts/approaches).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
 
 ## Notes
-- Cadence steps can't be reordered or deleted via the API (touches store the step number, so reordering would relabel history); the prototype's ↑/↓ arrows on Cadência need a user decision before B2 (drop them, or add a remap that rewrites touches).
+- Cadence steps can't be reordered or deleted (touches store the step number). User decision 2026-11-30: **drop the ↑/↓ arrows** on Cadência; deactivate or append instead.
 - Base components: `web/src/components/app/ui` (import from `@/components/app/ui`); gallery `/componentes` is open without login only when `VERCEL_ENV !== "production"`.
 - Access between cycles (user decision 2026-11-30): with no ACTIVE cycle, roles come from the most recent cycle the person has a role in (`services/auth/access.ts`). With an active cycle, only its roles count.
 - Sidebar = `src/lib/nav.ts` (`navFor`), page access = `src/lib/route-guard.ts`; screens not built yet render `[...slug]` "em construção"; each slice adds a real route folder.
@@ -38,3 +38,4 @@
 | 2026-11-30 | B1b | Base components + gallery | (this commit) |
 | 2026-11-30 | A1c | Sectors, sizes, personas API (+24 tests) | (this commit) |
 | 2026-11-30 | A1d | Cadence steps, versioned templates, resolve (+21 tests) | (this commit) |
+| 2026-11-30 | A1e | Company blocks + name normalization (+20 tests); A1 complete | (this commit) |
