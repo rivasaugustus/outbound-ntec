@@ -3,3 +3,4 @@ export * from './base.schema';
 export * from "./time.schema";
 export * from "./people.schema";
 export * from "./taxonomy.schema";
+export * from "./cadence.schema";
