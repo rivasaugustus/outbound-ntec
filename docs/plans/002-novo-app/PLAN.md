@@ -40,7 +40,7 @@ Pattern for each slice:
   - `pnpm --filter web exec playwright install --with-deps`;
   - GitHub secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`);
   - E2E must not depend on the prod DB (test DB or mocked session).
-- [ ] **A1** Time and config: cycles, weeks + targets, allocations, people and roles (GC), sectors/sizes, personas (read + test matcher), cadence steps, versioned message templates, manual company blocks.
+- [ ] **A1** Time and config (split into PRs: A1a cycles/weeks/holidays, A1b people+roles/allocations, A1c sectors/sizes/personas, A1d cadence steps/templates, A1e company blocks): cycles, weeks + targets, allocations, people and roles (GC), sectors/sizes, personas (read + test matcher), cadence steps, versioned message templates, manual company blocks.
 - [ ] **A2** Prospecting:
   - companies: name normalization + 90-day block in a transaction with `FOR UPDATE`, "similar name" hint;
   - LinkedIn import (`parseLinkedInConnections`, `buildImportRows`, `enriquecimento`);
@@ -62,13 +62,13 @@ Pattern for each slice:
   - CSV export (backup).
 
 ## Track B: Frontend (after the prototype comes back)
-- [ ] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list.
+- [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screen approval pending, see its open questions.)
 - [ ] **B1** Shell (sidebar by role, cycle/week header), login + "Aguardando acesso", base components (badges, data table, KPI, goal meter, confirm dialog, empty/loading/error).
 - [ ] **B2** Config screens (LO/GC): Ciclos e semanas, Alocações, Cadência e mensagens, Personas, Setores e portes, Bloqueios, Pessoas e papéis.
 - [ ] **B3** Empresas + Importar + Contatos (+ contact detail).
 - [ ] **B4** Envios de hoje + Retomadas + Conversas + response dialog.
 - [ ] **B5** ATs + Conciliação + Modelos.
-- [ ] **B6** Início + Painel semanal + Hunters + Competição + Testes A/B.
+- [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, pending approval) + Hunters + Competição + Testes A/B.
 
 Per screen:
 - prototype approved;
