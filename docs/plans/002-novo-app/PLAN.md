@@ -41,7 +41,7 @@ Pattern for each slice:
   - GitHub secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`);
   - E2E must not depend on the prod DB (test DB or mocked session).
 - [x] **A1** Time and config (split into PRs: A1a cycles/weeks/holidays ✅ 2026-11-30, A1b people+roles/allocations ✅ 2026-11-30, A1c sectors/sizes/personas ✅ 2026-11-30, A1d cadence steps/templates ✅ 2026-11-30 (resolveTemplate ported early: `lib/outbound/templates.ts`), A1e company blocks ✅ 2026-11-30): cycles, weeks + targets, allocations, people and roles (GC), sectors/sizes, personas (read + test matcher), cadence steps, versioned message templates, manual company blocks.
-- [ ] **A2** Prospecting (split: **A2a** companies ✅ 2026-11-30; **A2b** LinkedIn import + migration `contact.companyId` optional; **A2c** contacts/approaches list, filters, timeline):
+- [ ] **A2** Prospecting (split: **A2a** companies ✅ 2026-11-30; **A2b** LinkedIn import + migration `contact.companyId` optional ✅ 2026-11-30; **A2c** contacts/approaches list, filters, timeline):
   - companies: name normalization + 90-day block in a transaction with `FOR UPDATE`, "similar name" hint;
   - LinkedIn import (`parseLinkedInConnections`, `buildImportRows`, `enriquecimento`);
   - contacts/approaches list + filters + contact timeline.
