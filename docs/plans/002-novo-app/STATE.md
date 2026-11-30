@@ -5,7 +5,7 @@
 - **Current step:** A1a done (PR `feat/a1a-cycles-weeks`, stacked on B0); A1b next.
 - **Last completed:** A1a: cycles (create/edit/activate/close), weeks + targets, holidays; `handleRoute`/`ApiError`/DB-error→409 mapping (web/docs/API.md).
 - **Next action (resume checklist):**
-  1. User: review/merge PR #3 (A1a, now based on `dev`).
+  1. User: review/merge PR #4 (A1a into `dev`; #3 was merged into the stacked base after #2, so it never reached `dev`). Avoid stacked PRs from now on: branch each slice off `dev`.
   2. Agent: A1b (people + roles, allocations) on `feat/a1b-people-allocations` off `dev` (after #3 merges, or stacked), then A1c…A1e, one PR each.
   3. Agent: B1 (shell, login, Aguardando acesso, base components) can start: prototype approved 2026-11-30 (decisions in `docs/frontend/prototype/README.md`).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
