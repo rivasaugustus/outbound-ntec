@@ -2,19 +2,20 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => ({
   default: {
-    cycle: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn() },
+    cycle: { findUnique: vi.fn(), findFirst: vi.fn(), update: vi.fn(), create: vi.fn(), delete: vi.fn() },
+    cycleMember: { count: vi.fn(), findMany: vi.fn() },
     week: { findUnique: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() },
   },
 }));
 
 import prisma from "@/backend/services/db";
-import { activateCycle, closeCycle, createCycle, updateCycle } from "@/backend/services/cycles";
+import { activateCycle, closeCycle, createCycle, deleteCycle, updateCycle } from "@/backend/services/cycles";
 import { createWeek, deleteWeek, updateWeek } from "@/backend/services/weeks";
 
 const d = (s: string) => new Date(`${s}T00:00:00.000Z`);
 const cycle = (over = {}) => ({ id: "c1", code: "26.2", status: "ACTIVE", startsOn: d("2026-10-06"), endsOn: d("2026-12-19"), ...over });
 const db = prisma as unknown as {
-  cycle: Record<string, Mock>; week: Record<string, Mock>;
+  cycle: Record<string, Mock>; week: Record<string, Mock>; cycleMember: Record<string, Mock>;
 };
 
 beforeEach(() => vi.clearAllMocks());
@@ -40,6 +41,10 @@ describe("cycles service", () => {
     await expect(activateCycle("c1")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Hacka 26.2") });
 
     db.cycle.findFirst.mockResolvedValue(null);
+    db.cycleMember.count.mockResolvedValue(0);
+    await expect(activateCycle("c1")).rejects.toMatchObject({ status: 409, message: expect.stringContaining("GC") });
+
+    db.cycleMember.count.mockResolvedValue(1);
     await activateCycle("c1");
     expect(db.cycle.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { status: "ACTIVE" } });
   });
@@ -50,6 +55,16 @@ describe("cycles service", () => {
     db.cycle.findUnique.mockResolvedValue(cycle());
     await closeCycle("c1");
     expect(db.cycle.update).toHaveBeenCalledWith({ where: { id: "c1" }, data: { status: "CLOSED", closedAt: expect.any(Date) } });
+  });
+
+  it("deletes only an empty PLANNED cycle", async () => {
+    db.cycle.findUnique.mockResolvedValue({ status: "ACTIVE", _count: { weeks: 0, members: 0 } });
+    await expect(deleteCycle("c1")).rejects.toMatchObject({ status: 409 });
+    db.cycle.findUnique.mockResolvedValue({ status: "PLANNED", _count: { weeks: 2, members: 0 } });
+    await expect(deleteCycle("c1")).rejects.toMatchObject({ status: 409 });
+    db.cycle.findUnique.mockResolvedValue({ status: "PLANNED", _count: { weeks: 0, members: 0 } });
+    await deleteCycle("c1");
+    expect(db.cycle.delete).toHaveBeenCalledWith({ where: { id: "c1" } });
   });
 
   it("404 when the cycle does not exist", async () => {
