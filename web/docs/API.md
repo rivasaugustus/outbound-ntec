@@ -139,3 +139,15 @@ Hunter/ingressante. Parser do app antigo (`lib/outbound/linkedin.ts`, `company-f
 |---|---|---|
 | POST | `/api/imports/preview` | `{ text, fromDate? }` (página de conexões colada) → linhas com `status` (`new`, `duplicate` = já importado/repetido, `filtered` = antes da data, `noDate`, `blocked`), cargo, empresa sugerida entre as **suas** empresas (ou `companyGuess` tirado do headline, só como dica) e persona sugerida. Não grava nada |
 | POST | `/api/imports` | `{ rows: [{ name, headline, jobTitle, connectedAt, companyId, personaId }] }` → `{ imported, inCadence, withoutCompany, skipped[] }`. Com empresa: precisa ser sua e não bloqueada, reaproveita o contato por nome + empresa (B6), começa a cadência hoje e estende a atividade da empresa. Sem empresa: fica aguardando ("sem empresa") |
+
+### Contatos (A2c)
+Uma linha por abordagem (contato × hunter × ciclo). Hunter vê só as suas; liderança vê todas ou de um hunter (`memberId`, B4). Contatos nunca são excluídos, só descartados.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/contacts?q=&status=&response=POSITIVE\|NEGATIVE\|NONE&pending=company\|jobTitle\|phone&weekId=&memberId=&cycleId=&resumption=true&page=&pageSize=` | `{ total, page, pageSize, items }`; cada item traz contato, empresa/setor, hunter, persona (`personaConfirmed` falso = "sugerida"), toques, última resposta, retomada pendente e `flags` (sem empresa/cargo/telefone) |
+| GET | `/api/contacts/ids?…` | Ids de tudo que casa com o filtro (até 1000), para "Selecionar todos os N" |
+| GET | `/api/contacts/:approachId` | Ficha: dados + histórico (toques com modelo/versão, respostas, retomadas, follow-ups) + outras abordagens da mesma pessoa |
+| PATCH | `/api/contacts/:approachId` | `name`, `jobTitle`, `phone`, `companyId` (do hunter e não bloqueada; num contato "sem empresa" começa a cadência hoje), `personaId` (`null` volta a "sugerida"), `noWhatsapp` |
+| POST | `/api/contacts/discard` | `{ approachIds }`: sai da fila (status `DISCARDED`) |
+| POST | `/api/contacts/restore` | `{ approachIds }`: desfaz o descarte |

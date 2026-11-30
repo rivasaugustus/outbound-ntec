@@ -1,13 +1,14 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#15 merged)
-- **Current step:** A2b import done (PR `feat/a2b-import` → `dev`); **after merge: agent runs `prisma migrate deploy`** (migration `20261130000000_contact_company_optional`); then A2c.
-- **Last completed:** A2b: LinkedIn parser + headline company/job title ported with the old tests (55 cases), import preview and commit, `contact.companyId` optional (schema + migration file).
+- **Updated:** 2026-11-30 (PR #2, #4–#16 merged)
+- **Current step:** A2 done (A2c PR `feat/a2c-contacts` → `dev`); B3 next (Empresas, Importar, Contatos + DataTable).
+- **Last completed:** A2c: contacts list (filters, pagination, select-all ids), detail/history, edit (company on a "sem empresa" contact starts its cadence), discard/restore. Migration `20261130000000_contact_company_optional` applied to Supabase by the agent on 2026-11-30 (`migrate status`: up to date). Import now keeps persona empty until the hunter changes it ("sugerida").
 - **Next action (resume checklist):**
-  1. User: review/merge the A2b PR. Then the agent applies the migration: `pnpm --filter web exec prisma migrate deploy` (uses DIRECT_URL from web/.env; user decision 2026-11-30) and checks `prisma migrate status`.
-  2. Agent: A2c contacts/approaches API (list + filters + detail/timeline + edit + discard), then B3 screens (Empresas, Importar, Contatos + DataTable).
-  3. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge the A2c PR.
+  2. Agent: B3 screens off `dev`: Empresas (batch preview + register + list by week + edit), Importar conexões (paste → preview → import), Contatos (+ DataTable: filters, bulk select incl. "todos do filtro", pager; contact drawer with timeline). "Próximo envio" in Contatos needs A3's cadence dates: show it once A3 lands.
+  3. Agent: A3 daily cadence (queue, plannedDates in business days, mark sent/skip, render with real values, responses, resumptions, follow-ups).
+  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -50,3 +51,5 @@
 | 2026-11-30 | B2d | Cadência e mensagens, Modelos, Bloqueios screens; template priority = old app order (+5 tests); B2 complete | (this commit) |
 | 2026-11-30 | A2a | Companies API: preview, register with lock, list, edit (+16 tests) | (this commit) |
 | 2026-11-30 | A2b | LinkedIn import (old parser + tests), preview/commit, contact.companyId optional (+66 tests) | (this commit) |
+| 2026-11-30 | A2b | Migration applied to Supabase (agent, as agreed) | — |
+| 2026-11-30 | A2c | Contacts API: list/filters/ids, detail, edit, discard/restore (+12 tests); A2 complete | (this commit) |

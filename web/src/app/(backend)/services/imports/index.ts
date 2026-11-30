@@ -60,7 +60,8 @@ export async function commitImport({ rows }: CommitImportInput, memberId: string
       const contact = existing ?? await tx.contact.create({
         data: {
           name: row.name, nameKey, companyId: row.companyId, jobTitle: row.jobTitle, headline: row.headline,
-          personaSuggestedId: suggestedId, personaId: row.personaId ?? suggestedId,
+          // personaId only when the hunter changed it; otherwise it stays "sugerida" (old app; B14)
+          personaSuggestedId: suggestedId, personaId: row.personaId && row.personaId !== suggestedId ? row.personaId : null,
         },
         select: { id: true },
       });
