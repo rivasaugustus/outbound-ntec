@@ -1,28 +1,19 @@
-import LandingPagesNav from "@/components/base/nav/InitialNav";
-import Image from "next/image";
 import Link from "next/link";
+import Image from "next/image";
 
-function NotFound() {
-  return ( 
-    <div className="flex flex-col min-h-screen">
-      <LandingPagesNav isLogged={false} />
-
-      <main className="flex-1 flex flex-col gap-2 items-center justify-start text-pink-900">
-        <Image
-          src='/under-construction.png'
-          alt=""
-          width={300}
-          height={300}
-
-        />
-        <h1 className="text-pink-500 font-bold text-8xl mt-2">404</h1>
-        <p className="font-semibold text-4xl">Página não encontrada</p>
-        <p className="text-xl leading-7 max-w-[445px] text-center">Ainda estamos trabalhando para adicionar novas páginas e serviços</p>
-
-        <Link href='/' className="button-md bg-pink-500 text-white border-pink-300 text-xl mt-2">Voltar ao início</Link>
-      </main>
-    </div>
-   );
+export default function NotFound() {
+  return (
+    <main className="min-h-screen grid place-items-center p-6">
+      <section className="panel flex w-[min(520px,100%)] flex-col items-start gap-4 p-8">
+        <Image src="/assets/mascote.png" alt="" width={84} height={90} className="px-art" />
+        <div>
+          <h1>Página não encontrada</h1>
+          <p className="mt-1.5 text-muted-foreground">O endereço não existe ou mudou de lugar.</p>
+        </div>
+        <Link href="/inicio" className="inline-flex h-9 items-center rounded-full bg-light-pill px-4 text-[13.5px] font-semibold text-on-light hover:bg-white">
+          Voltar ao início
+        </Link>
+      </section>
+    </main>
+  );
 }
-
-export default NotFound;

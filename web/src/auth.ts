@@ -21,6 +21,10 @@ export const auth = betterAuth({
             generateId: () => randomUUID(),
         },
     },
+    // erros do callback do Google (ex.: e-mail fora do domínio) voltam para /login?error=...&error_description=...
+    onAPIError: {
+        errorURL: "/login",
+    },
     emailAndPassword: {
         enabled: false,
     },

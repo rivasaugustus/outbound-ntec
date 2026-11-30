@@ -1,31 +1,26 @@
 'use client'
-import { useState, type ButtonHTMLAttributes } from "react";
-import clsx from "clsx";
+import { useState } from "react";
 import Image from "next/image";
+import { LoaderCircle } from "lucide-react";
 import toast from "react-hot-toast";
 
 import { isSafeRedirect } from "@/utils";
 import { authClient } from "@/lib/auth-client";
 
-interface GoogleAuthButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  className?: string;
-  text?: string;
-  callbackUrl?: string;
-};
-
-function GoogleAuthButton({ className, text, callbackUrl = "/inicio", disabled, ...props }: GoogleAuthButtonProps) {
+/** "Entrar com Google". Server-side rejections (wrong domain) come back as /login?error=... */
+function GoogleAuthButton({ callbackUrl = "/inicio" }: { callbackUrl?: string }) {
   const [loading, setLoading] = useState(false);
-  const safeCallbackUrl = isSafeRedirect(callbackUrl) ? callbackUrl : "/";
+  const safeCallbackUrl = isSafeRedirect(callbackUrl) ? callbackUrl : "/inicio";
 
   // signIn.social não lança exceção quando o servidor recusa: devolve { error }.
-  // Antes o erro era ignorado e o botão "não fazia nada".
   const handleClick = async () => {
-    if (disabled || loading) return;
+    if (loading) return;
     setLoading(true);
     try {
       const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: safeCallbackUrl,
+        errorCallbackURL: "/login",
       });
       if (error) {
         console.error("[login] erro ao iniciar login com Google:", error);
@@ -41,19 +36,16 @@ function GoogleAuthButton({ className, text, callbackUrl = "/inicio", disabled, 
   };
 
   return (
-    <div className={clsx("w-full flex-1", className)}>
-      <button
-        type="button"
-        className="login-button tracking-4"
-        disabled={disabled || loading}
-        aria-busy={loading}
-        onClick={handleClick}
-        {...props}
-      >
-        <Image src="/icons/google-logo.png" alt="" width={24} height={24} style={{ width: 24, height: "auto" }} />
-        {loading ? "Abrindo o Google…" : text}
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={loading}
+      aria-busy={loading}
+      className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-white text-[14.5px] font-semibold text-[#1f1f1f] disabled:cursor-wait disabled:opacity-70"
+    >
+      {loading ? <LoaderCircle className="size-[18px] animate-spin" /> : <Image src="/icons/google-logo.png" alt="" width={18} height={18} />}
+      {loading ? "Abrindo o Google…" : "Entrar com Google"}
+    </button>
   );
 }
 
