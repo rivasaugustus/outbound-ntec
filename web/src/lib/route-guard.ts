@@ -8,11 +8,18 @@ export const HOME = "/inicio";
 export const WAITING = "/aguardando";
 export const LOGIN = "/login";
 const ALWAYS_OPEN_WHEN_LOGGED = ["/logout"];
+/** Component gallery: open without login outside production (local + Vercel previews). */
+export const GALLERY = "/componentes";
 
 const matches = (pathname: string, route: string) => pathname === route || pathname.startsWith(`${route}/`);
 
 /** null = let the request through; string = redirect there. */
-export function routeDecision(pathname: string, session: { access: Access | null } | null): string | null {
+export function routeDecision(
+  pathname: string,
+  session: { access: Access | null } | null,
+  { galleryEnabled = false }: { galleryEnabled?: boolean } = {}
+): string | null {
+  if (galleryEnabled && matches(pathname, GALLERY)) return null;
   if (!session) return matches(pathname, LOGIN) ? null : LOGIN;
   if (ALWAYS_OPEN_WHEN_LOGGED.some((r) => matches(pathname, r))) return null;
 
