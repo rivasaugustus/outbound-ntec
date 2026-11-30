@@ -29,3 +29,47 @@ export function companyNameKey(name: string): string {
 export function cleanCompanyName(name: string): string {
   return name.trim().replace(/\s+/g, " ");
 }
+
+/** Names pasted one per line (or separated by ;), without blanks or repeats (old `parseCompanyLines`). */
+export function parseCompanyLines(text: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of text.split(/[\n;]/)) {
+    const name = cleanCompanyName(raw);
+    const key = companyNameKey(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+/** Words that identify a name (more than 3 letters), used for the "parecida com" hint. */
+export const significantWords = (key: string) => key.split(" ").filter((w) => w.length > 3);
+
+/**
+ * B5a "similar name" hint (prototype rule): a known company shares at least two significant words,
+ * or the new name has a single significant word contained in it. Exact matches are not "similar".
+ */
+export function similarCompany<C extends { nameKey: string }>(key: string, known: readonly C[]): C | null {
+  const words = significantWords(key);
+  if (!words.length) return null;
+  return known.find((k) => k.nameKey !== key && (
+    words.filter((w) => k.nameKey.includes(w)).length >= 2 || (words.length === 1 && k.nameKey.includes(words[0]))
+  )) ?? null;
+}
+
+/**
+ * Registered company named in a text (LinkedIn headline), as whole words; the longest name wins
+ * (old `matchCompany`). Used by the LinkedIn import to suggest the company.
+ */
+export function matchCompany<C extends { nameKey: string }>(text: string, companies: readonly C[]): C | null {
+  const hay = ` ${companyNameKey(text)} `;
+  if (!hay.trim()) return null;
+  let best: C | null = null;
+  for (const co of companies) {
+    if (co.nameKey.length < 2 || (best && co.nameKey.length <= best.nameKey.length)) continue;
+    if (hay.includes(` ${co.nameKey} `)) best = co;
+  }
+  return best;
+}
