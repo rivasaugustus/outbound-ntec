@@ -36,7 +36,7 @@ Pattern for each slice:
 2. service + Zod schema + route (`blockForbiddenRequests` + role groups from `@/lib/auth/access`);
 3. integration test.
 
-- [ ] **A0** CI fix:
+- [x] **A0** (done by the user: b511abe, e7f2183, a8aae2e; PR #1 green) CI fix:
   - `pnpm --filter web exec playwright install --with-deps`;
   - GitHub secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`);
   - E2E must not depend on the prod DB (test DB or mocked session).
