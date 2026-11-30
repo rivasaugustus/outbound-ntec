@@ -1,7 +1,7 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#17 merged)
+- **Updated:** 2026-11-30 (PR #2, #4–#17 merged; #18 B3a open). Session paused by the user here.
 - **Current step:** B3a Empresas + Importar done (PR `feat/b3a-empresas-importar` → `dev`); B3b Contatos next.
 - **Last completed:** B3a: Empresas (batch with live preview, sector/size/article/week, list by week, edit; weekly target in the header) and Importar conexões (paste → review with company/persona per row → result with skipped list). App period now carries week id and targets.
 - **Next action (resume checklist):**
@@ -12,6 +12,9 @@
 
 ## Blockers
 - None.
+
+## Open questions for the user
+- Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
 - Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
