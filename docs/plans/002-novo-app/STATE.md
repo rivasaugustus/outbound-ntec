@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4, #5, #6 merged)
-- **Current step:** B1 done (B1b PR `feat/b1b-components` → `dev`); A1c next, then B2.
-- **Last completed:** B1b: base components (buttons, badges, cadence track, meters/signal, stats/KPIs, tabs, dialog/confirm, drawer, empty/error/loading, timeline, form fields, undo toast, panel/card) + gallery at `/componentes` (not in production).
+- **Updated:** 2026-11-30 (PR #2, #4–#7 merged)
+- **Current step:** A1c done (PR `feat/a1c-sectors-personas` → `dev`); A1d next.
+- **Last completed:** A1c: sectors (two levels, deactivate when in use), company sizes, personas (default, ordered regex rules replaced as a whole, suggest/test endpoint; `loadCompiledRules` for the A2 import).
 - **Next action (resume checklist):**
-  1. User: review/merge the B1b PR; open `/componentes` on its Vercel preview (no login needed outside production).
-  2. Agent: A1c (sectors/sizes, personas read + test matcher), A1d (cadence steps, versioned templates), A1e (company blocks), one PR each off `dev`.
+  1. User: review/merge the A1c PR.
+  2. Agent: A1d (cadence steps, versioned templates), A1e (company blocks), one PR each off `dev`.
   3. Agent: B2 config screens (Ciclos e semanas, Alocações, Pessoas e papéis first: their APIs exist) once A1c–A1e land, plus the DataTable component.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -35,3 +35,4 @@
 | 2026-11-30 | A1b | People, roles, allocations API (+28 tests) | PR #5 |
 | 2026-11-30 | B1a | Route guard, login, Aguardando, shell, template removed, between-cycles access | PR #6 |
 | 2026-11-30 | B1b | Base components + gallery | (this commit) |
+| 2026-11-30 | A1c | Sectors, sizes, personas API (+24 tests) | (this commit) |
