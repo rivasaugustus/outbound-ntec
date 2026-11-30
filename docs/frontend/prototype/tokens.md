@@ -1,76 +1,80 @@
 ---
 tipo: referencia
-status: proposta do protótipo v2
+status: proposta do protótipo v2.2
 tags: [outbound-ntec, frontend, design-tokens]
 criado: 2026-11-30
 ---
-# Tokens finais · Outbound NTec (v2)
+# Tokens finais · Outbound NTec
 
-Fonte única: o bloco `:root` de `app/app.css`. Direção: vidro grafite (painéis translúcidos sobre fundo escuro), branco para ênfase, **azul NTec só para ação**, vermelho só para atenção. Nomes pensados para virar `@theme` do Tailwind 4 + variáveis do shadcn.
+Fonte única: o bloco `:root` de `app/app.css`. Paleta tirada do ValidTech (amostrada da captura): **grafite quente** (marrom-acinzentado, não cinza frio), off-white para ênfase, salmão para atenção. O **azul NTec** entra só em ação e na meta.
 
 ## Cores
+
+### Superfícies (grafite quente)
+| Token | Valor | Uso | ValidTech |
+|---|---|---|---|
+| `--bg` | `#141211` | fundo | `#141211` |
+| `--panel` | degradê `#2E2C28 → #25231F` | painel elevado (guia, cartões de seção) | `#3C3A36 → #2C2A26` |
+| `--panel-flat` | `#1A1816` | painel baixo (guia recolhido) | `#181614` |
+| `--card` | `#3A3834` (hover `#44423D`) | cartão, item de agenda, tile | `#3D3B37` |
+| passo do guia | `#45433F` (destaque `#3A3834` + contorno) | guia do fluxo | `#464541` |
+| `--col` | `rgba(255,248,235,.035)` | coluna de quadro | `#302F2B` |
+| `--chip` / `--chip-strong` | `#4A4844` / `#57554F` | selo neutro, botão secundário | `#6C6A66` |
+| `--line` / `--line-strong` | `rgba(255,248,235,.08 / .17)` | divisórias, contornos | — |
+| `--outline` | `#ECEAE6` | contorno de destaque | branco |
+| `--light-pill` / `--on-light` | `#DAD8D7` / `#1A1816` | navegação ativa, CTA do cabeçalho, toast, barra de lote | `#DAD8D7` |
+| campos | `#2A2825` (foco `#302E2A`) | input, select | — |
+
+Toda superfície elevada tem um brilho de 1px no topo (`inset 0 1px 0 rgba(255,248,235,.06)`), como na referência.
+
+### Texto
+`--heading #F5F3F0` · `--fg #DAD7D2` · `--muted #A6A39D` · `--subtle #908D87` (cinzas quentes).
 
 ### Marca
 | Token | Valor | Uso |
 |---|---|---|
-| `--ntec` | `#1A6CF0` | **Azul NTec.** Botão primário (texto branco, contraste 4,7:1), slot "sua AT", gauge |
-| `--ntec-hover` | `#2F7DF7` | hover do primário |
-| `--ntec-text` | `#6AAEFF` | azul como texto/traço sobre escuro (rótulo da métrica-guia, link, "próximo" na trilha) |
-| `--ntec-soft` | `rgba(26,108,240,.2)` | fundo de selo azul, linha selecionada |
+| `--ntec` | `#1A6CF0` | botão primário (texto branco, 4,7:1), "sua AT", ponto atual da sparkline |
+| `--ntec-text` | `#6AAEFF` | azul como texto/traço: métrica-guia, link, "próximo" na trilha, **linha de meta** nos gráficos |
 
-> O azul veio do 💙 enviado na conversa. Se o NTec tiver um hex oficial, troque só `--ntec` e `--ntec-hover`; `--ntec-text` precisa continuar claro o bastante para texto sobre o fundo escuro (≥ 4,5:1).
+> Do 💙. Se o NTec tiver um hex oficial, troque `--ntec`/`--ntec-hover`.
 
-### Superfícies (camadas de vidro)
+### Semânticas (poucas, como no ValidTech)
 | Token | Valor | Uso |
 |---|---|---|
-| `--bg` | `#0E0E10` (+ brilho radial suave no topo) | fundo (escurecido na revisão) |
-| `--panel` | `rgba(255,255,255,.055)` + `blur(24px)` | painel (seção), raio 26 |
-| `--panel-border` | `rgba(255,255,255,.07)` | borda do painel |
-| `--card` | `rgba(255,255,255,.07)` | cartão dentro do painel, raio 16 |
-| `--card-hover` | `rgba(255,255,255,.10)` | hover de cartão clicável |
-| `--col` | `rgba(0,0,0,.16)` | coluna de quadro, raio 22 |
-| `--well` | `rgba(0,0,0,.22)` | poço interno (prévia de mensagem, códigos) |
-| `--chip` / `--chip-strong` | `rgba(255,255,255,.10/.16)` | selo neutro, botão secundário |
-| `--line` / `--line-strong` | `rgba(255,255,255,.08/.16)` | divisórias, contornos |
-| `--outline` | `#E6E6E8` | **contorno de destaque** (passo do guia que é seu, métrica-guia) |
-| `--light-pill` / `--on-light` | `#EDEDED` / `#141414` | item ativo da navegação, CTA do cabeçalho, toast, barra de lote |
+| `--danger` | `#E5676D` · texto `#F0898D` | **atenção**: filete à esquerda + degradê suave; "precisa de atenção", atrasados, Abaixo |
+| `--warn` | `#E9B160` · texto `#EFC37E` | dados faltando, Perto, remarcada, retomada |
+| `--ok` | `#7CCB95` | Na meta, Realizada (só no ponto/ícone) |
+| `--li` · `--wa` · `--call` | `#6AAEFF` · `#45D0BE` · `#C39BFF` | **só no ícone** do selo de canal; o selo é neutro |
 
-### Texto
-`--heading #F5F5F7` · `--fg #DADADD` · `--muted #A1A1A6` · `--subtle #8E8E93`.
+Regra: selos são neutros (`--chip`) e a cor aparece no ponto ou no ícone. Fundo colorido só em atenção (vermelho) e pendência (âmbar).
 
-### Semânticas (cheia · soft · texto)
-| Token | Cheia | Uso |
-|---|---|---|
-| `--li` | `#6AAEFF` | canal LinkedIn |
-| `--wa` | `#34D3C1` (teal) | canal WhatsApp |
-| `--call` | `#C39BFF` | canal Ligação (futuro) |
-| `--ok` | `#5BD68A` | Na meta, Realizada, Positiva |
-| `--warn` | `#F5B34D` · texto `#F7C56E` | dados faltando, Perto, Remarcada, retomada |
-| `--danger` | `#F2666D` · texto `#FF8A8F` | **atenção**: atrasado, Abaixo, No-show, coluna "Precisa de atenção" |
+### Gráficos
+| Papel | Valor |
+|---|---|
+| Marca de dado (coluna, linha, área a 6%) | `#E2E0DC` |
+| Meta / referência | `#6AAEFF`, 1,5px, rótulo "meta" |
+| Semana parcial | mesma marca a 45% + ponto vazado + `*` |
+| Grade | `rgba(255,248,235,.08)`, 1px, sólida |
+| Tooltip | pílula clara `#ECEAE6`, texto `#1A1816` |
 
-Atenção = filete vermelho de 2px à esquerda + degradê vermelho bem suave no cartão (como "Precisa de atenção" na referência). Nunca só a cor: sempre há a palavra.
+Uma série por gráfico, então não há paleta categórica para validar.
 
 ## Tipografia
-Inter (UI inteira) e JetBrains Mono (códigos de modelo e variáveis). Recomendação da skill UI-UX-Pro-Max ("Spatial Clear"), a mais próxima da referência.
+Inter (toda a UI) + JetBrains Mono (códigos de modelo e variáveis).
 
 | Papel | Tamanho/altura | Peso |
 |---|---|---|
-| Título da tela (`h1`) | 28/34, tracking −0,02em | 700 |
-| Título de painel (`h2`) | 17/24 | 650 |
-| Título de cartão (`h3`) | 15/20 (cartão de quadro 14,5/19) | 650 |
-| Corpo | 14/20 | 400 |
-| Denso (tabela, metadados) | 13/18 | 400 |
-| Legenda, selo | 12/16 | 500–600 |
-| Número de destaque (canto superior direito) | 28/32 | 700 |
-| KPI | 36/42 | 700 |
+| `h1` | 28/34, tracking −0,02em | 700 |
+| `h2` | 17/24 | 650 |
+| `h3` | 15/20 | 650 |
+| corpo | 14/20 | 400 |
+| denso | 13/18 | 400 |
+| legenda/selo | 12/16 | 500–600 |
+| número de destaque | 28/32 | 700 |
+| valor de tile | 28/34 | 700 |
 
-## Espaço, raio, sombra
-- Base 4. Página: `22px 32px`, coluna de até 1240px; painel `18px`; cartão `12–16px`; gap entre seções 18px.
-- Raios: selo/botão **pílula (999px)** · controle 10 · cartão 16 · coluna 22 · painel 26 · diálogo/drawer 24.
-- Sombra só no que flutua (`0 24px 60px rgba(0,0,0,.5)`): diálogo, drawer, toast, celebração. Painéis usam vidro + borda de 1px.
-
-## Movimento
-Curva `cubic-bezier(.23,1,.32,1)`. Cartão da fila sai em 160ms (fade + 28px à direita). Diálogos 160–180ms. Confete só na celebração. `prefers-reduced-motion` desliga tudo.
-
-## Ícones
-Lucide, traço 1,75, 16px (18px na barra lateral, 12px em selos).
+## Espaço, raio, sombra, movimento
+- Base 4; página `22px 32px`, coluna de até 1240px.
+- Raios: pílula (selos, botões) · 10 (campos) · 16 (cartões, tiles, itens) · 22 (colunas) · 26 (painéis) · 24 (diálogos).
+- Sombras: painéis `0 10px 30px rgba(0,0,0,.25)`; flutuantes `0 24px 60px rgba(0,0,0,.55)`.
+- Movimento: `cubic-bezier(.23,1,.32,1)`, saída do cartão em 160ms, sem animação em reduzir movimento.

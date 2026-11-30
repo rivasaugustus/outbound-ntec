@@ -105,14 +105,20 @@ const GUIDE = [
   { n:7, icon:'layout-dashboard', who:'Liderança', t:'Reunião de Outbound', p:'Segunda: painel da semana, metas, alocações e o que muda na cadência.', foot:{ all:'Próxima · 01/12', hunter:'Próxima · 01/12' }, href:{ all:'painel', hunter:'inicio' }, roles:['CN','LO','GC'] },
 ];
 const ROLE_TXT = { Hunter:'Como <b class="heading">hunter</b>, você age nos 5 primeiros passos.', Ingressante:'Como <b class="heading">ingressante</b>, você age nos 5 primeiros passos, como um hunter.', CN:'Como <b class="heading">CN</b>, você age nos passos em destaque: a AT e a reunião.', LO:'Como <b class="heading">LO</b>, você define metas, setores e cadência e conduz a reunião.', GC:'Como <b class="heading">GC</b>, você libera quem entra (Pessoas e papéis) e acompanha a reunião.' };
-let guideHidden = false; try{ guideHidden = localStorage.getItem('guide-hidden')==='1'; }catch(e){}
+const LEAD_ROLES = ['CN','LO','GC'];
+let guidePref = {}; try{ guidePref = JSON.parse(localStorage.getItem('guide-pref')||'{}'); }catch(e){}
+const guideHiddenFor = role => role in guidePref ? guidePref[role] : LEAD_ROLES.includes(role);
+let guideRole = null;
 function guide(role){
+  guideRole = role;
   const hunter = role==='Hunter' || role==='Ingressante';
-  if(guideHidden) return `<div class="row-between panel" style="padding:10px 12px 10px 18px"><span class="dense muted">Guia “Como anda uma abordagem no NTec” escondido.</span><button class="btn btn-outline btn-sm" data-act="toggleGuide">Mostrar o guia</button></div>`;
-  return `<section class="panel"><div class="panel-head" style="margin-bottom:12px"><div><h2>Como anda uma abordagem no NTec</h2><p>O fluxo do outbound, passo a passo, e onde cada um mora aqui. ${ROLE_TXT[role]||''}</p></div><button class="btn btn-secondary btn-sm" data-act="toggleGuide">Esconder o guia</button></div>
+  if(guideHiddenFor(role)) return `<div class="row-between panel flat" style="padding:10px 12px 10px 18px"><span class="dense muted">${UI_mascotSmall()}Como anda uma abordagem no NTec: o fluxo do outbound em 7 passos.</span><button class="btn btn-outline btn-sm" data-act="toggleGuide">Mostrar o fluxo</button></div>`;
+  return `<section class="panel"><div class="panel-head" style="margin-bottom:12px"><div><h2>Como anda uma abordagem no NTec</h2><p>O fluxo do outbound, passo a passo, e onde cada um mora aqui. ${ROLE_TXT[role]||''}</p></div><button class="btn btn-secondary btn-sm" data-act="toggleGuide">Esconder o fluxo</button></div>
     <div class="guide-wrap"><div class="mascot">${mascot(104)}</div><div class="guide">${GUIDE.map(s=>`<a class="guide-step ${s.roles.includes(role)?'me':''}" href="#${hunter?s.href.hunter:s.href.all}"><div class="gs-top"><span class="gs-n">${s.n}</span>${ic(s.icon)}<span class="gs-who">${s.who}</span></div><h3>${s.t}</h3><p>${s.p}</p><div class="gs-foot">${hunter?s.foot.hunter:s.foot.all}</div></a>`).join('')}</div></div></section>`;
 }
-ACT.toggleGuide = () => { guideHidden = !guideHidden; try{ localStorage.setItem('guide-hidden', guideHidden?'1':'0'); }catch(e){} App.render(); };
+ACT.toggleGuide = () => { guidePref[guideRole] = !guideHiddenFor(guideRole); try{ localStorage.setItem('guide-pref', JSON.stringify(guidePref)); }catch(e){} App.render(); };
+
+const UI_mascotSmall = () => `<img src="assets/mascote-rosto.png" width="22" height="22" alt="" class="px-art" style="display:inline-block;vertical-align:-6px;margin-right:8px">`;
 
 /* ---------- Common blocks ---------- */
 const empty = (icon, title, text, action='') => `<div class="empty">${ic(icon)}<h3>${title}</h3><p>${text}</p>${action}</div>`;
@@ -135,7 +141,7 @@ const SECTIONS = [
   { id:'conversas', label:'Conversas', icon:'messages-square', roles:H, routes:[['conversas','Conversas']] },
   { id:'base', label:'Contatos e empresas', icon:'users', roles:'*', routes:[['contatos','Contatos'],['empresas','Empresas',H],['importar','Importar conexões',H]] },
   { id:'ats', label:'ATs', icon:'calendar-check', roles:'*', routes:[['ats','ATs'],['conciliacao','Conciliação',L]], count:'rec' },
-  { id:'painel', label:'Painel', icon:'layout-dashboard', roles:L, routes:[['painel','Semana'],['hunters','Hunters'],['competicao','Competição'],['testes-ab','Testes A/B']] },
+  { id:'painel', label:'Painel', icon:'layout-dashboard', roles:L, routes:[['painel','Semana'],['evolucao','Evolução'],['hunters','Hunters'],['competicao','Competição'],['testes-ab','Testes A/B']] },
   { id:'modelos', label:'Modelos de mensagem', icon:'book-open', roles:'*', routes:[['modelos','Modelos de mensagem']] },
   { id:'config', label:'Configuração', icon:'sliders-horizontal', roles:['LO'], routes:[['ciclos','Ciclos e semanas'],['alocacoes','Alocações'],['cadencia','Cadência e mensagens'],['personas','Personas'],['setores','Setores e portes'],['bloqueios','Bloqueios']] },
   { id:'pessoas', label:'Pessoas e papéis', icon:'shield-check', roles:['GC'], routes:[['pessoas','Pessoas e papéis']] },

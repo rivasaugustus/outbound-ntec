@@ -1,6 +1,6 @@
 ---
 tipo: entrega
-status: protótipo v2 (a revisar)
+status: protótipo v2.2 (a revisar)
 tags: [outbound-ntec, frontend, prototipo]
 criado: 2026-11-30
 ---
@@ -28,7 +28,7 @@ criado: 2026-11-30
 | Conversas | Lista · Quadro (`#conversas`) | Hunter, Ingressante | [conversas/](conversas/) |
 | Contatos e empresas | Contatos `#contatos` · Empresas `#empresas` · Importar `#importar` | Hunter (todas); liderança (Contatos) | [contatos/](contatos/) · [empresas/](empresas/) · [importar/](importar/) |
 | ATs | ATs `#ats` · Conciliação `#conciliacao` | todos; Conciliação só liderança | [ats/](ats/) · [conciliacao/](conciliacao/) |
-| Painel | Semana `#painel` · Hunters `#hunters` · Competição `#competicao` · Testes A/B `#testes-ab` | CN, LO, GC | [painel-semanal/](painel-semanal/) · [hunters/](hunters/) · [competicao/](competicao/) · [testes-ab/](testes-ab/) |
+| Painel | Semana `#painel` · **Evolução** `#evolucao` · Hunters `#hunters` · Competição `#competicao` · Testes A/B `#testes-ab` | CN, LO, GC | [painel-semanal/](painel-semanal/) · [evolucao/](evolucao/) · [hunters/](hunters/) · [competicao/](competicao/) · [testes-ab/](testes-ab/) |
 | Modelos de mensagem | `#modelos` | todos | [modelos/](modelos/) |
 | Configuração | Ciclos · Alocações · Cadência · Personas · Setores · Bloqueios | LO | [ciclos-e-semanas/](ciclos-e-semanas/) · [alocacoes/](alocacoes/) · [cadencia-e-mensagens/](cadencia-e-mensagens/) · [personas/](personas/) · [setores-e-portes/](setores-e-portes/) · [bloqueios/](bloqueios/) |
 | Pessoas e papéis | `#pessoas` | GC | [pessoas-e-papeis/](pessoas-e-papeis/) |
@@ -43,6 +43,6 @@ criado: 2026-11-30
 4. Importar → Empresas → Contatos (com a ficha).
 5. **Conversas.** Sobe na ordem porque a resposta positiva vai para lá.
 6. ATs (Registrar AT) → Conciliação.
-7. **Início da liderança** (CN, LO, GC) → Painel semanal → Hunters.
+7. **Início da liderança** (agenda do CN, números do LO, acessos do GC) → Painel semanal → **Evolução** → Hunters.
 8. Configuração do LO → Pessoas e papéis.
 9. Competição, Testes A/B e Modelos.

@@ -21,3 +21,4 @@
 | 2026-11-30 | B (prototype) | Prototype v1 (22 screens, states, tokens, components, decisions) | (this commit) |
 | 2026-11-30 | B (prototype) | Prototype v2 from the ValidTech reference + per-role homes; ui-ux-pro-max skill in the project | (this commit) |
 | 2026-11-30 | B (prototype) | v2 review: official mascot + darker background | (this commit) |
+| 2026-11-30 | B (prototype) | v2.2: ValidTech warm palette, Evolução dashboard, non-funnel homes for CN/LO/GC | (this commit) |

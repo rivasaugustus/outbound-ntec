@@ -232,7 +232,23 @@ Sou [NOME], [CONSULTOR] da Poli Júnior (empresa júnior da Escola Politécnica 
     { id:'rafaela', active:true, last:'hoje, 10:02', entered:true, pending:true },
   ];
 
-  return { people, hunters, cycle, cycles, weeks, week, today, sectors, sizes, pains, companies, steps, channels, templates, templateOrigin, variables,
+
+  /* Weekly evolution S01–S08 (S08 partial, until 27/11) */
+  const trend = {
+    weeks:['S01','S02','S03','S04','S05','S06','S07','S08'],
+    ats:[5,7,9,11,8,12,10,9], atGoal:[8,10,10,12,12,12,12,12],
+    empAvg:[6.2,7.5,8.3,9.1,9.8,10.2,9.5,8.5], empGoal:[6,8,8,10,10,10,10,10],
+    onTime:[92,88,85,83,86,90,84,79],
+    resp:[12,20,26,25,31,33,32,21], sends:[120,180,210,240,260,250,270,190],
+    posToAt:[[5,11],[7,15],[9,18],[11,21],[8,18],[12,21],[10,20],[9,19]],
+    late:[6,9,12,15,11,8,14,18],
+    adv:[1,2,2,3,2,4,3,1],
+    byHunter:{ ana:[1,1,2,2,1,2,2,2], bruno:[1,2,2,2,2,3,2,2], carla:[1,1,2,2,1,2,2,1], diego:[1,1,1,2,2,2,1,1], elisa:[0,1,1,2,1,2,2,1], felipe:[1,1,1,1,1,1,1,1] },
+    empByHunter:{ ana:[6,8,9,10,10,11,10,8], bruno:[7,8,9,10,11,11,10,10], carla:[6,8,9,10,10,12,11,11], diego:[6,7,8,9,10,9,9,7], elisa:[7,8,8,9,10,10,10,10], felipe:[5,6,7,7,8,8,7,5] },
+    onTimeByHunter:{ ana:[95,92,90,88,90,94,90,91], bruno:[98,97,96,97,98,99,98,100], carla:[94,90,88,89,92,95,93,94], diego:[90,85,80,75,78,82,70,62], elisa:[92,88,86,85,88,90,88,89], felipe:[85,80,72,68,74,80,66,55] },
+  };
+
+  return { trend, people, hunters, cycle, cycles, weeks, week, today, sectors, sizes, pains, companies, steps, channels, templates, templateOrigin, variables,
     personas, personaRules, queue, doneToday, retomadas, conversations, contactStatus, contacts, contactTotal, ats, atHistory, reconcile,
     huntersWeek, sectorAts, stepRates, conversion, highlights, scoring, ranking, abTests, allocations, variantsByHunter, blocks, autoBlocks, peopleRows };
 })();

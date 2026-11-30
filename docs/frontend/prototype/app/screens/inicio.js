@@ -1,6 +1,6 @@
 /* Início por papel: Hunter/Ingressante · CN · LO · GC (5.1 + perfis da liderança) */
 {
-const { ic, esc, C, P, S, av, chBadge, track, dashbar, signal, sigKind, stat, guide, col, empty, statusBadge } = UI;
+const { ic, esc, C, P, S, av, chBadge, track, dashbar, signal, sigKind, stat, guide, col, empty, statusBadge, seg } = UI;
 const W = D.week;
 const pipe = '<span class="pipe"></span>';
 
@@ -26,54 +26,95 @@ function hunterHome(ctx){
       ${col('Atrasados', late.length, late.map(qcard).join(''), true)}${col('Hoje', today.length, today.slice(0,4).map(qcard).join('') + (today.length>4?`<a class="btn btn-ghost btn-sm" href="#envios">+${today.length-4} na fila</a>`:''))}${col('Retomadas', D.retomadas.length, ret)}${col('Follow-ups', 3, fu)}${col('ATs da semana', 2, atc)}</div>`}</section>`;
 }
 
-/* ---------- CN ---------- */
+/* ---------- CN: agenda de ATs, não funil ---------- */
+const DOW = { '25/11':'ter','26/11':'qua','27/11':'qui','28/11':'sex','01/12':'seg','02/12':'ter','03/12':'qua','04/12':'qui' };
 function cnHome(ctx){
-  const ats = D.ats;
-  const atCard = a => `<a class="kcard ${['No-show'].includes(a.status)||a.reconcile?'attn':''}" href="#ats">${a.status==='Remarcada'?`<span class="badge b-warn" style="align-self:flex-start">era ${a.was}</span>`:a.reconcile?'<span class="badge b-danger" style="align-self:flex-start">na conciliação</span>':!a.pdCard?'<span class="badge" style="align-self:flex-start">sem card no Pipedrive</span>':''}
-    <h3>${esc(a.company)}</h3><div class="meta">${esc(a.prospect)}${pipe}AT ${a.meet}</div>${dashbar(['Marcada','Remarcada','No-show','Cancelada'].includes(a.status)?1:a.pd.includes('Aprofundamento')?3:2, 5, a.status==='No-show'?'red':'on')}
-    <div class="foot"><span class="av-stack">${a.hunter?av(a.hunter):av(null)}${av(a.cn)}</span><span class="badge">${a.type}</span></div>${a.status==='No-show'?'<p class="note danger-text">O prospect não apareceu. Combine a remarcação com o hunter.</p>':''}</a>`;
-  const next = ats.filter(a=>a.status==='Marcada'), attn = ats.filter(a=>['No-show','Remarcada','Cancelada'].includes(a.status)), done = ats.filter(a=>a.status==='Realizada' && !a.pd.includes('Aprofundamento')), adv = ats.filter(a=>a.pd.includes('Aprofundamento'));
+  const when = (SCREENS.inicio.ui||{}).agenda || 'semana';
+  const days = when==='semana' ? ['25/11','26/11','27/11','28/11'] : ['01/12','02/12','03/12','04/12'];
+  const item = a => { const [d,t] = a.meet.split(' '); const past = ['25/11','26/11'].includes(d) || (d==='27/11' && t<'14:00'); const attn = a.status==='No-show' || a.reconcile;
+    return `<a class="agenda-item ${attn?'attn':''} ${past&&!attn?'past':''}" href="#ats"><span class="agenda-time">${t}</span>
+      <div style="min-width:0"><div class="row" style="gap:8px"><b class="heading" style="font-size:14.5px">${esc(a.company)}</b>${a.was?`<span class="badge b-warn">era ${a.was}</span>`:''}</div>
+      <div class="dense muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.prospect)}${pipe}${a.type}${pipe}${a.pdCard?esc(a.pd):'<span class="warn-text">sem card no Pipedrive</span>'}</div></div>
+      <div class="row" style="gap:10px;flex-wrap:nowrap"><span class="av-stack">${a.hunter?av(a.hunter):av(null)}${av(a.cn)}</span>${statusBadge(a.status)}</div></a>`; };
+  const agenda = days.map(d => { const list = D.ats.filter(a=>a.meet.startsWith(d)).sort((a,b)=>a.meet.localeCompare(b.meet)); const today = d==='27/11';
+    return `<div class="agenda-day"><div class="agenda-date ${today?'today':''}"><b>${d.slice(0,2)}</b><span>${DOW[d]}${today?' · hoje':''}</span></div><div>${list.length?list.map(item).join(''):'<div class="inset dense subtle" style="padding:14px">Nenhuma AT neste dia.</div>'}</div></div>`; }).join('');
+  const todo = [
+    ['user-x','Metalúrgica Tanaka: no-show em 26/11','Combine a remarcação com a Carla.','ats',true],
+    ['link','3 ATs sem card no Pipedrive','Faria Alimentos, Mota Transportes e Mercado Central.','ats',true],
+    ['git-merge',`${D.reconcile.length} ATs na fila de conciliação`,'Chegaram pela skill sem contato identificado.','conciliacao',false],
+    ['calendar-clock','Supermercados Ideal remarcada','Era 25/11, agora 01/12 às 11:00.','ats',false],
+  ];
   return `${guide('CN')}
-  <section class="panel"><div class="panel-head"><div><h2>ATs da semana</h2><p>O card muda de coluna conforme o Pipedrive. Funil: AT Diagnóstico Realizada → Aprofundamento → Proposta → Negociação → Aprovação verbal.</p></div>
-    <div class="stats">${stat(attn.length,'precisam de atenção','alert')}${stat(ats.filter(a=>!a.pdCard).length,'sem card no Pipedrive')}${stat(adv.length,'avançaram')}</div></div>
-    <div class="board">${col('Marcadas', next.length, next.map(atCard).join(''))}${col('Precisa de atenção', attn.length, attn.map(atCard).join(''), true)}${col('Realizadas', done.length, done.map(atCard).join(''))}${col('Avançaram', adv.length, adv.map(atCard).join(''))}</div></section>
-  <div class="grid g2"><section class="panel"><div class="panel-head"><div><h2>Na fila de conciliação</h2><p>ATs que chegaram pela skill sem contato identificado.</p></div><a class="btn btn-secondary btn-sm" href="#conciliacao">Conciliar</a></div>
-    ${D.reconcile.map(r=>`<div class="card row-between" style="margin-top:8px"><div><b class="heading">${esc(r.name)}</b><div class="dense muted">${esc(r.company)} · via skill em ${r.date}</div></div><span class="badge ${r.hunter?'':'b-danger'}">${r.hunter?P(r.hunter).short:'sem hunter'}</span></div>`).join('')}</section>
-  <section class="panel"><div class="panel-head"><div><h2>Próxima Reunião de Outbound</h2><p>Segunda, 01/12. O painel da semana já está montado.</p></div><a class="btn btn-secondary btn-sm" href="#painel">Abrir painel</a></div>
-    <div class="stack-sm">${[['Meta de ATs','9 de 12 · faltam 3','near'],['Prospecção','4 de 6 hunters na meta','near'],['Cadência','2 hunters com 5+ atrasados','low']].map(([k,v,s])=>`<div class="card row-between"><span class="dense muted">${k}</span><span class="row"><b class="heading dense">${v}</b>${signal(s)}</span></div>`).join('')}</div></section></div>`;
+  <div class="grid" style="grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:start">
+    <section class="panel"><div class="panel-head"><div><h2>Agenda de ATs</h2><p>Data da reunião, não do registro. O status vem do Pipedrive quando há card.</p></div>${seg('agenda',[['semana','Esta semana'],['proxima','Próxima']], when)}</div><div class="agenda">${agenda}</div></section>
+    <div class="stack" style="gap:14px">
+      <section class="panel"><div class="panel-head" style="margin-bottom:6px"><div><h2>Precisa de você</h2></div><span class="badge b-danger">${todo.filter(t=>t[4]).length} urgentes</span></div>
+        <div class="list">${todo.map(([i,t,p,h,u])=>`<a class="li-row" href="#${h}"><span class="tl-ico ${u?'danger':''}">${ic(i)}</span><div><b class="heading dense">${t}</b><div class="caption muted">${p}</div></div>${ic('chevron-right','subtle')}</a>`).join('')}</div></section>
+      <section class="panel"><div class="panel-head" style="margin-bottom:10px"><div><h2>Tendência</h2><p>Últimas 8 semanas.</p></div><a class="linkbtn" href="#evolucao">Evolução</a></div>
+        <div class="stack-sm">${tile('ATs marcadas', `9<small> de 12</small>`, '−1 vs. S07', 'down', Charts.spark(D.trend.ats,{goal:12}), 'evolucao')}${tile('Realizadas', `2<small> de 4 já passadas</small>`, '50%', '', Charts.spark([3,4,6,8,5,9,7,2]), 'ats')}</div></section>
+    </div></div>`;
+}
+function tile(label, value, deltaTxt, dir, sparkSvg, href, attn=false){
+  return `<a class="tile ${attn?'attn':''}" href="#${href}"><span class="t-label">${label}</span><div class="t-row"><div><div class="t-value">${value}</div><div class="t-delta ${dir}">${deltaTxt}</div></div>${sparkSvg}</div></a>`;
 }
 
-/* ---------- LO ---------- */
+/* ---------- LO: semana em números + equipe + preparar S09 ---------- */
 function loHome(ctx){
-  const hw = D.huntersWeek.map(h=>({...h, k: h.emp>=W.empGoal && h.late===0 ? 'ok' : (h.emp>=W.empGoal*0.7 && h.late<5) ? 'near' : 'low'}));
-  const hc = h => `<a class="kcard ${h.k==='low'?'attn':''}" href="#hunters"><div class="row-between"><span class="row" style="gap:8px">${av(h.id)}<h3>${P(h.id).name}</h3></span>${signal(h.k)}</div>
-    <div class="meta">${h.sector}${pipe}${h.ats} AT${h.ats>1?'s':''}${pipe}${h.pos} positiva${h.pos===1?'':'s'}</div>${dashbar(Math.min(h.emp,W.empGoal), W.empGoal, h.emp>=W.empGoal?'on':h.k==='low'?'red':'amber')}
-    <div class="foot"><span class="caption muted">${h.emp} de ${W.empGoal} empresas</span><b class="dense ${h.late?'danger-text':'heading'}">${h.late} atrasado${h.late===1?'':'s'}</b></div>${h.k==='low'?`<p class="note">${h.late>=5?`Só ${h.onTime}% dos toques no dia.`:''} ${h.emp<W.empGoal*0.7?`Faltam ${W.empGoal-h.emp} empresas.`:''}</p>`:''}</a>`;
+  const T = D.trend, L = T.weeks.length-1;
+  const rr = T.resp.map((r,i)=>r/T.sends[i]*100);
+  const hw = D.huntersWeek.map(h=>({...h, k: h.emp>=W.empGoal && h.late===0 ? 'ok' : (h.emp>=W.empGoal*0.7 && h.late<5) ? 'near' : 'low'})).sort((a,b)=>({low:0,near:1,ok:2})[a.k]-({low:0,near:1,ok:2})[b.k] || b.late-a.late);
   const todo = [
-    ['grid-3x3','2 hunters sem alocação em S09','Elisa e Felipe ainda não têm setor.','alocacoes','b-danger','pendente'],
-    ['list-ordered','Saúde com cadência do setor incompleta','LinkedIn 3 usa o modelo padrão.','cadencia','b-warn','revisar'],
-    ['flask-conical','Teste A/B termina em S09','Abertura com dor do setor vs. case: escrever a conclusão.','testes-ab','','em andamento'],
-    ['calendar-range','Metas de S09 definidas','10 empresas por hunter · 12 ATs da equipe.','ciclos','b-ok','feito'],
-    ['git-merge','1 AT na fila de conciliação','Pedro Antunes · Mercado Central.','conciliacao','b-warn','pendente'],
+    ['Definir as metas de S09','10 empresas por hunter · 12 ATs da equipe.','ciclos',true],
+    ['Alocar Elisa e Felipe em S09','Os outros 4 hunters já têm setor.','alocacoes',false],
+    ['Completar a cadência de Saúde','LinkedIn 3 ainda usa o modelo padrão.','cadencia',false],
+    ['Escrever a conclusão do teste A/B','“Abertura com dor do setor vs. case” termina em S09.','testes-ab',false],
+    ['Conciliar 1 AT','Pedro Antunes · Mercado Central.','conciliacao',false],
   ];
   return `${guide('LO')}
-  <section class="panel"><div class="panel-head"><div><h2>Como está a equipe</h2><p>Prospecção (empresas) e cadência (atrasados) por hunter em ${W.n}. Clique para ver a ficha.</p></div>
-    <div class="stats">${stat(hw.filter(h=>h.k==='low').length,'abaixo','alert')}${stat(hw.filter(h=>h.k==='near').length,'perto')}${stat(hw.filter(h=>h.k==='ok').length,'na meta')}</div></div>
-    <div class="board">${col('Abaixo', hw.filter(h=>h.k==='low').length, hw.filter(h=>h.k==='low').map(hc).join(''), true)}${col('Perto', hw.filter(h=>h.k==='near').length, hw.filter(h=>h.k==='near').map(hc).join(''))}${col('Na meta', hw.filter(h=>h.k==='ok').length, hw.filter(h=>h.k==='ok').map(hc).join(''))}</div></section>
-  <section class="panel"><div class="panel-head"><div><h2>Preparar a próxima semana (S09)</h2><p>O que falta configurar antes da Reunião de Outbound de segunda.</p></div><span class="badge">1 de 5 feito</span></div>
-    <div class="grid g5" style="gap:10px">${todo.map(([i,t,p,href,cls,s])=>`<a class="kcard ${cls==='b-danger'?'attn':''}" href="#${href}"><span class="tl-ico">${ic(i)}</span><h3 style="font-size:13.5px">${t}</h3><p class="note muted">${p}</p><span class="badge ${cls}" style="align-self:flex-start;margin-top:auto">${s}</span></a>`).join('')}</div></section>`;
+  <section class="panel"><div class="panel-head"><div><h2>Semana em números</h2><p>${W.n} parcial, até 27/11. A linha mostra as últimas 8 semanas; o ponto azul é esta.</p></div><a class="btn btn-outline btn-sm" href="#evolucao">${ic('chart-line')}Ver evolução</a></div>
+    <div class="grid g3" style="gap:10px">
+      ${tile('ATs marcadas', `9<small> de 12</small>`, '−1 vs. S07 · faltam 3', 'down', Charts.spark(T.ats,{goal:12}), 'evolucao')}
+      ${tile('Empresas por hunter', `8,5<small> de 10</small>`, '−1,0 vs. S07', 'down', Charts.spark(T.empAvg,{goal:10}), 'evolucao')}
+      ${tile('Toques feitos no dia', `${T.onTime[L]}%`, '−5 p.p. vs. S07', 'down', Charts.spark(T.onTime), 'evolucao')}
+      ${tile('Toques atrasados', `${T.late[L]}`, '+4 vs. S07', 'down', Charts.spark(T.late), 'evolucao', true)}
+      ${tile('Taxa de resposta', `${rr[L].toFixed(1).replace('.',',')}%`, `−0,8 p.p. vs. S07 · ${T.resp[L]} de ${T.sends[L]}`, 'down', Charts.spark(rr), 'evolucao')}
+      ${tile('ATs que avançaram', `${T.adv[L]}`, '−2 vs. S07', 'down', Charts.spark(T.adv), 'evolucao')}
+    </div></section>
+  <div class="grid" style="grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start">
+    <section class="panel"><div class="panel-head" style="margin-bottom:4px"><div><h2>Equipe nesta semana</h2><p>Quem precisa de conversa aparece primeiro.</p></div><a class="linkbtn" href="#hunters">Hunters</a></div>
+      <div class="list">${hw.map(h=>`<a class="li-row" style="grid-template-columns:auto minmax(0,1fr) 150px 92px" href="#hunters">${av(h.id,'lg')}<div><b class="heading">${P(h.id).name}</b><div class="caption muted">${h.sector}${pipe}${h.ats} AT${h.ats===1?'':'s'}${pipe}<span class="${h.late?'danger-text':''}">${h.late} atrasado${h.late===1?'':'s'}</span>${pipe}${h.onTime}% no dia</div></div>
+        <div><div class="caption muted" style="margin-bottom:5px">${h.emp} de ${W.empGoal} empresas</div>${dashbar(Math.min(h.emp,W.empGoal), W.empGoal, h.emp>=W.empGoal?'on':h.k==='low'?'red':'amber')}</div><span style="justify-self:end">${signal(h.k)}</span></a>`).join('')}</div></section>
+    <section class="panel"><div class="panel-head" style="margin-bottom:4px"><div><h2>Preparar S09</h2><p>Antes da Reunião de Outbound de segunda (01/12).</p></div><span class="badge">1 de 5</span></div>
+      <div class="list">${todo.map(([t,p,h,done],i)=>`<a class="li-row" href="#${h}"><span class="check-ico ${done?'done':i===1?'attn':''}">${ic('check')}</span><div><b class="heading dense" style="${done?'text-decoration:line-through;color:var(--muted)':''}">${t}</b><div class="caption muted">${p}</div></div>${ic('chevron-right','subtle')}</a>`).join('')}</div></section>
+  </div>`;
 }
 
-/* ---------- GC ---------- */
+/* ---------- GC: acessos e papéis ---------- */
 function gcHome(ctx){
   const rows = D.peopleRows.map(r=>({...r, p:P(r.id)}));
-  const pc = r => `<a class="kcard ${r.pending?'attn':''}" href="#pessoas"><div class="row" style="gap:8px">${av(r.id)}<h3>${r.p.name}</h3></div><div class="meta">${r.p.login}</div><div class="row" style="gap:4px">${r.p.roles.length?r.p.roles.map(x=>`<span class="badge">${x}</span>`).join(''):'<span class="badge b-danger">sem papel</span>'}</div><div class="foot"><span class="caption muted">${r.entered?`último acesso: ${r.last}`:'ainda não entrou'}</span></div></a>`;
-  const pend = rows.filter(r=>r.pending), prosp = rows.filter(r=>r.p.roles.some(x=>['Hunter','Ingressante'].includes(x))), lead = rows.filter(r=>r.p.roles.some(x=>['CN','LO','GC'].includes(x)));
+  const ROLES = ['Hunter','Ingressante','CN','LO','GC'];
+  const byRole = ROLES.map(r=>[r, rows.filter(x=>x.p.roles.includes(r))]);
+  const pend = rows.filter(r=>r.pending);
   return `${guide('GC')}
-  <section class="panel"><div class="panel-head"><div><h2>Pessoas do ciclo ${D.cycle.code}</h2><p>Papéis valem por ciclo. Quem entra sem papel vê “Aguardando acesso” até você liberar.</p></div>
-    <div class="stats">${stat(pend.length,'sem papel','alert')}${stat(rows.filter(r=>r.p.roles.length).length,'com papel')}${stat(rows.filter(r=>!r.entered).length,'nunca entraram')}</div></div>
-    <div class="board">${col('Aguardando papel', pend.length, pend.map(pc).join(''), true)}${col('Prospecção', prosp.length, prosp.map(pc).join(''))}${col('Liderança', lead.length, lead.map(pc).join(''))}${col('Desativadas', 1, `<div class="kcard" style="opacity:.7"><div class="row" style="gap:8px"><span class="av" style="background:#6b6b70">PN</span><h3>Paulo Nery</h3></div><div class="meta">Hunter em 26.1</div><div class="foot"><span class="caption muted">desativado em 14/08 · histórico preservado</span></div></div>`)}</div></section>`;
+  <div class="grid" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start">
+    <div class="stack" style="gap:14px">
+      <section class="panel"><div class="panel-head"><div><h2>Pedidos de acesso</h2><p>Entraram com o Google e ainda não têm papel no ciclo ${D.cycle.code}. Enquanto isso, veem “Aguardando acesso”.</p></div><span class="badge b-danger">${pend.length} aguardando</span></div>
+        ${pend.map(r=>`<div class="card" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center">${av(r.id,'lg')}<div><b class="heading">${r.p.name}</b><div class="caption muted">${r.p.email} · entrou ${r.last}</div>
+          <div class="row" style="gap:6px;margin-top:8px">${ROLES.map((x,i)=>`<label class="badge" style="cursor:pointer;height:26px"><input type="checkbox" ${x==='Ingressante'?'checked':''} style="accent-color:var(--ntec)"> ${x}</label>`).join('')}</div></div>
+          <div class="stack-sm"><button class="btn btn-primary btn-sm" data-act="gcGrant">${ic('user-check')}Liberar</button><button class="btn btn-ghost btn-sm">Recusar</button></div></div>`).join('')}</section>
+      <section class="panel"><div class="panel-head" style="margin-bottom:4px"><div><h2>Ainda não entraram</h2><p>Cadastradas antes do primeiro login.</p></div></div>
+        <div class="list">${rows.filter(r=>!r.entered).map(r=>`<div class="li-row">${av(r.id)}<div><b class="heading dense">${r.p.name}</b><div class="caption muted">${r.p.email} · ${r.p.roles.join(', ')}</div></div><button class="btn btn-outline btn-sm">${ic('mail-plus')}Reenviar convite</button></div>`).join('')}</div></section>
+      <section class="panel"><div class="panel-head" style="margin-bottom:4px"><div><h2>Atividade recente</h2><p>Mudanças de pessoas e papéis ficam registradas.</p></div></div>
+        <div class="timeline">${[['user-plus','ok','Rafaela Pinto entrou pela primeira vez','hoje, 10:02','sem papel'],['shield-check','','Júlia Alves virou Ingressante em 26.2','03/10','por Igor Mendes'],['shield-check','','Gabriel Lima: CN + LO em 26.2','06/10','por Igor Mendes'],['user-x','danger','Paulo Nery desativado','14/08','histórico preservado']].map(([i,t,w,d,n])=>`<div class="tl-item"><span class="tl-ico ${t}">${ic(i)}</span><div><b class="heading dense">${w}</b><div class="caption muted">${n}</div></div><span class="caption subtle">${d}</span></div>`).join('')}</div></section>
+    </div>
+    <div class="stack" style="gap:14px">
+      <section class="panel"><div class="panel-head" style="margin-bottom:4px"><div><h2>Papéis no ciclo ${D.cycle.code}</h2><p>Uma pessoa pode ter mais de um.</p></div><a class="linkbtn" href="#pessoas">Pessoas e papéis</a></div>
+        <div class="list">${byRole.map(([r,list])=>`<a class="li-row" href="#pessoas" style="grid-template-columns:110px minmax(0,1fr) auto"><b class="heading dense">${r}</b><span class="av-stack">${list.map(x=>av(x.id)).join('')}</span><b class="heading">${list.length}</b></a>`).join('')}</div></section>
+      <section class="panel"><div class="panel-head" style="margin-bottom:8px"><div><h2>Próximo ciclo</h2><p>27.0 começa em 02/02/2027 e ainda não tem papéis.</p></div></div>
+        <div class="banner neutral">${ic('calendar-range')}<span class="grow">Copiar os papéis de 26.2 para 27.0 e ajustar depois.</span><button class="btn btn-light btn-sm">Copiar papéis</button></div></section>
+    </div></div>`;
 }
+ACT.gcGrant = () => { D.peopleRows.find(r=>r.id==='rafaela').pending = false; D.people.rafaela.roles = ['Ingressante']; App.render(); UI.toast('Rafaela Pinto liberada como Ingressante em 26.2.'); };
 
 SCREENS.inicio = {
   title: ctx => `Boas-vindas, ${esc(ctx.person.short)}`,
@@ -81,10 +122,10 @@ SCREENS.inicio = {
   states:[['sem-meta','Hunter: semana sem meta'],['sem-envios','Hunter: nenhum envio previsto'],['sem-alocacao','Hunter: sem alocação']],
   stats: ctx => ctx.role==='GC' ? stat('11','pessoas ativas') + stat('1','aguardando papel','alert')
     : ctx.role==='LO' ? stat(`9<small> de 12</small>`,'ATs da semana','lead') + stat(`51<small> de 60</small>`,'empresas') + stat('18','toques atrasados','alert')
-    : ctx.role==='CN' ? stat(`9<small> de 12</small>`,'ATs da semana','lead') + stat('2','realizadas') + stat('1','no-show','alert')
+    : ctx.role==='CN' ? stat(`9<small> de 12</small>`,'ATs da semana','lead') + stat('3','sem card no Pipedrive') + stat('1','no-show','alert')
     : (ctx.st==='sem-meta' ? stat('9','ATs da equipe','lead') : stat(`9<small> de 12</small>`,'ATs da equipe','lead')) + stat(`8<small> de 10</small>`,'suas empresas') + stat('3','atrasados','alert'),
   actions: ctx => ctx.role==='GC' ? `<a class="btn btn-light" href="#pessoas">${ic('user-plus')}Adicionar pessoa</a>`
-    : ctx.role==='LO' ? `<a class="btn btn-light" href="#alocacoes">${ic('grid-3x3')}Alocar S09</a>`
+    : ctx.role==='LO' ? `<a class="btn btn-light" href="#painel">${ic('layout-dashboard')}Abrir o painel da semana</a>`
     : ctx.role==='CN' ? `<a class="btn btn-light" href="#ats">${ic('calendar-check')}Ver ATs</a>`
     : ctx.st==='sem-envios' ? `<button class="btn btn-light" disabled>${ic('send')}Nenhum envio hoje</button>` : `<a class="btn btn-light" href="#envios">${ic('send')}${D.doneToday?`Continuar os envios (${window.QUEUE_COUNT()} restantes)`:'Começar os envios de hoje'}</a>`,
   body: ctx => ({ Hunter:hunterHome, Ingressante:hunterHome, CN:cnHome, LO:loHome, GC:gcHome })[ctx.role](ctx)

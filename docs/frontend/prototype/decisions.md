@@ -33,6 +33,22 @@ A v1 seguia de perto o design system do app antigo. A v2 foi refeita do zero a p
 - **Mascote oficial** (`app/assets/mascote.png`, fundo removido; `mascote-rosto.png` recortado para a barra de ícones). Aparece no topo da barra, no guia de cada Início, no login, em “Aguardando acesso”, na fila em dia e na celebração de AT. Renderizado com `image-rendering: pixelated`.
 - **Fundo mais escuro** (#0E0E10), pedido na revisão da v2: os painéis de vidro ganham mais contraste.
 
+## Revisão v2.2 (pedidos da conversa)
+- **Paleta mais próxima do ValidTech**, com as cores amostradas da captura:
+  - grafite quente (`#141211`, painéis `#2E2C28 → #25231F`, cartões `#3A3834`, passos do guia `#45433F`) e off-white `#DAD8D7`;
+  - salmão `#E5676D` só para atenção;
+  - selos neutros, com a cor apenas no ponto ou no ícone (canais, situação); some o fundo colorido dos selos;
+  - o azul NTec fica só para ação, meta e "você".
+- **Nova tela Evolução** (Painel › Evolução):
+  - mostra como as métricas andam semana a semana, S01–S08;
+  - tem visão da equipe (ATs vs. meta + 6 métricas) e por hunter (pequenos múltiplos).
+  - Feita com o skill de dataviz: uma métrica por gráfico, um eixo só, semana parcial marcada, tooltip com volume, tabela.
+- **Nem tudo é funil.** Para CN, LO e GC o guia do fluxo começa recolhido, e o Início deixa de ser quadro:
+  - **CN:** agenda de ATs por dia + "Precisa de você" + tendência;
+  - **LO:** "Semana em números" com sparklines + equipe em lista + checklist de S09;
+  - **GC:** pedidos de acesso com liberação direta + papéis no ciclo + atividade + próximo ciclo.
+  - O hunter mantém o guia aberto e o quadro Minha semana, porque o trabalho dele é um fluxo.
+
 ## Navegação e perfis
 - **Seções na barra de ícones**, com sub-telas em abas segmentadas (como "Quadro | Fila"):
   - Início · Envios de hoje · Conversas · **Contatos e empresas** (Contatos · Empresas · Importar) · **ATs** (ATs · Conciliação);
@@ -45,18 +61,9 @@ A v1 seguia de perto o design system do app antigo. A v2 foi refeita do zero a p
     - vagas de ATs da equipe (sem ranking);
     - quadro **Minha semana**: Atrasados · Hoje · Retomadas · Follow-ups · ATs da semana.
     - O ingressante tem um aviso de que a meta de empresas não vale para ele.
-  - **CN:**
-    - guia com os passos 5–7 em destaque;
-    - quadro **ATs da semana**: Marcadas · Precisa de atenção (no-show, remarcada, cancelada, na conciliação) · Realizadas · Avançaram;
-    - fila de conciliação;
-    - resumo da próxima reunião.
-  - **LO:**
-    - guia com os passos 1, 3 e 7 em destaque;
-    - quadro **Como está a equipe**, com um cartão por hunter nas colunas Abaixo · Perto · Na meta e barra tracejada de empresas;
-    - **Preparar a próxima semana**: um checklist do que falta configurar, com link para cada tela.
-  - **GC:**
-    - guia com o passo 7 em destaque;
-    - quadro **Pessoas do ciclo**: Aguardando papel · Prospecção · Liderança · Desativadas.
+  - **CN:** agenda de ATs (ver v2.2).
+  - **LO:** semana em números, equipe e Preparar S09 (ver v2.2).
+  - **GC:** acessos e papéis (ver v2.2).
 - **Ver como** lista um perfil por papel: Ana (Hunter), Júlia (Ingressante), Helena (CN), Gabriel (LO, também CN), Igor (GC), Rafaela (sem papel) e deslogado.
 
 ## Telas

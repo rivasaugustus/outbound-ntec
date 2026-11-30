@@ -43,6 +43,24 @@ Classes em `app/app.css`; helpers em `app/ui.js`. No app real, sobre shadcn/ui (
 | **Vagas da meta** (`.slots`) | sua AT (azul) · da equipe (branco translúcido) · livre (tracejado) |
 | **Avatar** | 26px · 38px · pilha (hunter + CN) |
 
+## Liderança (não-funil)
+| Componente | Variações | Onde |
+|---|---|---|
+| **Tile com sparkline** (`.tile`) | normal · `attn`; valor, variação vs. semana anterior (verde/vermelho conforme melhora), sparkline de 8 semanas com ponto atual azul e meta | Início do LO e do CN |
+| **Agenda** (`.agenda`) | dia (número grande + dia da semana, "hoje" em azul) · item com hora, empresa, etapa, hunter + CN, status · item passado (apagado) · item de atenção | Início do CN |
+| **Lista de linhas** (`.li-row`) | com ícone · com avatar · com checklist (feito/pendente/atenção) · com ação à direita | "Precisa de você", Equipe, Preparar S09, Pedidos de acesso |
+| **Pedido de acesso** | cartão com papéis marcáveis + Liberar/Recusar | Início do GC |
+
+## Gráficos (`app/screens/evolucao.js`)
+| Componente | Variações |
+|---|---|
+| **Colunas por semana** | ≤ 24px, ponta arredondada de 4px, base reta; rótulo só no máximo e na última; semana parcial a 45%; meta em degrau azul |
+| **Linha por semana** | 2px, área a 6%, último trecho apagado se parcial, ponto final com o valor; meta opcional |
+| **Crosshair + tooltip** | mouse e teclado (setas), com o volume da semana |
+| **Pequenos múltiplos** | um gráfico por hunter, mesma escala |
+| **Ver tabela** | todos os números por semana |
+| **Sparkline** | estática, 96×30, para tiles |
+
 ## Dados
 | Componente | Variações |
 |---|---|
