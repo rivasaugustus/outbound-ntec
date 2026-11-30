@@ -1,6 +1,6 @@
 ---
 tipo: referencia
-status: aguardando aprovação
+status: aprovado
 tags: [outbound-ntec, frontend, prototipo]
 criado: 2026-11-30
 ---
@@ -30,7 +30,7 @@ Every screen in PLAN.md exists in the prototype. Route = the `#hash` in the prot
 | B3 | Importar | `importar` | `screens/prospeccao.js` | Hunter, Ingressante | |
 | B3 | Contatos + detalhe | `contatos` + drawer | `screens/contatos.js` | all | Contact drawer is reused by Envios |
 | B4 | Envios de hoje | `envios` | `screens/envios.js` | Hunter, Ingressante | One tab per cadence step |
-| B4 | Retomadas | tab `ret` inside `envios` | `screens/envios.js` | Hunter, Ingressante | **Merged into Envios** (not its own page) |
+| B4 | Retomadas | tab `ret` inside `envios` → **own page `retomadas`** | `screens/envios.js` | Hunter, Ingressante | **Decision 2026-11-30: its own page** (sidebar item next to Envios de hoje), reusing the tab's list and dialogs |
 | B4 | Conversas | `conversas` | `screens/prospeccao.js` | Hunter, Ingressante | |
 | B4 | Response dialog | dialog in `envios` | `screens/envios.js` | Hunter, Ingressante | Also "Retomar depois", "contato avulso" |
 | B5 | ATs | `ats` | `screens/reunioes.js` | all | "Registrar AT" dialog |
@@ -41,11 +41,12 @@ Every screen in PLAN.md exists in the prototype. Route = the `#hash` in the prot
 | B6 | Hunters | `hunters` | `screens/lideranca.js` | CN, LO, GC | |
 | B6 | Competição | `competicao` | `screens/lideranca.js` | CN, LO, GC | Hunters don't see it |
 | B6 | Testes A/B | `testes-ab` | `screens/lideranca.js` | CN, LO, GC | |
-| B6 | **Evolução** (new) | `evolucao` | `screens/evolucao.js` | CN, LO, GC | **Not in the plan.** Week-by-week charts (team and per hunter). Needs weekly series from A5 metrics. |
+| B6 | **Evolução** (new, approved) | `evolucao` | `screens/evolucao.js` | CN, LO, GC | Week-by-week charts (team and per hunter). Needs weekly series from A5 metrics. |
 
 ### Sidebar (from `ui.js` SECTIONS)
 - Início (all)
 - Envios de hoje, with queue count (Hunter, Ingressante)
+- Retomadas (Hunter, Ingressante), own page per the 2026-11-30 decision
 - Conversas (Hunter, Ingressante)
 - Contatos e empresas: Contatos (all), Empresas and Importar conexões (Hunter, Ingressante)
 - ATs: ATs (all), Conciliação (CN, LO, GC), with reconciliation count
@@ -102,8 +103,8 @@ From `window.UI` in `source/ui.js` and the CSS classes in `source/app.css`. "sha
 | Charts: `Charts.chart` (column/line with goal line, partial last week, keyboard tooltip), `Charts.spark` | `WeeklyChart`, `Sparkline` | custom SVG (or Recharts) |
 | `ic(name)` | icons | `lucide-react` (same names) |
 
-## Open questions for approval
-1. **Evolução** is a new screen (B6). Keep it? It needs weekly series in A5.
-2. **Retomadas** lives as a tab in Envios de hoje, not a separate page. OK?
-3. **Dark only**, no light theme. OK?
-4. **Modelos de mensagem** is visible to everyone (read-only). OK?
+## Decisions (approved by the user, 2026-11-30)
+1. **Evolução** stays (B6). A5 must provide weekly series per team and per hunter.
+2. **Retomadas** gets its **own page**, not a tab in Envios de hoje (B4).
+3. **Dark only** for now; a light theme may come later (tokens are centralized in `globals.css`).
+4. **Modelos de mensagem** is visible to everyone, read-only; only the LO edits (in Cadência e mensagens).

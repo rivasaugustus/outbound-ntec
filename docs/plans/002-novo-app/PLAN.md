@@ -56,19 +56,20 @@ Pattern for each slice:
   - public contracts on the same paths: `/api/public/ats`, Pipedrive webhook, daily sync (`web/vercel.json` cron), `pd_*` mirror, tasks.
 - [ ] **A5** Metrics:
   - SQL for the 12 Painel semanal questions (context.md §16);
+  - weekly series (team + per hunter) for Evolução;
   - Início summary;
   - scoring via `scoring_rule` + ranking;
   - A/B comparison;
   - CSV export (backup).
 
 ## Track B: Frontend (after the prototype comes back)
-- [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screen approval pending, see its open questions.)
+- [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screens approved 2026-11-30, decisions in its README.)
 - [ ] **B1** Shell (sidebar by role, cycle/week header), login + "Aguardando acesso", base components (badges, data table, KPI, goal meter, confirm dialog, empty/loading/error).
 - [ ] **B2** Config screens (LO/GC): Ciclos e semanas, Alocações, Cadência e mensagens, Personas, Setores e portes, Bloqueios, Pessoas e papéis.
 - [ ] **B3** Empresas + Importar + Contatos (+ contact detail).
-- [ ] **B4** Envios de hoje + Retomadas + Conversas + response dialog.
+- [ ] **B4** Envios de hoje + Retomadas (own page, decided 2026-11-30) + Conversas + response dialog.
 - [ ] **B5** ATs + Conciliação + Modelos.
-- [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, pending approval) + Hunters + Competição + Testes A/B.
+- [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B.
 
 Per screen:
 - prototype approved;
