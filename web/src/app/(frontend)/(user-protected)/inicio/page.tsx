@@ -1,9 +1,11 @@
-function Inicio() {
+import { PageHeader } from "@/components/app/shell/PageHeader";
+import { UnderConstruction } from "@/components/app/UnderConstruction";
+
+export default function InicioPage() {
   return (
-    <main className="min-h-screen p-8">
-      <h1 className="text-2xl font-bold">Início</h1>
-    </main>
+    <>
+      <PageHeader title="Início" />
+      <UnderConstruction slice="B6" />
+    </>
   );
 }
-
-export default Inicio;
