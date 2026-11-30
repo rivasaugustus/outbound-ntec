@@ -1,51 +1,87 @@
 ---
 tipo: decisao
-status: proposta do protótipo (a aprovar)
+status: proposta do protótipo v2 (a aprovar)
 tags: [outbound-ntec, frontend, prototipo]
 criado: 2026-11-30
 ---
-# Decisões e mudanças em relação ao brief
+# Decisões e mudanças em relação ao brief (v2)
+
+A v1 seguia de perto o design system do app antigo. A v2 foi refeita do zero a partir da referência do ValidTech (NTec), como pedido.
 
 ## Direção visual
-- **Referência:** o layout do ValidTech enviado na conversa (painéis grandes arredondados com cartões aninhados, faixa de passos numerados com borda clara no que é "seu", controle segmentado em pílula, "Ver como" para trocar de papel). Cores, fontes e componentes continuam os do design system do app antigo (seção 9 do brief).
-- **UI-UX-Pro-Max:** usado para a direção de estilo e as regras de UX. A busca de design system recomendou *Minimalism & Swiss Style* com densidade de dashboard (dials: variância 4, movimento 3, densidade 8). A paleta e as fontes sugeridas pela skill (Fira, verde) **não** foram usadas, porque a marca NTec já define as suas. Regras da skill aplicadas: desfazer em vez de confirmar nas ações reversíveis, ações em lote com barra de seleção, gauge/bullet com o número e a meta em texto ao lado, contraste 4,5:1, foco visível, reduzir movimento.
-- **Raios maiores nos painéis:** 16px nas seções (antes 10), para chegar perto da referência. Cartões, botões e selos mantêm 10/8/4.
-- **Nova superfície `--raised` (#262626):** cartão dentro de painel, como na referência.
-- **Tema:** escuro é o padrão. O claro existe como opção (ícone de sol no rodapé da sidebar), com a primária escurecida (#2D6CC0) para passar contraste. Recomendo manter o claro como opção, sem investir em paridade até alguém pedir.
-- **Marca:** "Outbound NTec" com um símbolo novo de três segmentos e uma seta (a própria trilha da cadência).
+- **Referência:** ValidTech. Dela vieram:
+  - a barra de ícones em círculo, com o botão de expandir ao lado do título;
+  - os painéis de vidro grafite com cartões aninhados;
+  - o guia de passos numerados, em que o passo que é seu tem contorno claro, com o mascote ao lado;
+  - os quadros com o rótulo da coluna **embaixo**;
+  - os números de destaque no canto superior direito;
+  - o vermelho só para "precisa de atenção";
+  - as barras tracejadas;
+  - os botões em pílula;
+  - o "Ver como" logo abaixo das abas.
+- **UI-UX-Pro-Max** (instalada em `.claude/skills/ui-ux-pro-max`):
+  - estilo *Spatial UI* (vidro, profundidade, raio de 24px), com densidade 7 e movimento 3;
+  - tipografia *Spatial Clear*: Inter;
+  - regras de UX: desfazer em vez de confirmar nas ações reversíveis, ações em lote, gauge com o número escrito, contraste 4,5:1, foco visível, reduzir movimento.
+  - A paleta sugerida pela skill não foi usada: a marca manda.
+- **Azul NTec #1A6CF0** (do 💙), usado **só em ação**: botão primário, "sua AT", traço "próximo" na trilha e rótulo da métrica-guia. Branco é a ênfase neutra, como na referência. **Confirmar o hex oficial.**
+- **Saiu da v1:**
+  - Host Grotesk, Nunito Sans e o azul pastel #8AB8F2;
+  - a sidebar larga com grupos;
+  - os selos coloridos em todo lugar: agora quase tudo é selo neutro e a cor entra só onde há significado;
+  - o tema claro: a referência é escura, e o claro volta só se alguém pedir.
+- **Mascote:** um macaco em pixel art desenhado como **placeholder**, porque não há o arquivo do mascote oficial. Trocar em `mascot()` (`app/ui.js`).
 
-## Telas e fluxos
-1. **Trilha da cadência como elemento-assinatura.** Uma tira de segmentos (um por passo ativo) aparece no cartão da fila, na tabela de Contatos e no login. Ela substitui os 5 marcadores redondos e lê a quantidade de passos da configuração (não fixa 5).
-2. **Envios de hoje**
-   - Aba inicial: a primeira com atrasados; senão a primeira com itens.
-   - **Mensagem visível sem expandir:** uma linha de prévia do texto já renderizado embaixo do cartão. "Ver mensagem" expande o texto inteiro. Resolve "no app antigo o texto nunca aparecia" sem deixar o cartão alto.
-   - Ações secundárias raras (Editar dados, Retomar depois, Sem WhatsApp, Descartar) foram para o menu "…". No cartão ficam só Copiar/Abrir WhatsApp, Marcar como enviado, Ver mensagem e Respondeu.
-   - "Completar dados" edita **dentro do cartão** e pede só os campos que a mensagem usa.
-   - Marcar enviado mostra "Enviado", o cartão sai em 160ms e o toast tem **Desfazer**.
-   - Bloco **"Feitos hoje (14)"** recolhido no fim da fila, com desfazer por linha.
-   - Datas passadas e futuras mostram resumo (histórico/previsão) em vez da fila.
-   - Lote grande (LinkedIn 1 com milhares): "Mostrar mais 50" + atalho para o lote em Contatos.
-3. **Início:** "Meus números da semana" virou a faixa **"Minha semana"** em 6 passos (empresas → conexões → toques → respostas → conversas → ATs), no formato da referência. Os passos com borda clara pedem ação hoje. As ATs da equipe viram **12 vagas** (suas, da equipe, livres), sem ranking.
-4. **Conversas:** lista por padrão, **Quadro** opcional (Respondeu → Follow-up → AT marcada). O card só muda de coluna por ação, nada de arrastar. Recomendo começar só com a lista.
-5. **Contatos:** a liderança acessa pelo grupo Liderança (a tabela da seção 4 só listava Contatos em Prospecção). Edição só na ficha lateral com **um** botão Salvar, nunca na tabela. Persona curta na tabela ("Operação"), com "sugerida" tracejada.
-6. **Retomar depois** fica no menu "…" do cartão (ação separada da resposta, como pede 5.4).
-7. **Registrar AT:** a aba "Colar Ficha" mostra o que foi lido e o que **não** veio (por exemplo o tipo), além de dizer se achou a abordagem.
-8. **Painel semanal:** a primeira dobra responde "estamos no ritmo?" com um gauge de 12 fatias + "Faltam 3 · 2 dias úteis" + sinal. Ao lado: avanços, retomadas, conciliação e hunter da semana. A ordem segue as 12 perguntas. **Taxa por toque e Destaques usam o ciclo**, com o aviso, porque na semana o volume por passo é pequeno demais. Toda taxa aparece com o volume.
-9. **Hunters:** a regra do sinal ficou explícita no rodapé (Na meta = empresas na meta e zero atrasados).
-10. **Competição:** pesos atuais num bloco "Como a pontuação é calculada" marcado como provisório; período encerrado mostra Placar oficial e Maturação atual lado a lado.
-11. **Testes A/B:** a variante com maior taxa de resposta ganha borda azul; o aviso de amostra pequena traz o total de ATs.
-12. **Cadência e mensagens:** duas abas (Passos · Mensagens). Salvar passos pede confirmação, porque vale para as 412 abordagens em andamento. O editor salva "como v4" e tem o histórico de versões.
-13. **Personas:** regras em modo **Simples** (palavras) e **Avançado** (regex); o teste de cargo responde enquanto a pessoa digita.
-14. **Ciclos:** semanas passadas têm as datas travadas (as metas ainda podem ser corrigidas). Criar um período sobreposto mostra o erro no próprio diálogo.
-15. **Alocações:** a célula mostra a variante A/B quando há teste naquela semana.
-16. **Pessoas e papéis:** "Entrou mas está sem papel" vira banner no topo, com ação direta; a linha fica destacada.
+## Navegação e perfis
+- **Seções na barra de ícones**, com sub-telas em abas segmentadas (como "Quadro | Fila"):
+  - Início · Envios de hoje · Conversas · **Contatos e empresas** (Contatos · Empresas · Importar) · **ATs** (ATs · Conciliação);
+  - **Painel** (Semana · Hunters · Competição · Testes A/B) · Modelos;
+  - **Configuração** (Ciclos · Alocações · Cadência · Personas · Setores · Bloqueios) · Pessoas e papéis.
+  - Reduz a navegação de ~20 itens para no máximo 9 ícones.
+- **Cada papel tem o próprio Início** (perfis LO, GC, CN etc.):
+  - **Hunter / Ingressante:**
+    - guia com os passos 1–5 em destaque;
+    - vagas de ATs da equipe (sem ranking);
+    - quadro **Minha semana**: Atrasados · Hoje · Retomadas · Follow-ups · ATs da semana.
+    - O ingressante tem um aviso de que a meta de empresas não vale para ele.
+  - **CN:**
+    - guia com os passos 5–7 em destaque;
+    - quadro **ATs da semana**: Marcadas · Precisa de atenção (no-show, remarcada, cancelada, na conciliação) · Realizadas · Avançaram;
+    - fila de conciliação;
+    - resumo da próxima reunião.
+  - **LO:**
+    - guia com os passos 1, 3 e 7 em destaque;
+    - quadro **Como está a equipe**, com um cartão por hunter nas colunas Abaixo · Perto · Na meta e barra tracejada de empresas;
+    - **Preparar a próxima semana**: um checklist do que falta configurar, com link para cada tela.
+  - **GC:**
+    - guia com o passo 7 em destaque;
+    - quadro **Pessoas do ciclo**: Aguardando papel · Prospecção · Liderança · Desativadas.
+- **Ver como** lista um perfil por papel: Ana (Hunter), Júlia (Ingressante), Helena (CN), Gabriel (LO, também CN), Igor (GC), Rafaela (sem papel) e deslogado.
 
-## Textos
-- Usar "Marcar como enviado" e "Enviado" (sem ✓ no texto; o ícone já mostra).
-- "Toques de WhatsApp de Marina pulados. Não contam como pendentes."
-- "Atrasados primeiro, depois pela data prevista." no topo da fila.
-- Datas de exemplo seguem o calendário do brief (S08 = segunda 24/11 a sexta 28/11; "hoje" = quinta 27/11). No calendário de 2026, 24/11 cai numa terça, então as datas reais vão vir do backend.
+## Telas
+1. **Envios de hoje: Fila | Quadro.**
+   - A Fila é a tela de trabalho: abas por passo, cartões com a ação principal e uma linha de prévia da mensagem.
+   - O Quadro mostra o dia inteiro, uma coluna por passo + Retomadas, com o botão "Enviado" direto no cartão.
+   - Copiar a mensagem e completar dados ficam na Fila.
+2. **Trilha da cadência como traços** (no lugar dos marcadores redondos): o mesmo idioma das barras da referência. Branco = feito, azul = próximo, vermelho = atrasado.
+3. Seguem valendo as decisões da v1:
+   - prévia de uma linha da mensagem;
+   - "…" para as ações raras;
+   - completar dados dentro do cartão;
+   - Desfazer no toast;
+   - "Feitos hoje" recolhido;
+   - Conversas com lista + quadro opcional;
+   - edição de contato só na ficha lateral;
+   - Painel semanal nascendo das 12 perguntas, com taxa por toque no ciclo;
+   - "Salvar como v4" nas mensagens;
+   - Personas em modo Simples/Avançado;
+   - semanas passadas com datas travadas.
+4. **CTA do cabeçalho em pílula clara** (como "Criar card"); azul só nas ações dentro dos cartões e diálogos.
+5. **Barra de lote e toasts em pílula clara**, para se destacarem do vidro escuro.
+
+## Datas de exemplo
+Seguem o calendário do brief: S08 = segunda 24/11 a sexta 28/11, e "hoje" = quinta 27/11. No calendário de 2026, 24/11 cai numa terça, então as datas reais vêm do backend.
 
 ## Fora do protótipo
-- Os campos de data usam o `<input type=date>` nativo; no app real, um date picker em pt-BR (DD/MM).
-- O conteúdo por papel é de exemplo: os números do hunter são os da Ana mesmo quando "Ver como" é a Júlia.
+- O `<input type=date>` nativo aparece no formato do navegador; no app real, use um date picker pt-BR (DD/MM).
+- Os números do hunter são os da Ana mesmo vendo como a Júlia.

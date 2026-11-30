@@ -4,8 +4,7 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#bloqueios
 
 ## O que a tela mostra
-- Bloqueios manuais com motivo, prazo e autor; remover pede confirmação.
-- Bloqueios automáticos de 90 dias só para consulta.
+- Bloqueios manuais com motivo, prazo e autor; automáticos de 90 dias para consulta.
 
 ## Capturas
 ### Bloqueios

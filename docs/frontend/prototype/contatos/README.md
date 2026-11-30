@@ -4,9 +4,9 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#contatos
 
 ## O que a tela mostra
-- Tabela de 50 por página; trilha da cadência por contato com rodada.
-- Filtros em uma linha; Hunter só para a liderança.
-- Seleção com barra de lote e "Selecionar todos os N do filtro". Descartar tem Desfazer.
+- Tabela de 50 por página com a trilha da cadência e a rodada.
+- Filtros em linha; Hunter só para a liderança.
+- Barra de lote em pílula clara com "Selecionar todos os N do filtro"; Descartar com Desfazer.
 - Ficha lateral: dados com um Salvar, persona sugerida vs. confirmada, linha do tempo, outras abordagens.
 
 ## Capturas

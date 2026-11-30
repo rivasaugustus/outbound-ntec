@@ -4,9 +4,7 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#pessoas
 
 ## O que a tela mostra
-- Banner "entrou mas está sem papel" com ação direta.
-- Papéis múltiplos por ciclo; IDs do Pipedrive em "Avançado".
-- Desativar (nunca excluir) com confirmação; validação de e-mail @polijunior.
+- Banner "entrou mas está sem papel"; papéis múltiplos; IDs do Pipedrive em Avançado; desativar com confirmação.
 
 ## Capturas
 ### Definir papeis

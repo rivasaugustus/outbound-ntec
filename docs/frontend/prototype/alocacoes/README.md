@@ -4,8 +4,7 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#alocacoes
 
 ## O que a tela mostra
-- Grade semana × hunter; a célula mostra setor (› subsetor) e a variante A/B.
-- Copiar semana anterior (com Desfazer) e "sem alocação".
+- Grade semana × hunter com setor e variante A/B; copiar semana com Desfazer.
 
 ## Capturas
 ### Alocacoes

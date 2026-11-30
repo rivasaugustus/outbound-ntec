@@ -7,7 +7,7 @@ const statusCls = { 'Ativo':'b-ok', 'Planejado':'b-li', 'Encerrado':'' };
 /* ---------- Ciclos e semanas ---------- */
 SCREENS.ciclos = {
   title:'Ciclos e semanas', sub:'Só um período ativo por vez. Ciclo e hackathon nunca acontecem ao mesmo tempo e as datas não podem se sobrepor.',
-  actions: () => `<button class="btn btn-primary" data-act="cyNew">${ic('plus')}Criar ciclo</button>`,
+  actions: () => `<button class="btn btn-light" data-act="cyNew">${ic('plus')}Criar ciclo</button>`,
   body: () => `<div class="table-wrap"><table class="t"><thead><tr><th>Código</th><th>Tipo</th><th>Status</th><th>Datas</th><th class="r">Semanas</th><th></th></tr></thead><tbody>
     ${D.cycles.map(c=>`<tr><td class="name">${c.code}</td><td>${c.type}</td><td><span class="badge pill ${statusCls[c.status]}">${c.status}</span></td><td class="num">${c.start} a ${c.end}</td><td class="r num">${c.weeks}</td><td class="r">${c.status==='Planejado'?`<button class="btn btn-secondary btn-sm" data-act="cyActivate">Ativar</button>`:c.status==='Ativo'?'<span class="dense primary-text">aberto abaixo</span>':''}</td></tr>`).join('')}</tbody></table></div>
   <section class="panel"><div class="panel-head"><div><h2>Ciclo 26.2 · semanas</h2><p>Datas livres, sem sobreposição. A meta de empresas vale igual para todos os hunters naquela semana.</p></div><div class="row"><button class="btn btn-secondary btn-sm" data-act="wkCopy">${ic('copy')}Criar S12 copiando S11</button></div></div>
@@ -30,7 +30,7 @@ ACT.saveSimple = el => toast(el.dataset.msg || 'Salvo.');
 const AL = JSON.parse(JSON.stringify(D.allocations));
 SCREENS.alocacoes = {
   title:'Alocações', sub:'Setor de cada hunter por semana. Vários hunters podem estar no mesmo setor. A análise por setor usa o setor da empresa, não o da alocação.',
-  actions: () => `<button class="btn btn-secondary" data-act="alCopy">${ic('copy')}Copiar S08 para S09</button>`,
+  actions: () => `<button class="btn btn-outline" data-act="alCopy">${ic('copy')}Copiar S08 para S09</button>`,
   body: () => { const weeks = Object.keys(AL); return `<div class="table-wrap" style="max-height:none"><table class="t"><thead><tr><th>Hunter</th>${weeks.map(w=>`<th>${w}${w==='S08'?' <span class="badge b-primary">atual</span>':''}</th>`).join('')}</tr></thead><tbody>
     ${D.hunters.map(h=>`<tr><td><span class="row" style="gap:8px">${av(h)}<b class="heading">${P(h).short}</b></span></td>${weeks.map(w=>{ const v = AL[w][h]; const ab = ['S06','S07','S08','S09'].includes(w); return `<td><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:space-between;border:1px ${v?'solid var(--border)':'dashed var(--border-strong)'};height:auto;min-height:34px;padding:6px 8px" data-act="alEdit" data-w="${w}" data-h="${h}"><span class="${v?'heading':'subtle'}" style="white-space:normal;text-align:left">${v?esc(v):'sem alocação'}</span>${v&&ab?`<span class="badge ${D.variantsByHunter[h]==='A'?'b-li':'b-call'}" title="Variante do teste A/B">${D.variantsByHunter[h]}</span>`:''}</button></td>`; }).join('')}</tr>`).join('')}
   </tbody></table></div><p class="caption subtle">A letra é a variante do teste A/B “Abertura com dor do setor vs. case” (S06–S09).</p>`; }
@@ -99,7 +99,7 @@ ACT.prTest = el => { PR.test = el.value; const [sp, prio] = suggest(el.value); d
 /* ---------- Setores e portes ---------- */
 SCREENS.setores = {
   title:'Setores e portes', sub:'Setor com empresas não é excluído, só desativado.',
-  actions: () => `<button class="btn btn-primary" data-act="secNew">${ic('plus')}Novo setor</button>`,
+  actions: () => `<button class="btn btn-light" data-act="secNew">${ic('plus')}Novo setor</button>`,
   body: () => `<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
     <section class="panel"><div class="panel-head"><div><h2>Setor › subsetor</h2><p>Dois níveis. Arraste pela ordem com as setas.</p></div></div>
       <div class="stack-sm">${D.sectors.map(s=>`<div class="card" style="padding:10px 12px;${s.active?'':'opacity:.65'}"><div class="row-between"><span class="row"><span class="row" style="gap:0"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Subir">${ic('arrow-up')}</button><button class="btn btn-ghost btn-icon btn-sm" aria-label="Descer">${ic('arrow-down')}</button></span><b class="heading">${s.name}</b><span class="dense muted">${s.companies} empresas</span>${s.active?'':'<span class="badge">inativo</span>'}</span>
@@ -116,7 +116,7 @@ ACT.subNew = () => openDialog({ title:'Novo subsetor', body:`<div class="field">
 /* ---------- Bloqueios ---------- */
 SCREENS.bloqueios = {
   title:'Bloqueios de empresa', sub:'Empresas que nenhum hunter pode cadastrar. Os bloqueios automáticos de 90 dias aparecem só para consulta.',
-  actions: () => `<button class="btn btn-primary" data-act="blNew">${ic('plus')}Novo bloqueio</button>`,
+  actions: () => `<button class="btn btn-light" data-act="blNew">${ic('plus')}Novo bloqueio</button>`,
   body: () => `<section class="stack-sm"><h2>Bloqueios manuais</h2><div class="table-wrap"><table class="t"><thead><tr><th>Empresa</th><th>Motivo</th><th>Até quando</th><th>Criado por</th><th></th></tr></thead><tbody>
     ${D.blocks.map(b=>`<tr><td class="name">${b.company}</td><td>${b.reason}</td><td class="num">${b.until||'<span class="muted">sem prazo</span>'}</td><td><span class="row" style="gap:6px">${av(b.by)}${P(b.by).short} · ${b.created}</span></td><td class="r"><button class="btn btn-danger-ghost btn-sm" data-act="blDel" data-n="${b.company}">Remover</button></td></tr>`).join('')}</tbody></table></div></section>
   <section class="stack-sm"><div class="row-between"><h2>Bloqueios automáticos</h2><span class="dense muted">Trabalhadas por outro hunter nos últimos 90 dias</span></div><div class="table-wrap"><table class="t"><thead><tr><th>Empresa</th><th>Hunter</th><th>Última atividade</th><th>Libera em</th></tr></thead><tbody>
@@ -130,7 +130,7 @@ ACT.blDel = el => confirmDialog({ title:`Remover o bloqueio de ${el.dataset.n}?`
 const ROLES = ['Hunter','Ingressante','CN','LO','GC'];
 SCREENS.pessoas = {
   title:'Pessoas e papéis', sub:'Papéis valem por ciclo e uma pessoa pode ter vários. Pessoas são desativadas, nunca excluídas.',
-  actions: () => `<button class="btn btn-primary" data-act="pplNew">${ic('user-plus')}Adicionar pessoa</button>`,
+  actions: () => `<button class="btn btn-light" data-act="pplNew">${ic('user-plus')}Adicionar pessoa</button>`,
   body: () => { const pend = D.peopleRows.filter(r=>r.pending); return `${pend.length?`<div class="banner">${ic('user-x')}<span class="grow"><b>${pend.length} pessoa entrou mas está sem papel:</b> ${pend.map(r=>P(r.id).name).join(', ')}. Ela vê a tela “Aguardando acesso”.</span><button class="btn btn-secondary btn-sm" data-act="pplRoles" data-id="${pend[0].id}">Definir papéis</button></div>`:''}
     <div class="table-wrap"><table class="t"><thead><tr><th>Pessoa</th><th>Login</th><th>Papéis no ciclo 26.2</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead><tbody>
     ${D.peopleRows.map(r=>{ const p = P(r.id); return `<tr class="${r.pending?'sel':''}"><td><span class="row" style="gap:8px">${av(p.id)}<span><span class="name">${p.name}</span><div class="sub">${p.email}</div></span></span></td><td class="mono">${p.login}</td>

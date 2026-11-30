@@ -45,7 +45,7 @@ function atDrawer(a){
 SCREENS.ats = {
   title:'ATs',
   sub: ctx => ctx.hunter ? 'Suas ATs. Depois que a AT é marcada, o Pipedrive passa a ser a fonte da verdade.' : 'ATs do ciclo. Depois que a AT é marcada, o Pipedrive passa a ser a fonte da verdade.',
-  actions: ctx => `${seg('period',[['semana','S08'],['ciclo','Ciclo 26.2']], (SCREENS.ats.ui||{}).period||'semana')}${ctx.hunter?`<button class="btn btn-primary" data-act="atNew">${ic('plus')}Registrar AT</button>`:''}`,
+  actions: ctx => `${seg('period',[['semana','S08'],['ciclo','Ciclo 26.2']], (SCREENS.ats.ui||{}).period||'semana')}${ctx.hunter?`<button class="btn btn-light" data-act="atNew">${ic('plus')}Registrar AT</button>`:''}`,
   body: ctx => {
     const cycle = (SCREENS.ats.ui||{}).period==='ciclo';
     let list = AT.items; if(ctx.hunter) list = list.filter(a=>a.hunter==='ana');

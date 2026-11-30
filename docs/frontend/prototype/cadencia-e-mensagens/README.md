@@ -4,8 +4,7 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#cadencia
 
 ## O que a tela mostra
-- Passos: ordem, nome, canal, intervalo em dias úteis, ativo; aviso de que vale para todos; salvar pede confirmação.
-- Mensagens: matriz própria/herdada/falta texto; editor com variáveis por botão, prévia e "Salvar como v4" + histórico.
+- Passos (canal, dias úteis, ativo) com aviso e confirmação; matriz própria/herdada/falta texto; editor com variáveis, prévia, "Salvar como v4" e histórico.
 
 ## Capturas
 ### Mensagens

@@ -62,34 +62,45 @@ function retCard(r){
   </div><div class="q-actions"><button class="btn btn-primary" data-act="restart" data-id="${r.id}">${ic('rotate-ccw')}Recomeçar cadência (rodada 2)</button>
     <div class="row"><button class="btn btn-ghost btn-sm" data-act="oneOff" data-id="${r.id}">${ic('send')}Registrar contato avulso</button><button class="btn btn-ghost btn-sm" data-act="retDate" data-id="${r.id}">${ic('calendar')}Trocar a data</button><button class="btn btn-danger-ghost btn-sm" data-act="retClose" data-id="${r.id}">Encerrar</button></div></div></article>`;
 }
-function header(){
+function progress(){
   const pct = Math.round(Q.done/Q.total*100);
-  return `<section class="panel" style="padding:16px 20px"><div class="progress-head">
-    <div><div class="row" style="gap:10px;align-items:baseline"><b class="heading" style="font-family:var(--font-display);font-size:24px">${Q.done} de ${Q.total}</b><span class="muted">envios feitos</span>
-      ${lateCount()?`<span class="badge b-danger">${ic('clock')}${lateCount()} atrasados</span>`:''}${missingCount()?`<span class="badge b-warn">${ic('circle-alert')}${missingCount()} com dados faltando</span>`:''}</div>
-      <div class="progress-big" style="margin-top:10px" role="progressbar" aria-valuenow="${Q.done}" aria-valuemax="${Q.total}" aria-label="Envios feitos"><i style="width:${pct}%"></i></div></div>
-    <div class="row muted dense">Atrasados primeiro, depois pela data prevista.</div></div></section>`;
+  return `<div class="row" style="gap:12px;flex-wrap:nowrap"><div class="progress-big" style="flex:1" role="progressbar" aria-valuenow="${Q.done}" aria-valuemax="${Q.total}" aria-label="Envios feitos"><i style="width:${pct}%"></i></div><span class="dense muted nowrap">${Q.done} de ${Q.total} feitos · atrasados primeiro, depois pela data prevista</span></div>`;
+}
+function boardCard(q){
+  const s = S(q.step), c = q.company?C(q.company):null, miss = missingFor(s.code, q);
+  return `<div class="kcard ${q.late?'attn':''}" id="qc-${q.id}"><div class="row-between"><span class="row" style="gap:6px">${q.round>1?'<span class="badge b-warn">Rodada 2</span>':''}${miss.length?'<span class="badge b-warn">dados faltando</span>':''}</span><span class="caption ${q.late?'danger-text':'muted'}">${q.late?'atrasado · ':''}previsto ${q.planned}</span></div>
+    <h3>${esc(q.name)}</h3><div class="meta">${esc(q.cargo||q.headline||'sem cargo')}<span class="pipe"></span>${c?esc(c.name):'sem empresa'}</div>${track(q.trail,q.round)}
+    <div class="foot"><span class="code" title="${D.templateOrigin[s.code]}">${s.code}</span>${Q.sent.has(q.id)?`<span class="badge b-ok">${ic('check')}Enviado</span>`:`<button class="btn btn-primary btn-sm" data-act="markSent" data-id="${q.id}" ${miss.length?'disabled title="Complete os dados na Fila"':''}>${ic('check')}Enviado</button>`}</div></div>`;
 }
 SCREENS.envios = {
   title:'Envios de hoje',
+  sub: () => `NTec · ${DAYS[Q.day][0]} · ${D.week.n}`,
   states:[['lote','Lote grande (LinkedIn 1)'],['dia-feito','Fila do dia terminada']],
-  head: () => `<div class="page-head"><div><div class="eyebrow">${DAYS[Q.day][0]}</div><h1>Envios de hoje</h1></div>
-    <div class="head-actions"><div class="seg"><button data-act="day" data-d="-1" aria-label="Dia anterior">${ic('chevron-left')}</button><button class="${Q.day===0?'on':''}" data-act="day" data-d="0">Hoje</button><button data-act="day" data-d="1" aria-label="Próximo dia">${ic('chevron-right')}</button></div>
-    <label class="row dense muted">Data <input type="date" class="input input-sm" style="width:150px" value="2025-11-${DAYS[Q.day][1].slice(0,2)}" data-chg="pickDay" aria-label="Escolher data"></label></div></div>`,
+  stats: ctx => (ctx.st==='dia-feito'||ctx.st==='vazio') ? UI.stat(`${Q.total}<small> de ${Q.total}</small>`,'envios feitos','lead') : UI.stat(`${Q.done}<small> de ${Q.total}</small>`,'envios feitos','lead') + UI.stat(lateCount(),'atrasados','alert') + UI.stat(missingCount(),'com dados faltando'),
+  tabs: () => { const v = (SCREENS.envios.ui||{}).view||'fila'; return UI.seg('view', [['fila','Fila'],['quadro','Quadro']], v); },
+  actions: () => `<div class="seg"><button data-act="day" data-d="-1" aria-label="Dia anterior">${ic('chevron-left')}</button><button class="${Q.day===0?'on':''}" data-act="day" data-d="0">Hoje</button><button data-act="day" data-d="1" aria-label="Próximo dia">${ic('chevron-right')}</button></div>
+    <input type="date" class="input input-sm" style="width:150px;border-radius:999px" value="2025-11-${DAYS[Q.day][1].slice(0,2)}" data-chg="pickDay" aria-label="Escolher data">`,
   body: ctx => {
     if(Q.day!==0) return Q.day>0
-      ? `<div class="banner info">${ic('calendar')}<span class="grow">Previsão para ${DAYS[1][1]}: 8 envios. Eles entram na fila no dia previsto, e os atrasados de hoje que você não fizer passam para lá.</span><button class="btn btn-secondary btn-sm" data-act="day" data-d="0">Voltar para hoje</button></div>${tableDay([['LinkedIn 1',3],['WhatsApp 1',2],['LinkedIn 2',1],['WhatsApp 2',1],['LinkedIn 3',1]])}`
-      : `<div class="banner info">${ic('history')}<span class="grow">Histórico de ${DAYS[-1][1]}: 19 de 21 envios feitos, 2 ficaram atrasados e estão na fila de hoje.</span><button class="btn btn-secondary btn-sm" data-act="day" data-d="0">Voltar para hoje</button></div>${tableDay([['LinkedIn 1',7],['WhatsApp 1',5],['LinkedIn 2',4],['WhatsApp 2',2],['LinkedIn 3',1]])}`;
+      ? `<div class="banner info">${ic('calendar')}<span class="grow">Previsão para ${DAYS[1][1]}: 8 envios. Eles entram na fila no dia previsto, e os atrasados de hoje que você não fizer passam para lá.</span><button class="btn btn-light btn-sm" data-act="day" data-d="0">Voltar para hoje</button></div>${tableDay([['LinkedIn 1',3],['WhatsApp 1',2],['LinkedIn 2',1],['WhatsApp 2',1],['LinkedIn 3',1]])}`
+      : `<div class="banner neutral">${ic('history')}<span class="grow">Histórico de ${DAYS[-1][1]}: 19 de 21 envios feitos; 2 ficaram atrasados e estão na fila de hoje.</span><button class="btn btn-light btn-sm" data-act="day" data-d="0">Voltar para hoje</button></div>${tableDay([['LinkedIn 1',7],['WhatsApp 1',5],['LinkedIn 2',4],['WhatsApp 2',2],['LinkedIn 3',1]])}`;
     const isEmpty = ctx.st==='vazio' || ctx.st==='dia-feito' || (Q.items.length===0 && Q.ret.length===0);
-    if(isEmpty) return `${header().replace(/\d+ de \d+/, `${Q.total} de ${Q.total}`)}<div class="empty celebrate">${ic('party-popper')}<h3>Fila em dia</h3><p>Você fez todos os ${Q.total} envios previstos para hoje. Amanhã tem 8 na fila.</p><a class="btn btn-secondary" href="#conversas">${ic('messages-square')}Ver conversas</a></div>`;
+    if(isEmpty) return `<section class="panel"><div class="empty celebrate" style="border:0;background:none">${UI.mascot(72)}<h2>Fila em dia</h2><p>Você fez todos os ${Q.total} envios previstos para hoje. Amanhã tem 8 na fila.</p><a class="btn btn-light" href="#conversas">${ic('messages-square')}Ver conversas</a></div></section>`;
+    const view = (SCREENS.envios.ui||{}).view||'fila';
+    if(view==='quadro'){
+      const cols = tabs().map(x => { const list = x.id==='ret' ? [] : ordered(Q.items.filter(q=>q.step===x.id)); const late = x.late>0;
+        const cards = x.id==='ret' ? Q.ret.map(r=>`<div class="kcard ${r.lateDays?'attn':''}"><span class="badge ${r.lateDays?'b-danger':'b-warn'}" style="align-self:flex-start">${r.lateDays?`atrasada ${r.lateDays} dias`:'Retomar hoje'}</span><h3>${esc(r.name)}</h3><div class="meta">${esc(C(r.company).name)}</div><p class="note">“${esc(r.reason)}”</p><button class="btn btn-secondary btn-sm" data-act="restart" data-id="${r.id}">${ic('rotate-ccw')}Recomeçar (rodada 2)</button></div>`).join('') : list.map(boardCard).join('');
+        return UI.col(x.label, ctx.st==='lote'&&x.id==='li1'?'1.284':x.n, cards, late); }).join('');
+      return `<section class="panel"><div class="panel-head"><div><h2>Quadro do dia</h2><p>Uma coluna por passo da cadência. Para copiar a mensagem ou completar dados, use a Fila.</p></div></div>${progress()}<div class="board" style="margin-top:14px">${cols}</div></section>`;
+    }
     const t = currentTab(), list = t==='ret' ? Q.ret : ordered(Q.items.filter(q=>q.step===t));
     const big = ctx.st==='lote' && t==='li1';
     const tabsHtml = `<div class="tabs" role="tablist">${tabs().map(x=>`<button role="tab" class="tab ${x.id===t?'on':''}" aria-selected="${x.id===t}" data-act="qtab" data-t="${x.id}"><span class="dot ${x.ch}"></span>${x.label}<span class="count ${x.late?'late':''}" title="${x.late?x.late+' atrasados':''}">${ctx.st==='lote'&&x.id==='li1'?'1.284':x.n}</span></button>`).join('')}</div>`;
     const stepName = t==='ret' ? 'Retomadas' : S(t).name;
     const cards = list.length ? list.map(t==='ret'?retCard:card).join('') : empty('circle-check', `Nada em ${stepName} para hoje`, t==='ret'?'Nenhuma retomada vence hoje.':'Os próximos toques deste passo aparecem aqui no dia previsto.');
     const foot = list.length ? `<div class="pager"><span>Mostrando ${big?50:list.length} de ${big?'1.284':list.length}</span>${big?`<button class="btn btn-secondary btn-sm">${ic('chevron-down')}Mostrar mais 50</button>`:''}</div>` : '';
-    return `${header()}<div class="stack">${tabsHtml}${big?`<div class="banner info">${ic('info')}<span class="grow">LinkedIn 1 tem 1.284 contatos importados esperando o primeiro toque. Use <b>Contatos › Marcar LinkedIn 1 como enviado hoje</b> para registrar em lote.</span><a class="btn btn-secondary btn-sm" href="#contatos">Abrir Contatos</a></div>`:''}${cards}${foot}</div>
-    <details class="panel" style="padding:14px 20px"><summary class="row-between" style="cursor:pointer;list-style:none"><b class="heading">Feitos hoje (${Q.done})</b><span class="muted dense">Desfazer fica disponível até o fim do dia</span></summary>
+    return `<section class="panel"><div class="stack">${tabsHtml}${progress()}${big?`<div class="banner info">${ic('info')}<span class="grow">LinkedIn 1 tem 1.284 contatos importados esperando o primeiro toque. Para registrar em lote, use <b>Contatos › Marcar LinkedIn 1 como enviado hoje</b>.</span><a class="btn btn-light btn-sm" href="#contatos">Abrir Contatos</a></div>`:''}${cards}${foot}</div></section>
+    <details class="panel" style="padding:14px 18px"><summary class="row-between" style="cursor:pointer;list-style:none"><b class="heading">Feitos hoje (${Q.done})</b><span class="muted dense">Desfazer fica disponível até o fim do dia</span></summary>
     <div class="table-wrap" style="margin-top:12px;max-height:240px"><table class="t"><thead><tr><th>Contato</th><th>Toque</th><th>Hora</th><th></th></tr></thead><tbody>
     ${[['Luana Reis','LinkedIn 1','08:41'],['Caio Nogueira','WhatsApp 1','08:52'],['Débora Lins','LinkedIn 2','09:05'],['Fábio Prado','LinkedIn 1','09:07']].map(([n,s,h])=>`<tr><td class="name">${n}</td><td>${chBadge(D.steps.find(x=>x.name===s))}</td><td class="num">${h}</td><td class="r"><button class="btn btn-ghost btn-sm">${ic('undo-2')}Desfazer</button></td></tr>`).join('')}</tbody></table></div></details>`;
   }

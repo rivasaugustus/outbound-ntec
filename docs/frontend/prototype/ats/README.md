@@ -4,9 +4,9 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#ats
 
 ## O que a tela mostra
-- Faixa de 5 números; No-show em alerta quando > 0.
-- Registrar AT: abas Colar Ficha (mostra o que foi lido e o que faltou) e Manual. Salvar abre a celebração.
-- Detalhe: dados, histórico e ações; com card no Pipedrive as ações ficam desabilitadas com explicação.
+- Faixa de 5 números; No-show em alerta.
+- Registrar AT: Colar Ficha (mostra o lido e o que faltou) e Manual; salvar celebra.
+- Detalhe com histórico; com card no Pipedrive as ações ficam desabilitadas com explicação.
 
 ## Capturas
 ### Ats hunter

@@ -4,9 +4,8 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#conversas
 
 ## O que a tela mostra
-- Lista com visões Follow-ups de hoje · Atrasados · Todas.
-- Tarefa de follow-up (criar, marcar feita com Desfazer), Registrar AT, Encerrar.
-- Quadro opcional; o card só muda de coluna por ação.
+- Lista com visões Follow-ups de hoje · Atrasados · Todas; Quadro opcional.
+- Tarefa de follow-up, marcar feita (Desfazer), Registrar AT, Encerrar.
 
 ## Capturas
 ### Conversas lista

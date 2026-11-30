@@ -9,15 +9,16 @@ function gauge(v, g){
   const segs = Array.from({length:g},(_,i)=>{ const a0 = Math.PI*(1 - i/g) - 0.03, a1 = Math.PI*(1-(i+1)/g) + 0.03, R=92, r=64, cx=110, cy=104;
     const p = (a,rad)=>`${(cx+rad*Math.cos(a)).toFixed(1)} ${(cy-rad*Math.sin(a)).toFixed(1)}`;
     return `<path d="M${p(a0,R)} A${R} ${R} 0 0 1 ${p(a1,R)} L${p(a1,r)} A${r} ${r} 0 0 0 ${p(a0,r)}Z" fill="${i<v?'var(--primary)':'var(--inset)'}" stroke="${i<v?'none':'var(--border-strong)'}" stroke-dasharray="${i<v?'0':'3 3'}"/>`; }).join('');
-  return `<svg viewBox="0 0 220 112" width="220" height="112" role="img" aria-label="${v} de ${g} ATs">${segs}<text x="110" y="96" text-anchor="middle" font-family="Host Grotesk" font-weight="700" font-size="34" fill="var(--heading)">${v}<tspan font-size="16" fill="var(--muted)"> de ${g}</tspan></text></svg>`;
+  return `<svg viewBox="0 0 220 112" width="220" height="112" role="img" aria-label="${v} de ${g} ATs">${segs}<text x="110" y="96" text-anchor="middle" font-family="Inter" font-weight="700" font-size="34" fill="var(--heading)">${v}<tspan font-size="16" fill="var(--muted)"> de ${g}</tspan></text></svg>`;
 }
 const hbar = (label, v, max, right, muted=false) => `<div class="hbar"><span class="heading dense" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${label}</span><div class="bar"><i class="${muted?'muted':''}" style="width:${Math.max(2,v/max*100)}%"></i></div><span class="dense nowrap num">${right}</span></div>`;
 
 SCREENS.painel = {
   title:'Painel semanal',
+  stats: () => UI.stat(`9<small> de 12</small>`,'ATs da semana','lead') + UI.stat('3','faltam · 2 dias úteis') + UI.stat('18','toques atrasados','alert'),
   eyebrow: () => `Reunião de Outbound · ${W.n} · ${W.dates}`,
   sub: () => `A equipe está <b class="heading">a 3 ATs da meta</b> com ${D.today.businessDaysLeft} dias úteis pela frente.`,
-  actions: () => `${selectHtml('pn-c', D.cycles.map(c=>c.code), '26.2', 'input-sm')}${selectHtml('pn-w', D.weeks.map(w=>[w.n,`${w.n} · ${w.dates}`]), 'S08', 'input-sm')}${selectHtml('pn-h', [['','Todos os hunters'],...D.hunters.map(h=>[h,P(h).name])], '', 'input-sm')}<span class="partial">parcial · até 27/11</span>`,
+  actions: () => `${selectHtml('pn-h', [['','Todos os hunters'],...D.hunters.map(h=>[h,P(h).name])], '', 'input-sm')}<span class="partial">parcial · até 27/11</span>`,
   body: ctx => {
     if(ctx.st==='vazio') return empty('layout-dashboard','Semana ainda sem dados','Os números aparecem a partir do primeiro toque registrado na semana.');
     const maxS = Math.max(...D.sectorAts.map(s=>s[1]));
@@ -108,7 +109,7 @@ function variant(label, v, other){
 }
 SCREENS['testes-ab'] = {
   title:'Testes A/B', sub:'Mesma cadência, mensagens diferentes. Cada hunter fica numa variante pela alocação.',
-  actions: ctx => ctx.roles.includes('LO') ? `<button class="btn btn-primary" data-act="abNew">${ic('plus')}Criar teste</button>` : '',
+  actions: ctx => ctx.roles.includes('LO') ? `<button class="btn btn-light" data-act="abNew">${ic('plus')}Criar teste</button>` : '',
   body: ctx => ctx.st==='vazio' ? empty('flask-conical','Nenhum teste ainda','Crie um teste para comparar duas versões das mensagens.') : D.abTests.map(t=>`<section class="panel"><div class="panel-head"><div><div class="row"><h2>${esc(t.name)}</h2><span class="badge pill ${t.status==='Encerrado'?'':'b-li'}">${t.status}</span></div><p>${esc(t.desc)} · ${t.weeks}</p></div></div>
     <div class="grid g2">${variant('A', t.A, t.B)}${variant('B', t.B, t.A)}</div>
     <div class="banner" style="margin-top:12px">${ic('triangle-alert')}<span class="grow">Amostra pequena: ${t.A.ats+t.B.ats} ATs no total. A diferença em ATs ainda pode ser acaso; use a taxa de resposta como sinal principal.</span></div>

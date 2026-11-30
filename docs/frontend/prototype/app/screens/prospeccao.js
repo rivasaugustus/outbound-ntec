@@ -26,7 +26,7 @@ function previewHtml(){
 }
 SCREENS.empresas = {
   title:'Empresas', sub:'Cadastre as empresas prospectadas na semana. É isso que mede a obrigação de prospecção.',
-  actions: () => { const k = sigKind(8, W.empGoal); return `<div class="card" style="min-width:260px;padding:10px 14px"><div class="row-between"><span class="dense"><b class="heading">8 de ${W.empGoal}</b> empresas nesta semana</span>${signal(k)}</div><div style="margin-top:8px">${meter(8,W.empGoal,k)}</div></div>`; },
+  stats: () => UI.stat(`8<small> de ${W.empGoal}</small>`,'empresas nesta semana') + `<div class="stat">${signal(sigKind(8,W.empGoal))}<span style="display:block;margin-top:6px">meta de prospecção</span></div>`,
   body: ctx => {
     const p = preview();
     const groups = ['S08','S07'].map(w=>[w, D.companies.filter(c=>c.week===w)]);
@@ -113,7 +113,7 @@ function convRow(v){
 }
 SCREENS.conversas = {
   title:'Conversas', sub:'Quem respondeu positivo e ainda não marcou AT. O objetivo aqui é chegar na AT.',
-  actions: () => seg('layout', [['lista',`${UI.ic('list')}Lista`],['quadro',`${UI.ic('kanban')}Quadro`]], (SCREENS.conversas.ui||{}).layout||'lista'),
+  tabs: () => seg('layout', [['lista',`${UI.ic('list')}Lista`],['quadro',`${UI.ic('kanban')}Quadro`]], (SCREENS.conversas.ui||{}).layout||'lista'),
   body: ctx => {
     const ui = SCREENS.conversas.ui || {}; const view = ui.view||'todas', layout = ui.layout||'lista';
     if(ctx.st==='vazio') return empty('messages-square','Nenhuma conversa aberta','Quando alguém responder positivo, registre a resposta na fila e a conversa aparece aqui.', '<a class="btn btn-secondary" href="#envios">Ir para Envios de hoje</a>');

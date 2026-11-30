@@ -4,9 +4,7 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#ciclos
 
 ## O que a tela mostra
-- Lista de ciclos com status; só um ativo.
-- Grade de semanas com datas, reunião e metas; semanas passadas com datas travadas.
-- Erro de sobreposição no diálogo de criar; encerrar pede o código do ciclo.
+- Ciclos com status; grade de semanas com metas; erro de sobreposição; encerrar pedindo o código.
 
 ## Capturas
 ### Ciclos e semanas

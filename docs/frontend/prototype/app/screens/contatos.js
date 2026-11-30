@@ -39,7 +39,6 @@ const rows = ctx => D.contacts.map((c,i)=>({...c, idx:i, hunter: ctx.leader ? LE
 SCREENS.contatos = {
   title:'Contatos',
   sub: ctx => ctx.leader ? 'Todos os contatos do ciclo, de todos os hunters.' : 'Seus contatos e o andamento de cada abordagem. Contatos não são excluídos, só descartados.',
-  actions: () => `<a class="btn btn-secondary" href="#importar">${ic('upload')}Importar conexões</a>`,
   body: ctx => {
     const list = rows(ctx); const total = ctx.leader ? 612 : D.contactTotal;
     const n = CT.all ? total : CT.sel.size;

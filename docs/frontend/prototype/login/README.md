@@ -1,11 +1,11 @@
 # Login e Aguardando acesso
 
-- Brief: seção 5.0 · Rota: `—` · Visto como: Deslogado / Rafaela Pinto (sem papel)
+- Brief: seção 5.0 · Rota: `—` · Visto como: Deslogado / Rafaela (sem papel)
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ
 
 ## O que a tela mostra
-- Login só com Google; estados carregando ("Abrindo o Google…") e erro de domínio.
-- Aguardando acesso: "Seu acesso ainda não foi liberado. Fale com o GC." + Sair.
+- Login só com Google; estados carregando e erro de domínio.
+- Aguardando acesso com o GC como contato e Sair.
 
 ## Capturas
 ### Aguardando acesso

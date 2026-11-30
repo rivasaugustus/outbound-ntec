@@ -4,12 +4,11 @@
 - Protótipo: https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ#envios
 
 ## O que a tela mostra
-- Aba inicial: a primeira com atrasados. Atrasados primeiro, depois por data prevista.
-- Prévia de uma linha da mensagem renderizada; "Ver mensagem" expande.
-- Dados faltando bloqueiam Copiar/Abrir WhatsApp; "Completar dados" edita no cartão.
-- Marcar enviado: "Enviado", saída em 160ms, toast com Desfazer. Fila vazia dispara a celebração.
-- Menu "…": Editar dados, Retomar depois, Sem WhatsApp, Descartar.
-- Estados na barra do protótipo: Lote grande (LinkedIn 1), Fila do dia terminada, Vazio, Carregando, Erro.
+- Fila: abas por passo (atrasados primeiro), cartão com Copiar/Abrir WhatsApp + Marcar como enviado, prévia de uma linha da mensagem, "Ver mensagem", "Respondeu", menu "…".
+- Dados faltando bloqueiam copiar; "Completar dados" edita no cartão.
+- Marcar enviado: "Enviado", saída em 160ms, toast com Desfazer; fila vazia celebra.
+- Quadro: uma coluna por passo + Retomadas, com "Enviado" no cartão.
+- Estados: Lote grande (LinkedIn 1), Fila do dia terminada, Vazio, Carregando, Erro.
 
 ## Capturas
 ### Aba retomadas
@@ -36,8 +35,11 @@
 ### Marcado enviado
 ![marcado-enviado.png](marcado-enviado.png)
 
-### Tema claro
-![tema-claro.png](tema-claro.png)
+### Navegacao expandida
+![navegacao-expandida.png](navegacao-expandida.png)
+
+### Quadro
+![quadro.png](quadro.png)
 
 ### Ver mensagem
 ![ver-mensagem.png](ver-mensagem.png)

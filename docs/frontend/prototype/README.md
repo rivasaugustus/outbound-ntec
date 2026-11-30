@@ -1,50 +1,48 @@
 ---
 tipo: entrega
-status: protótipo v1 (a revisar)
+status: protótipo v2 (a revisar)
 tags: [outbound-ntec, frontend, prototipo]
 criado: 2026-11-30
 ---
-# Protótipo · Outbound NTec
+# Protótipo · Outbound NTec (v2)
 
 - **Protótipo navegável:** https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ (privado; compartilhe pelo menu Share da página).
-- **Código do protótipo:** `app/` (HTML + CSS + JS sem build). Para abrir localmente, sirva a pasta: `npx serve docs/frontend/prototype/app` e abra `/#envios`.
-- **Como navegar:** a barra flutuante "Protótipo" no rodapé troca a pessoa (**Ver como**: hunter, ingressante, CN + LO, CN, GC, sem papel, deslogado) e o **Estado** da tela (normal, vazio, carregando, erro e os estados próprios de cada tela). Cada tela tem uma rota: `#envios`, `#inicio`, `#painel`…
+- **Código:** `app/` (HTML + CSS + JS, sem build). Para abrir localmente: `npx serve docs/frontend/prototype/app` e abra `/#inicio`.
+- **Referência visual:** ValidTech (NTec). **Skill:** UI-UX-Pro-Max, instalada no projeto em `.claude/skills/ui-ux-pro-max`.
+- **Como navegar:**
+  - **Ver como** (abaixo das abas) troca o perfil: Hunter, Ingressante, CN, LO, GC, sem papel e deslogado. Cada papel tem o próprio Início.
+  - A barra **Protótipo** no rodapé muda o **estado da tela**: vazio, carregando, erro e os estados próprios de cada tela.
 
 ## Entregáveis (seção 10 do brief)
-1. **Protótipo de cada tela:** o link acima + uma pasta por tela com as capturas (2x) e um README curto.
+1. **Protótipo de cada tela:** o link acima + uma pasta por tela com as capturas (2x) e um README.
 2. **Tokens finais:** [tokens.md](tokens.md).
 3. **Componentes e variações:** [components.md](components.md).
 4. **Decisões e mudanças:** [decisions.md](decisions.md).
 5. **Ordem de prioridade:** abaixo.
 
-## Telas
-| # | Tela | Rota | Pasta | Quem vê |
-|---|---|---|---|---|
-| 1 | Envios de hoje | `#envios` | [envios-de-hoje/](envios-de-hoje/) | Hunter, Ingressante |
-| 2 | Início | `#inicio` | [inicio/](inicio/) | Hunter, Ingressante |
-| 3 | Importar conexões | `#importar` | [importar/](importar/) | Hunter, Ingressante |
-| 4 | Empresas | `#empresas` | [empresas/](empresas/) | Hunter, Ingressante |
-| 5 | Contatos (+ ficha) | `#contatos` | [contatos/](contatos/) | Hunter (os próprios), liderança (todos) |
-| 6 | Conversas | `#conversas` | [conversas/](conversas/) | Hunter, Ingressante |
-| 7 | ATs (+ registrar, detalhe) | `#ats` | [ats/](ats/) | Todos |
-| 8 | Painel semanal | `#painel` | [painel-semanal/](painel-semanal/) | CN, LO, GC |
-| 9 | Hunters | `#hunters` | [hunters/](hunters/) | CN, LO, GC |
-| 10 | Conciliação de ATs | `#conciliacao` | [conciliacao/](conciliacao/) | CN, LO, GC |
-| 11 | Competição | `#competicao` | [competicao/](competicao/) | CN, LO, GC |
-| 12 | Testes A/B | `#testes-ab` | [testes-ab/](testes-ab/) | LO cria; liderança vê |
-| 13 | Modelos de mensagem | `#modelos` | [modelos/](modelos/) | Todos |
-| 14 | Ciclos e semanas | `#ciclos` | [ciclos-e-semanas/](ciclos-e-semanas/) | LO |
-| 15 | Alocações | `#alocacoes` | [alocacoes/](alocacoes/) | LO |
-| 16 | Cadência e mensagens | `#cadencia` | [cadencia-e-mensagens/](cadencia-e-mensagens/) | LO |
-| 17 | Personas | `#personas` | [personas/](personas/) | LO |
-| 18 | Setores e portes | `#setores` | [setores-e-portes/](setores-e-portes/) | LO |
-| 19 | Bloqueios de empresa | `#bloqueios` | [bloqueios/](bloqueios/) | LO |
-| 20 | Pessoas e papéis | `#pessoas` | [pessoas-e-papeis/](pessoas-e-papeis/) | GC |
-| 21 | Login e Aguardando acesso | — | [login/](login/) | Todos |
+## Navegação (barra de ícones → abas)
+| Seção | Abas (rotas) | Quem vê | Pasta |
+|---|---|---|---|
+| Início | `#inicio` (um por papel) | todos | [inicio/](inicio/) |
+| Envios de hoje | Fila · Quadro (`#envios`) | Hunter, Ingressante | [envios-de-hoje/](envios-de-hoje/) |
+| Conversas | Lista · Quadro (`#conversas`) | Hunter, Ingressante | [conversas/](conversas/) |
+| Contatos e empresas | Contatos `#contatos` · Empresas `#empresas` · Importar `#importar` | Hunter (todas); liderança (Contatos) | [contatos/](contatos/) · [empresas/](empresas/) · [importar/](importar/) |
+| ATs | ATs `#ats` · Conciliação `#conciliacao` | todos; Conciliação só liderança | [ats/](ats/) · [conciliacao/](conciliacao/) |
+| Painel | Semana `#painel` · Hunters `#hunters` · Competição `#competicao` · Testes A/B `#testes-ab` | CN, LO, GC | [painel-semanal/](painel-semanal/) · [hunters/](hunters/) · [competicao/](competicao/) · [testes-ab/](testes-ab/) |
+| Modelos de mensagem | `#modelos` | todos | [modelos/](modelos/) |
+| Configuração | Ciclos · Alocações · Cadência · Personas · Setores · Bloqueios | LO | [ciclos-e-semanas/](ciclos-e-semanas/) · [alocacoes/](alocacoes/) · [cadencia-e-mensagens/](cadencia-e-mensagens/) · [personas/](personas/) · [setores-e-portes/](setores-e-portes/) · [bloqueios/](bloqueios/) |
+| Pessoas e papéis | `#pessoas` | GC | [pessoas-e-papeis/](pessoas-e-papeis/) |
+| Login e Aguardando acesso | — | — | [login/](login/) |
 
 ## Ordem de prioridade para implementar
-Igual à da seção 0, com dois ajustes:
-1. **Shell + Login/Aguardando + componentes base** primeiro (sidebar por papel, seletor de ciclo, selos, trilha da cadência, tabela, diálogo, toast com Desfazer). Todas as telas dependem deles.
-2. Envios de hoje → Início → Importar → Empresas → Contatos (com a ficha) → **Conversas** → ATs (com Registrar AT) → Painel semanal → configurações do LO → Pessoas e papéis.
-3. **Conversas sobe** para logo depois de Contatos: o diálogo "Registrar resposta" (Envios de hoje) manda o contato para lá, então sem Conversas a resposta positiva não tem para onde ir.
-4. Hunters, Conciliação, Competição, Testes A/B e Modelos vêm depois do Painel, nessa ordem.
+1. **Shell e base:**
+   - barra de ícones por papel, cabeçalho (título, números, abas, CTA) e login/aguardando;
+   - componentes base: selos, trilha da cadência, painel, quadro, tabela, diálogo, toast com Desfazer.
+2. **Envios de hoje:** a Fila primeiro, o Quadro depois.
+3. **Início do hunter** (guia + Minha semana).
+4. Importar → Empresas → Contatos (com a ficha).
+5. **Conversas.** Sobe na ordem porque a resposta positiva vai para lá.
+6. ATs (Registrar AT) → Conciliação.
+7. **Início da liderança** (CN, LO, GC) → Painel semanal → Hunters.
+8. Configuração do LO → Pessoas e papéis.
+9. Competição, Testes A/B e Modelos.
