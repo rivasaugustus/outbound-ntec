@@ -50,7 +50,10 @@ export function dbErrorResponse(error: unknown): NextResponse | null {
     case "P2039": {
       const code = pgCode(e);
       const message = code ? PG_CONFLICT_MESSAGES[code] : undefined;
-      return message ? NextResponse.json(toErrorMessage(message), { status: 409 }) : null;
+      if (message) return NextResponse.json(toErrorMessage(message), { status: 409 });
+      // RAISE EXCEPTION in our triggers (e.g. check_sector_pair): bad input, not a server error
+      if (code === "P0001") return NextResponse.json(toErrorMessage("Os dados violam uma regra do banco"), { status: 400 });
+      return null;
     }
     default:
       return null;
