@@ -24,7 +24,7 @@ Apply these checks whenever touching auth, input handling, or sensitive data.
 
 ## Environment variables
 
-- Server-only secrets: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_SECRET`, `RESEND_API_KEY`
+- Server-only secrets: `DATABASE_URL`, `DIRECT_URL`, `BETTER_AUTH_SECRET`, `GOOGLE_SECRET`, `RESEND_API_KEY`
   - Must **not** have `NEXT_PUBLIC_` prefix
   - Must **not** appear in `next.config.ts` `env` block
 - Public client vars: only `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_POSTHOG_*`

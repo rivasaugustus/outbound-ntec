@@ -1,0 +1,97 @@
+# Plan 002: New Cadência Outbound app (new frontend from a Claude prototype + backend port)
+
+## Context
+Plan 001 delivered:
+- a clean repo with updated dependencies;
+- the data model live in Supabase, plus the NTec seed;
+- Google login working locally and on Vercel;
+- PR #1 (`chore/migration-001` → `main`).
+
+The remaining port of the old app (siteProspec-o) is this plan, with the **frontend redone from scratch**. The user designs the UI as a **Claude prototype** from `docs/frontend/prototype-brief.md`, refines it, and brings the output back.
+
+Decisions (2026-11-29):
+- **desktop only**;
+- **one approved prototype per screen before coding**;
+- reuse parts of the old DESIGN.md, refined;
+- a **separate dev Supabase only right before the ETL**.
+
+**Backend (A) and frontend (B) run in parallel:** routes are built and tested while the prototype is designed.
+
+## Checkpoint rule
+Per slice/PR:
+- lint, tsc, vitest (ported unit tests + integration tests incl. 401/403 per role), build;
+- CI green;
+- Vercel preview reviewed for UI.
+
+One PR per slice into `dev`.
+
+## Step 1: Plan + prototype brief
+- [x] **S1.1** This plan + STATE + INDEX row; plan 001 Phase 6 → moved here; vault note updated.
+- [x] **S1.2** `docs/frontend/prototype-brief.md` (self-contained input for the Claude prototype).
+- [x] **S1.3** `docs/frontend/design-reference.md` (old DESIGN.md), `old-app-inventory.md`, `old-app-screenshots/` (local, gitignored), `prototype/` (where the output goes).
+
+## Track A: Backend (starts now)
+Pattern for each slice:
+1. port the pure logic from the old `src/lib/*.ts` + its tests into `web/src/lib/outbound/`;
+2. service + Zod schema + route (`blockForbiddenRequests` + role groups from `@/lib/auth/access`);
+3. integration test.
+
+- [ ] **A0** CI fix:
+  - `pnpm --filter web exec playwright install --with-deps`;
+  - GitHub secrets (`DATABASE_URL`, `BETTER_AUTH_SECRET`);
+  - E2E must not depend on the prod DB (test DB or mocked session).
+- [ ] **A1** Time and config: cycles, weeks + targets, allocations, people and roles (GC), sectors/sizes, personas (read + test matcher), cadence steps, versioned message templates, manual company blocks.
+- [ ] **A2** Prospecting:
+  - companies: name normalization + 90-day block in a transaction with `FOR UPDATE`, "similar name" hint;
+  - LinkedIn import (`parseLinkedInConnections`, `buildImportRows`, `enriquecimento`);
+  - contacts/approaches list + filters + contact timeline.
+- [ ] **A3** Daily cadence:
+  - queue (`buildQueues`/`plannedDates` on touches + rounds, business days + holidays, next touches move with a late one);
+  - mark sent/skip/no-WhatsApp;
+  - `resolveTemplate`/`renderTemplate` + missing-data check;
+  - WhatsApp link;
+  - responses, retomadas (round 2), follow-up tasks (conversations).
+- [ ] **A4** ATs and Pipedrive:
+  - ATs: Ficha parse (`lerFicha`), at_event + summary in a transaction, reconciliation queue + suggestions;
+  - public contracts on the same paths: `/api/public/ats`, Pipedrive webhook, daily sync (`web/vercel.json` cron), `pd_*` mirror, tasks.
+- [ ] **A5** Metrics:
+  - SQL for the 12 Painel semanal questions (context.md §16);
+  - Início summary;
+  - scoring via `scoring_rule` + ranking;
+  - A/B comparison;
+  - CSV export (backup).
+
+## Track B: Frontend (after the prototype comes back)
+- [ ] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list.
+- [ ] **B1** Shell (sidebar by role, cycle/week header), login + "Aguardando acesso", base components (badges, data table, KPI, goal meter, confirm dialog, empty/loading/error).
+- [ ] **B2** Config screens (LO/GC): Ciclos e semanas, Alocações, Cadência e mensagens, Personas, Setores e portes, Bloqueios, Pessoas e papéis.
+- [ ] **B3** Empresas + Importar + Contatos (+ contact detail).
+- [ ] **B4** Envios de hoje + Retomadas + Conversas + response dialog.
+- [ ] **B5** ATs + Conciliação + Modelos.
+- [ ] **B6** Início + Painel semanal + Hunters + Competição + Testes A/B.
+
+Per screen:
+- prototype approved;
+- implementation with `frontend-patterns` (SWR reads, `actions/` mutations);
+- Playwright e2e of the main flow;
+- PR with a Vercel preview.
+
+## Track C: Data migration and cutover
+- [ ] **C1** Separate dev Supabase (user creates it); migrations + seed there.
+- [ ] **C2** ETL `scripts/etl-from-old/` implementing `docs/data-model/mapping.md`:
+  - `pg_dump` the old project first;
+  - dry-run on dev;
+  - ⚠ report;
+  - counts + ranking per hunter compared.
+- [ ] **C3** Cutover:
+  - freeze the old app → ETL on prod;
+  - switch the skill URL, the Pipedrive webhook and the CSV links;
+  - hunters log in with Google;
+  - old app read-only for one cycle.
+- [ ] **C4** `docs/FORKING.md` (env, org_config, seed, branding); close the plan.
+
+## Verification
+- Brief: self-contained, every screen/role, all B1–B27 rules and the 12 questions, no real personal data.
+- Backend: the ported tests keep the old cases; route tests cover auth per role.
+- Screens: match the approved prototype; e2e; preview reviewed.
+- Cutover: dry-run report reviewed, counts per hunter match, prod smoke test before switching the external URLs.

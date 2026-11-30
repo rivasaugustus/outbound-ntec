@@ -1,70 +1,69 @@
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import prisma from "./app/(backend)/services/db";
-
 import { customSession } from "better-auth/plugins";
-import { getUserRole } from "@/backend/services/auth";
-import { expo } from "@better-auth/expo";
-// import { sendEmail } from "./lib/email";
-// import { ResetPasswordEmail } from "./lib/email/templates/ResetPasswordEmail";
+import { randomUUID } from "node:crypto";
 
+import prisma from "./app/(backend)/services/db";
+import { getAccess, linkOrCreateMember } from "@/backend/services/auth";
+import { getAllowedEmailDomain, isAllowedEmail } from "@/lib/auth/allowed-domain";
+
+// Login apenas com Google, restrito ao domínio em ALLOWED_EMAIL_DOMAIN (padrão polijunior.com.br).
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
     database: prismaAdapter(prisma, {
-        provider: "mongodb",
+        provider: "postgresql",
     }),
+    advanced: {
+        database: {
+            // ids uuid: na migração os usuários antigos mantêm o mesmo id do Supabase Auth
+            generateId: () => randomUUID(),
+        },
+    },
     emailAndPassword: {
-      enabled: true,
-      // sendResetPassword: async ({ user, url /*, token*/ }, ) => {
-        // // url already includes the reset token; just email it.
-        // await sendEmail({
-          // to: user.email,
-          // subject: "Reset your password",
-          // react: ResetPasswordEmail({ name: user.name, resetUrl: url }),
-        // });
-      // },
-      // // optional: runs after a successful reset
-      // onPasswordReset: async ({ user }) => {
-        // console.log("Password reset for:", user.email);
-      // },
+        enabled: false,
+    },
+    socialProviders: {
+        google: {
+            clientId: process.env.GOOGLE_ID as string,
+            clientSecret: process.env.GOOGLE_SECRET as string,
+            hd: getAllowedEmailDomain(), // sugere a conta do domínio na tela do Google (não é validação)
+        },
+    },
+    databaseHooks: {
+        user: {
+            create: {
+                // validação de verdade: bloqueia criação de usuário fora do domínio
+                before: async (user) => {
+                    if (!isAllowedEmail(user.email)) {
+                        throw new APIError("FORBIDDEN", {
+                            message: `Use um e-mail @${getAllowedEmailDomain()}`,
+                        });
+                    }
+                    return { data: user };
+                },
+                // liga ao member pelo e-mail (ou cria um sem papéis); ADMIN_EMAILS vira isAdmin
+                after: async (user) => {
+                    await linkOrCreateMember(user);
+                },
+            },
+        },
     },
     user: {
         deleteUser: {
-            enabled: true
-        },
-        changeEmail: {
             enabled: true,
-            // sendChangeEmailVerification: async ({ user, newEmail, url, token }, request) => {
-            //     await sendEmail({
-            //         to: user.email, // verification email must be sent to the current user email to approve the change
-            //         subject: 'Approve email change',
-            //         text: `Click the link to approve the change: ${url}`
-            //     })
-            // }
-        }
+        },
     },
-    // Descomente abaixo para ativar o provedor social google e login com google funcionar
-    // socialProviders: {
-    //     google: {
-    //        clientId: process.env.GOOGLE_ID as string,
-    //        clientSecret: process.env.GOOGLE_SECRET as string,
-    //     },
-    // },
     plugins: [
-        expo(),
         customSession(async ({ user, session }) => {
-            const role = await getUserRole(session.userId);
+            const access = await getAccess(session.userId);
             return {
-                role,
+                access,
                 user,
-                session
+                session,
             };
         }),
         nextCookies(),
     ],
-    trustedOrigins: [
-        "deployteste://",
-        "deployteste://*",
-    ]
 });

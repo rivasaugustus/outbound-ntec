@@ -1,19 +1,15 @@
-import LoginForm from './_components/LoginForm';
+import GoogleAuthButton from '@/components/auth/GoogleLoginButton';
 
 function LoginPage() {
-  return ( 
-    <main className="lg:h-screen flex">
-      <div className="w-[55%] h-full flex flex-col gap-8 items-center justify-center">
-        <LoginForm />
-      </div>
-
-      <div className="login-background h-full w-[45%] flex flex-col items-center py-32">
-        <div className="text-pink-500 flex gap-4">
-          <h1 className='font-bold text-[64px]'>monorepo</h1>
-        </div>
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center gap-6 p-8">
+      <h1 className="font-bold text-4xl text-center">Cadência Outbound</h1>
+      <p className="text-gray-500">Entre com seu e-mail @polijunior.com.br</p>
+      <div className="w-full max-w-[360px]">
+        <GoogleAuthButton text="Entrar com Google" />
       </div>
     </main>
-   );
+  );
 }
 
 export default LoginPage;

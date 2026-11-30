@@ -1,25 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
-import type { Role } from "./generated/prisma";
+import { hasAnyRole, LEADERSHIP } from "./lib/auth/access";
 
 // Configuration for different page types
 const ROUTE_CONFIG = {
   authRequired: [
-    "/aprender",
+    "/inicio",
     "/dashboard",
     "/perfil",
     "/settings",
   ],
   
-  // Pages that require ADMIN or SUPER_ADMIN role
+  // Painel da liderança: CN, LO, GC (ou admin)
   adminRequired: [
     "/admin/**",
   ],
   
   redirectIfAuth: [
     "/login",
-    "/cadastro",
   ],
   
   // Special routes with custom logic
@@ -39,10 +38,7 @@ function matchesAnyPattern(pathname: string, patterns: string[]): boolean {
   });
 }
 
-function hasRequiredRole(userRole: Role | undefined, requiredRoles: Role[]): boolean {
-  if (!userRole) return false;
-  return requiredRoles.includes(userRole);
-}
+
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -51,7 +47,7 @@ export async function proxy(request: NextRequest) {
     headers: await headers()
   });
   
-  const userRole = session?.role as Role | undefined;
+  const access = session?.access;
   const isAuthenticated = !!session?.user;
 
   // Handle /admin special route
@@ -60,7 +56,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.next();
     }
     
-    if (hasRequiredRole(userRole, ["ADMIN", "SUPER_ADMIN"])) {
+    if (hasAnyRole(access, LEADERSHIP)) {
       // Redirect admin users to dashboard
       return NextResponse.redirect(new URL("/admin/dashboard", request.url));
     } else {
@@ -72,7 +68,7 @@ export async function proxy(request: NextRequest) {
   
   if (matchesAnyPattern(pathname, ROUTE_CONFIG.redirectIfAuth)) {
     if (isAuthenticated) {
-      return NextResponse.redirect(new URL("/aprender", request.url));
+      return NextResponse.redirect(new URL("/inicio", request.url));
     }
     return NextResponse.next();
   }
@@ -82,7 +78,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }
     
-    if (!hasRequiredRole(userRole, ["ADMIN", "SUPER_ADMIN"])) {
+    if (!hasAnyRole(access, LEADERSHIP)) {
       return NextResponse.redirect(new URL("/", request.url));
     }
     

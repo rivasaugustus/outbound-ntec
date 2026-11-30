@@ -1,26 +1,15 @@
 'use client'
-import { useState, useEffect } from 'react';
-
-import CredentialsLoginForm from '@/components/auth/CredentialsLoginForm';
+import GoogleAuthButton from '@/components/auth/GoogleLoginButton';
 
 function AdminForm() {
-  const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-
-  return ( 
+  return (
     <>
       <h2 className='text-[40px] font-bold'>Entre na sua conta</h2>
       <div className="w-[360px]">
-        <CredentialsLoginForm
-          callbackUrl="/admin/dashboard"
-          loading={loading} setLoading={setLoading}  
-          email={email} setEmail={setEmail} 
-          password={password} setPassword={setPassword} 
-        />
+        <GoogleAuthButton text="Entrar com Google" callbackUrl="/admin/dashboard" />
       </div>
     </>
-   );
+  );
 }
 
 export default AdminForm;

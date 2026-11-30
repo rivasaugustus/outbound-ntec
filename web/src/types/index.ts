@@ -1,8 +1,9 @@
-import type { Role } from '@/generated/prisma';
+import type { Role } from '@/generated/prisma/enums';
 
-export type AllowedRoutes = { 
-  GET?: Role[]
-  POST?: Role[]
-  PATCH?: Role[]
-  DELETE?: Role[]
+// Papéis aceitos por método. Indefinido = basta estar logado. Admin sempre passa (ver lib/auth/access).
+export type AllowedRoutes = {
+  GET?: readonly Role[]
+  POST?: readonly Role[]
+  PATCH?: readonly Role[]
+  DELETE?: readonly Role[]
 }

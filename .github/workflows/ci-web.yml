@@ -5,10 +5,14 @@ on:
     branches: [dev, main]
     paths:
       - 'web/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/ci-web.yml'
   pull_request:
     branches: [dev, main]
     paths:
       - 'web/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/ci-web.yml'
 
 jobs:
   lint:
@@ -17,13 +21,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 24.x
           cache: pnpm
 
       - name: Install dependencies
@@ -38,13 +40,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 24.x
           cache: pnpm
 
       - name: Install dependencies
@@ -58,17 +58,15 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-only-placeholder-secret-not-used-in-prod' }} # CI fallback; never deployed
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 24.x
           cache: pnpm
 
       - name: Install dependencies
@@ -83,26 +81,24 @@ jobs:
     if: github.event_name == 'pull_request' && (github.base_ref == 'main' || github.base_ref == 'dev')
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET || 'ci-only-placeholder-secret-not-used-in-prod' }} # CI fallback; never deployed
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       # Add any additional service secrets your project requires (e.g. RESEND_API_KEY, GOOGLE_ID)
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 9
+      - uses: pnpm/action-setup@v4 # version comes from packageManager in package.json
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20.x
+          node-version: 24.x
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Install Playwright browsers
-        run: pnpm exec playwright install --with-deps
+        run: pnpm --filter web exec playwright install --with-deps
 
       - name: Build app
         run: pnpm --filter web build

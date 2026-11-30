@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
-import type { Role } from "@/generated/prisma";
+import type { Role } from "@/generated/prisma/enums";
+import { hasAnyRole } from "@/lib/auth/access";
 import { headers } from "next/headers";
 
 export async function blockForbiddenRequests(
   request: NextRequest,
-  allowedRoles: Role[] | undefined
+  allowedRoles?: readonly Role[] // indefinido = basta estar logado; admin sempre passa
 ) {
   const session = await auth.api.getSession({ ...request, headers: await headers() });
 
@@ -16,9 +17,7 @@ export async function blockForbiddenRequests(
     );
   }
 
-  const userRole = session.role as Role;
-
-  if (allowedRoles && !allowedRoles.includes(userRole)) {
+  if (!hasAnyRole(session.access, allowedRoles)) {
     return NextResponse.json(
       { error: "Acesso negado - Permissões insuficientes" },
       { status: 403 }

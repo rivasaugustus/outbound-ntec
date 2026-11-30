@@ -1,21 +1,14 @@
 {
-  "name": "noctiluz-monorepo",
+  "name": "outbound-ntec",
   "private": true,
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=24"
+  },
   "devDependencies": {
     "husky": "^9.1.7"
   },
   "scripts": {
     "prepare": "husky"
-  },
-  "pnpm": {
-    "overrides": {
-      "react": "19.2.0",
-      "react-dom": "19.2.0",
-      "@types/react": "19.2.14",
-      "@types/react-dom": "19.2.3"
-    },
-    "onlyBuiltDependencies": [
-        "@prisma/client"
-    ]
   }
 }

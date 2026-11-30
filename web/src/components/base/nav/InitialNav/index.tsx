@@ -12,8 +12,8 @@ function LandingPagesNav({ isLogged }: { isLogged: boolean }) {
       <ul className="flex items-center gap-4 text-xl">
         {isLogged ? (
           <li className="ml-8">
-            <Link href='/aprender' className="button-md border-pink-200 text-pink-50 bg-pink-500 flex items-center gap-2">
-              <UserRound /> Aprender
+            <Link href='/inicio' className="button-md border-pink-200 text-pink-50 bg-pink-500 flex items-center gap-2">
+              <UserRound /> Início
             </Link>
           </li>
         )
@@ -21,9 +21,6 @@ function LandingPagesNav({ isLogged }: { isLogged: boolean }) {
           <>
             <li className="ml-8">
               <Link href='/login' className="button-md ">Entrar</Link>
-            </li>
-            <li>
-              <Link href='/cadastro' className="button-md border-pink-200 text-pink-50 bg-pink-500">Cadastro</Link>
             </li>
           </>
         )}
