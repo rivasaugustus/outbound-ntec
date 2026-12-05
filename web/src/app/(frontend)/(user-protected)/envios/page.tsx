@@ -8,11 +8,11 @@ import { discardContacts, restoreContacts, updateContact } from "@/frontend/(use
 import { longDay, sentMessage } from "./_utils/envios";
 import { ddmm } from "@/lib/date-only";
 
-import { ErrorState, LoadingState, Stat, toastUndo } from "@/components/app/ui";
+import { ErrorState, LoadingState, Segmented, Stat, toastUndo } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
 import { useApp } from "@/components/app/shell/AppContext";
 import { ContactDrawer } from "@/frontend/(user-protected)/contatos/_components";
-import { DayNav, DaySummary, DoneToday, MoreDialog, ResponseDialog, ResumeDialog, TodayQueue, type ReplyTarget } from "./_components";
+import { DayNav, DaySummary, DoneToday, MoreDialog, QueueBoard, ResponseDialog, ResumeDialog, TodayQueue, type ReplyTarget } from "./_components";
 
 const LEAVE_MS = 450;
 const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
@@ -31,6 +31,7 @@ export default function EnviosPage() {
   const [resume, setResume] = useState<QueueItem | null>(null);
   const [more, setMore] = useState<QueueItem | null>(null);
   const [drawer, setDrawer] = useState<string | null>(null);
+  const [view, setView] = useState<"fila" | "quadro">("fila");
   const refresh = () => queue.mutate();
   const withBusy = async (id: string, fn: () => Promise<void>) => {
     setBusy((s) => new Set(s).add(id));
@@ -99,7 +100,10 @@ export default function EnviosPage() {
         : !q ? <LoadingState rows={4} />
         : q.mode !== "today" ? <DaySummary q={q} onToday={() => setDate(null)} />
         : <>
-          <TodayQueue key={q.date} q={q} busy={busy} sent={sent} handlers={handlers} />
+          {q.items.length > 0 && <Segmented label="Visualização" value={view} onChange={setView} options={[{ value: "fila", label: "Fila" }, { value: "quadro", label: "Quadro" }]} />}
+          {view === "quadro" && q.items.length > 0
+            ? <QueueBoard q={q} busy={busy} sent={sent} handlers={handlers} />
+            : <TodayQueue key={q.date} q={q} busy={busy} sent={sent} handlers={handlers} />}
           <DoneToday done={q.doneToday} steps={q.steps} onUndo={(t) => undoing(() => undoTouch(t.touchId), `Envio de ${t.name} desfeito.`)()} />
         </>}
 

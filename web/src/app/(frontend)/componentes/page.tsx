@@ -5,6 +5,7 @@ import { GalleryCiclos } from "./_components/GalleryCiclos";
 import { GalleryProspeccao } from "./_components/GalleryProspeccao";
 import { GalleryContatos } from "./_components/GalleryContatos";
 import { GalleryEnvios } from "./_components/GalleryEnvios";
+import { GalleryRetomadas } from "./_components/GalleryRetomadas";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
@@ -19,6 +20,7 @@ export default function ComponentesPage() {
         <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
       </header>
       <GalleryEnvios />
+      <GalleryRetomadas />
       <GalleryContatos />
       <GalleryProspeccao />
       <GalleryCadencia />

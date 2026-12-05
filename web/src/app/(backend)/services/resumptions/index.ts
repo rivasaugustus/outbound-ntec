@@ -39,7 +39,7 @@ export async function createResumption({ approachId, resumeOn, reason }: CreateR
   }
 }
 
-/** Retomadas due by today (the hunter's), the most overdue first, then by name. */
+/** Retomadas due by today (the hunter's), the most overdue first, then by name; with the org's today. */
 export async function listDueResumptions(memberId: string | null, now = new Date()) {
   if (!memberId) throw new ApiError(400, "Seu usuário não tem cadastro de pessoa: peça ao GC");
   const ctx = await loadCadenceContext(now);
@@ -64,7 +64,7 @@ export async function listDueResumptions(memberId: string | null, now = new Date
   });
   const label = new Map(ctx.steps.map((s) => [s.step, s.label]));
   const DAY = 86_400_000;
-  return rows
+  const items = rows
     .map(({ approach: { contact: c, touches: [last], ...a }, ...r }) => {
       const resumeOn = ymdOf(r.resumeOn);
       return {
@@ -80,6 +80,7 @@ export async function listDueResumptions(memberId: string | null, now = new Date
       };
     })
     .sort((x, y) => y.lateDays - x.lateDays || x.contact.name.localeCompare(y.contact.name, "pt-BR"));
+  return { today: ctx.today, items };
 }
 
 /** Moves the date, restarts the cadence (round n+1 from today), closes the approach or undoes the close. */

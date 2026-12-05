@@ -7,3 +7,4 @@ export * from "./DoneToday";
 export * from "./DaySummary";
 export * from "./DayNav";
 export * from "./TodayQueue";
+export * from "./QueueBoard";
