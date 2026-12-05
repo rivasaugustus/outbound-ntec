@@ -8,3 +8,6 @@ export function todayInTimezone(timezone = "America/Sao_Paulo", now = new Date()
 export function isWithin(date: Date, startsOn: Date, endsOn: Date | null): boolean {
   return date >= startsOn && (endsOn === null || date <= endsOn);
 }
+
+/** "YYYY-MM-DD" → UTC-midnight Date (a Postgres `date`). */
+export const ymdDate = (ymd: string) => new Date(`${ymd.slice(0, 10)}T00:00:00.000Z`);

@@ -2,7 +2,7 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
   const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn(), update: vi.fn(), updateMany: vi.fn() });
-  const db = { approach: m(), contact: m(), companyProspection: m(), companyBlock: m(), orgConfig: m(), $transaction: vi.fn() };
+  const db = { approach: m(), contact: m(), companyProspection: m(), companyBlock: m(), orgConfig: m(), cadenceStep: m(), holiday: m(), $transaction: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -52,6 +52,26 @@ describe("list items", () => {
     expect(args.where.AND).toEqual(expect.arrayContaining([{ responses: { none: {} } }, { contact: { companyId: null } }]));
   });
 
+  it("in-cadence rows carry the next touch from the cadence engine (Próximo envio)", async () => {
+    vi.useFakeTimers({ now: new Date("2026-10-13T15:00:00.000Z"), toFake: ["Date"] });
+    db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo", companyBlockDays: 90 });
+    db.cadenceStep.findMany.mockResolvedValue([
+      { step: 1, label: "LinkedIn 1", channel: "LINKEDIN", offsetBusinessDays: 0, active: true },
+      { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", offsetBusinessDays: 1, active: true },
+    ]);
+    db.holiday.findMany.mockResolvedValue([]);
+    db.approach.count.mockResolvedValue(2);
+    const base = { member: { id: "ana", displayName: "Ana" }, week: null, connectedOn: null, importedAt: new Date(), touches: [], responses: [], resumptions: [], contact: { company: null, persona: null, personaSuggested: null, jobTitle: "x", phone: "1", noWhatsapp: false } };
+    db.approach.findMany
+      .mockResolvedValueOnce([{ ...base, id: "a1", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09") }, { ...base, id: "a2", status: "WAITING", currentRound: 1, cadenceStartOn: null }])
+      .mockResolvedValueOnce([{ id: "a1", memberId: "ana", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false }, touches: [{ id: "t", step: 1, round: 1, sentOn: new Date("2026-10-09"), skipped: false, createdAt: new Date("2026-10-09") }], resumptions: [] }]);
+    const r = await listContacts({ page: 1, pageSize: 50 }, hunter);
+    expect(db.approach.findMany.mock.calls[1][0].where).toEqual({ id: { in: ["a1"] } });
+    expect(r.items[0].next).toMatchObject({ step: 2, label: "WhatsApp 1", plannedOn: "2026-10-12", late: true });
+    expect(r.items[1].next).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("hides discarded contacts unless Situação = Descartado", async () => {
     db.approach.count.mockResolvedValue(0);
     db.approach.findMany.mockResolvedValue([]);
@@ -92,6 +112,20 @@ describe("updateContact", () => {
     await expect(updateContact("a", { companyId: "x" }, hunter)).rejects.toMatchObject({ status: 400 });
     db.companyProspection.findFirst.mockResolvedValueOnce({ id: "p1" }).mockResolvedValueOnce({ lastActivityAt: new Date(), member: { displayName: "Bia" } });
     await expect(updateContact("a", { companyId: "x" }, hunter)).rejects.toMatchObject({ status: 409, message: expect.stringContaining("Bia") });
+  });
+});
+
+describe("updateContact and sem WhatsApp", () => {
+  it("toggling noWhatsapp reconciles the cadence inside the transaction; other edits don't", async () => {
+    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "IN_CADENCE", cadenceStartOn: new Date() });
+    db.approach.findUniqueOrThrow.mockResolvedValue({ contact: { company: null, persona: null, personaSuggested: null }, responses: [], resumptions: [], touches: [], status: "WAITING" });
+    db.cadenceStep.findMany.mockResolvedValue([]);
+    db.holiday.findMany.mockResolvedValue([]);
+    db.approach.findMany.mockResolvedValue([]);
+    await updateContact("a", { phone: "1" }, hunter);
+    expect(db.approach.findMany).not.toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ contactId: "c", OR: expect.any(Array) }) }));
+    await updateContact("a", { noWhatsapp: true }, hunter);
+    expect(db.approach.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ contactId: "c", OR: expect.any(Array) }) }));
   });
 });
 

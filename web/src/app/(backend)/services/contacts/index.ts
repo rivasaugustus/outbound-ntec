@@ -4,7 +4,9 @@ import { ApiError, notFound } from "@/utils/api/server/apiError";
 import { getBlockStatus } from "@/backend/services/company-blocks";
 import { personNameKey } from "@/lib/outbound/linkedin";
 import { todayInTimezone } from "@/lib/outbound/dates";
-import { rowSelect, toItem, type Actor } from "./list";
+import { loadCadenceContext } from "@/backend/services/queue/context";
+import { reconcileCadence } from "@/backend/services/queue/reconcile";
+import { nextTouches, rowSelect, toItem, type Actor } from "./list";
 
 export { listContacts, listContactIds, type Actor } from "./list";
 
@@ -37,7 +39,8 @@ export async function getContactDetail(id: string, actor: Actor) {
       select: { id: true, status: true, importedAt: true, closedAt: true, cycle: { select: { code: true } }, member: { select: { displayName: true } }, _count: { select: { touches: true } } },
     }),
   ]);
-  return { ...toItem(row), history, otherApproaches: others };
+  const next = row.status === "IN_CADENCE" ? (await nextTouches([id])).get(id) ?? null : null;
+  return { ...toItem(row, next), history, otherApproaches: others };
 }
 
 /**
@@ -57,6 +60,7 @@ export async function updateContact(id: string, data: UpdateContactInput, actor:
     if (a.status === "WAITING" && !a.cadenceStartOn) startCadence = { companyProspectionId: prospection.id };
   }
 
+  const ctx = rest.noWhatsapp !== undefined ? await loadCadenceContext(now) : null;
   await prisma.$transaction(async (tx) => {
     await tx.contact.update({
       where: { id: a.contactId },
@@ -66,6 +70,8 @@ export async function updateContact(id: string, data: UpdateContactInput, actor:
       await tx.approach.update({ where: { id }, data: { status: "IN_CADENCE", cadenceStartOn: todayInTimezone(undefined, now), companyProspectionId: startCadence.companyProspectionId } });
       await tx.companyProspection.update({ where: { id: startCadence.companyProspectionId }, data: { lastActivityAt: now } });
     }
+    // "sem WhatsApp" changes what is left of the cadence: close or reopen to match
+    if (ctx) await reconcileCadence(tx, a.contactId, id, ctx, now);
   });
   return getContactDetail(id, actor);
 }

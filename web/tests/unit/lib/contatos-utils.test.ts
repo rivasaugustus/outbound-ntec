@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, formOf, selectAllLabel, selectionLabel, timelineEvents, trackSteps, type StepDef,
+  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, firstStepMessage, formOf, selectAllLabel, selectionLabel, timelineEvents, trackSteps, type StepDef,
 } from "@/frontend/(user-protected)/contatos/_utils/contacts";
 
 const steps: StepDef[] = [
@@ -26,6 +26,9 @@ describe("cadence track", () => {
   it("sem WhatsApp skips WhatsApp steps; only the current round counts", () => {
     const t = trackSteps(steps, [touch(1, { round: 2, sentOn: "x" })], 1, "IN_CADENCE", true);
     expect(t.map((s) => s.state)).toEqual(["next", "skip", "pending"]);
+  });
+  it("the next dash turns red when the next touch is overdue", () => {
+    expect(trackSteps(steps, [touch(1, { sentOn: "x" })], 1, "IN_CADENCE", false, true).map((s) => s.state)).toEqual(["sent", "late", "pending"]);
   });
   it("no 'next' outside cadence (waiting, conversation)", () => {
     expect(trackSteps(steps, [], 1, "WAITING", false).map((s) => s.state)).toEqual(["pending", "pending", "pending"]);
@@ -90,5 +93,13 @@ describe("select-all link", () => {
   it("is honest about the cap", () => {
     expect(selectAllLabel(312, 1000)).toBe("Selecionar todos os 312 do filtro");
     expect(selectAllLabel(1500, 1000)).toBe("Selecionar os primeiros 1000 de 1500 do filtro");
+  });
+});
+
+describe("first-step toast", () => {
+  it("counts marked and skipped", () => {
+    expect(firstStepMessage(3, 0, "LinkedIn 1")).toBe("LinkedIn 1 marcado em 3 contatos.");
+    expect(firstStepMessage(1, 2, "LinkedIn 1")).toBe("LinkedIn 1 marcado em 1 contato. 2 ignorados (já passaram de LinkedIn 1 ou não estão em cadência).");
+    expect(firstStepMessage(0, 2, "LinkedIn 1")).toBe("Nenhum contato estava em LinkedIn 1.");
   });
 });

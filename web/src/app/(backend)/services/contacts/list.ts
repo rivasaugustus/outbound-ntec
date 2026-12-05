@@ -2,6 +2,8 @@ import type { Prisma } from "@/generated/prisma/client";
 import prisma from "@/backend/services/db";
 import type { ListContactsQuery } from "@/backend/schemas";
 import { ApiError } from "@/utils/api/server/apiError";
+import type { NextTouch } from "@/lib/outbound/cadence";
+import { loadCadenceContext, planOf, planSelect } from "@/backend/services/queue/context";
 
 // Contatos: one row per approach. A hunter sees only their own (B4); leadership sees everyone's
 // (or one hunter's with memberId). Contacts are never deleted, only discarded.
@@ -51,7 +53,7 @@ export const rowSelect = {
 type Row = Prisma.ApproachGetPayload<{ select: typeof rowSelect }>;
 
 /** Shapes a row for the client: persona = the confirmed one or the suggestion; missing-data flags. */
-export function toItem({ contact, responses, resumptions, ...a }: Row) {
+export function toItem({ contact, responses, resumptions, ...a }: Row, next: NextTouch | null = null) {
   const persona = contact.persona ?? contact.personaSuggested;
   const flags = [
     !contact.company && "sem empresa",
@@ -63,6 +65,7 @@ export function toItem({ contact, responses, resumptions, ...a }: Row) {
     contact: { ...contact, persona, personaConfirmed: !!contact.persona, personaSuggested: undefined },
     response: responses[0] ?? null,
     pendingResumption: resumptions[0] ?? null,
+    next,
     flags,
   };
 }
@@ -76,7 +79,15 @@ export async function listContacts(q: ListContactsQuery, actor: Actor) {
       skip: (q.page - 1) * q.pageSize, take: q.pageSize,
     }),
   ]);
-  return { total, page: q.page, pageSize: q.pageSize, items: rows.map(toItem) };
+  const next = await nextTouches(rows.filter((r) => r.status === "IN_CADENCE").map((r) => r.id));
+  return { total, page: q.page, pageSize: q.pageSize, items: rows.map((r) => toItem(r, next.get(r.id) ?? null)) };
+}
+
+/** "Próximo envio" of in-cadence approaches, from the cadence engine (A3). */
+export async function nextTouches(ids: string[]): Promise<Map<string, NextTouch>> {
+  if (!ids.length) return new Map();
+  const [ctx, rows] = await Promise.all([loadCadenceContext(), prisma.approach.findMany({ where: { id: { in: ids } }, select: planSelect })]);
+  return new Map(rows.flatMap((a) => { const n = planOf(a, ctx)?.next; return n ? [[a.id, n] as const] : []; }));
 }
 
 /** Ids of every approach matching the filter ("Selecionar todos os N do filtro"), capped. */
