@@ -55,23 +55,27 @@ async function marcar(p: PedidoMarcar, now: Date): Promise<SkillAnswer> {
 }
 
 async function remarcar(p: PedidoRemarcar, now: Date): Promise<SkillAnswer> {
-  const at = await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true, scheduledCurrent: true } });
+  const at = await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true } });
   if (!at) return { status: 404, corpo: { ok: false, erro: `Nenhuma AT com o card ${p.card} na plataforma. Registre com acao "marcar".` } };
   const nova = new Date(p.nova);
   const tasks = tasksInformadas(p.tasks);
-  const same = at.scheduledCurrent.getTime() === nova.getTime();
+  let previous: Date;
   try {
-    await prisma.$transaction(async (tx) => {
+    previous = await prisma.$transaction(async (tx) => {
+      // same lock as the Pipedrive sync: the time is read and the event written while no sync runs
+      await tx.$queryRaw`SELECT id FROM "at" WHERE id = ${at.id}::uuid FOR UPDATE`;
+      const { scheduledCurrent } = await tx.at.findUniqueOrThrow({ where: { id: at.id }, select: { scheduledCurrent: true } });
       // a reschedule recreates the tasks: the informed kinds point to the new activities
       for (const t of tasks) {
         await tx.atPipedriveActivity.deleteMany({ where: { OR: [{ atId: at.id, kind: t.kind }, { activityId: t.activityId }] } });
         await tx.atPipedriveActivity.create({ data: { atId: at.id, ...t } });
       }
-      if (same) return;
+      if (scheduledCurrent.getTime() === nova.getTime()) return scheduledCurrent;
       await tx.atEvent.create({
-        data: { atId: at.id, type: "RESCHEDULED", occurredAt: now, previousScheduledFor: at.scheduledCurrent, newScheduledFor: nova, reason: p.motivo ?? "Ficha de Remarcação", origin: "SKILL", pipedriveRef: refRemarcacao(p.card, p.nova) },
+        data: { atId: at.id, type: "RESCHEDULED", occurredAt: now, previousScheduledFor: scheduledCurrent, newScheduledFor: nova, reason: p.motivo ?? "Ficha de Remarcação", origin: "SKILL", pipedriveRef: refRemarcacao(p.card, p.nova) },
       });
       await refreshSummary(tx, at.id);
+      return scheduledCurrent;
     });
   } catch (e) {
     if (!isUniqueViolation(e)) throw e; // same reference = already logged; answer from what the DB holds
@@ -81,8 +85,8 @@ async function remarcar(p: PedidoRemarcar, now: Date): Promise<SkillAnswer> {
   }
   // Already at that time (repeated request, or the Pipedrive webhook got there first): no new event.
   // The old app then replaced the webhook event's generic reason; at_event is append-only now (A4b).
-  if (same) return { status: 200, corpo: { ok: true, ja_registrada: true, card: p.card, horario: paraSkill(nova) } };
-  return { status: 200, corpo: { ok: true, ja_registrada: false, card: p.card, horario_anterior: paraSkill(at.scheduledCurrent), horario_novo: paraSkill(nova) } };
+  if (previous.getTime() === nova.getTime()) return { status: 200, corpo: { ok: true, ja_registrada: true, card: p.card, horario: paraSkill(nova) } };
+  return { status: 200, corpo: { ok: true, ja_registrada: false, card: p.card, horario_anterior: paraSkill(previous), horario_novo: paraSkill(nova) } };
 }
 
 async function conferirAts(p: PedidoConferir): Promise<SkillAnswer> {

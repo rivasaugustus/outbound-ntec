@@ -193,3 +193,27 @@ A AT chega **só pela skill criar-card** (decisão de 2026-12-05). Ao ser ligada
 | GET | `/api/ats/approaches?q=` | Liderança. "Escolher outra": abordagens por nome do contato ou da empresa (até 20) |
 | POST | `/api/ats/:id/reconcile` | Liderança. `{ approachId }`: vincula (409 se já vinculada ou se a abordagem foi descartada) |
 | PATCH | `/api/ats/:id/hunter` | Liderança. `{ memberId }`: define o hunter de uma AT da fila |
+
+### Status da AT pelo Pipedrive (A4b)
+
+Depois da AT, a verdade é o card (DM-06). O webhook avisa que um card ou uma task mudou e o cron diário passa pelas ATs que ainda podem mudar (agendadas, ou com a AT nos últimos 30 dias). Os dois buscam o estado atual na API v2 (`PIPEDRIVE_API_TOKEN`) e gravam em `at_event` o que falta, com as regras do app antigo (`lib/outbound/pipedrive.ts`):
+
+- **Etapa:** card em outra etapa → `PIPEDRIVE_STAGE`.
+- **Task da AT** (achada pelo assunto "AT - 16h30 …"):
+  - aberta com outro horário → `RESCHEDULED` ("Remarcada no Pipedrive");
+  - campo Resultado → `DONE`, `NO_SHOW` ou `CANCELED`. Os ids das opções ficam em `org_config.pipedriveFieldKeys.activityOutcomes`.
+- **Card:**
+  - numa etapa depois da AT → `DONE`;
+  - perdido na etapa da AT → `CANCELED`;
+  - voltou para antes da AT → `REOPENED`.
+
+As referências (`pipedriveRef`) são as mesmas do app antigo. Antes de gravar, a linha da AT fica travada (`SELECT … FOR UPDATE`, a mesma trava do `remarcar` da skill), e as referências já gravadas por qualquer origem são ignoradas. Por isso webhook, cron e skill não gravam a mesma mudança duas vezes. Sem a etapa `AT_DIAGNOSTICO_MARCADA` em `pipedrive_stage`, a sincronização recusa, porque todo card pareceria "antes da AT".
+
+Limitação: quando o webhook grava "Remarcada no Pipedrive" antes da Ficha de Remarcação, o motivo da ficha não entra (o log é só de acréscimo). A skill responde `ja_registrada: true`.
+
+**Rotas públicas** (fora do `handleRoute`; o Pipedrive e a Vercel as chamam):
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/public/pipedrive/webhook` | Basic auth `PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD`. Sem as variáveis → 503 dizendo quais faltam; credencial errada → 401. Grava o corpo em `pipedrive_webhook_log` antes de processar e sincroniza a AT do card, se houver. Responde **sempre 200** depois de autenticar, porque o Pipedrive desliga webhooks que falham; o erro fica em `pipedrive_webhook_log.error` e o cron recupera. Resposta: `{ deal, ok }` |
+| GET | `/api/public/pipedrive/sincronizar` | Cron diário (`web/vercel.json`, 09:00 UTC = 06:00 em Brasília), `Authorization: Bearer <CRON_SECRET>` (a Vercel envia sozinha). Até 150 ATs, uma de cada vez; um card com erro não para os outros. Apaga do log os webhooks com mais de 90 dias. Resposta: `{ ok, ats, events, purged, errors: [{ card, erro }] }` |

@@ -1,22 +1,19 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #26 merged; A4a PR open).
-- **Current step:** A4a done (PR `feat/a4-ats` → `dev`); A4b next.
-- **Last completed:** A4a (backend only):
-  - `POST /api/public/ats` with the old app's contract (Bearer `ATS_INGEST_TOKEN`; `conferir` / `marcar` / `remarcar`; same Portuguese fields, answers and status codes; idempotent by card; 503 when the variable is missing). Pure contract in `lib/outbound/ats-skill.ts` with the old golden tests.
-  - The hunter is found by `login`, then aliases/name, then e-mail prefix. The contact by name + company among the hunter's non-discarded approaches; otherwise the AT goes to the reconciliation queue. `cycleId` = the cycle whose dates contain the booking day.
-  - `linkAt` (shared by the skill and reconciliation): AT_BOOKED, a positive reply when the round had none (user decision), resolves the pending retomada, extends the company lock, AT gets the approach's hunter and contact. Every stamp uses the same `now`.
-  - AT summary recomputed from the log in the same transaction (`summaryOf`, port of `resumoAt`).
-  - `GET /api/ats`, `/api/ats/:id`, reconciliation queue with suggestions, approach search, link, set hunter (leadership).
-  - Undoing a reply on an AT_BOOKED approach → 409 with a clear message.
-  - Migration `20261205000200_at_raw_logins` (`at.hunterRaw`, `at.cnRaw`).
+- **Updated:** 2026-12-05 (PR #27 merged, migration applied; A4b PR open).
+- **Current step:** A4b done (PR `feat/a4b-pipedrive` → `dev`); next A4c or B5.
+- **Last completed:** A4b (backend only):
+  - Pure rules `lib/outbound/pipedrive.ts` (port of `eventosDoPipedrive` + golden tests): stage, remarcada (open AT task with another time), Resultado (done / no-show / canceled), card after the AT → realizada, lost at the AT stage → cancelada, back before the AT → reaberta. Same `pipedriveRef` formats as the old app.
+  - `services/pipedrive`: v2 client (`PIPEDRIVE_API_TOKEN`, cursor pagination, `PIPEDRIVE_API_URL` for tests), `syncDeal` / `syncAllAts` (scheduled or last 30 days, max 150, sequential, one error doesn't stop the rest), `receiveWebhook` (log first, always ok), `purgeWebhookLog` (90 days). Per AT: `SELECT … FOR UPDATE` on the AT row, re-read state + refs of every origin, `createMany(skipDuplicates)`, `refreshSummary`. The skill's `remarcar` takes the same lock.
+  - Routes `POST /api/public/pipedrive/webhook` (Basic auth) and `GET /api/public/pipedrive/sincronizar` (Bearer `CRON_SECRET`); `web/vercel.json` cron 09:00 UTC.
+  - Migration `20261205000300_pipedrive_outcomes` (data only: outcome option ids 663–666 into `org_config.pipedriveFieldKeys.activityOutcomes`; seed updated too).
+  - Accepted limitation: if the webhook logs "Remarcada no Pipedrive" before the Ficha de Remarcação, the ficha's reason is lost (append-only log).
 - **Next action (resume checklist):**
-  1. User: review/merge the A4a PR. Set `ATS_INGEST_TOKEN` in Vercel. Agent applies the migration after merge (`pnpm exec prisma migrate deploy` from `web/`).
-  2. The skill still posts to the old app. Cutover later: point criar-card to the new URL with the new token (needs the user).
-  3. Agent: A4b (Pipedrive): port `pipedrive.ts`/`pipedrive.server.ts`/`espelhoPipedrive.ts` from the old app; webhook (Basic auth, `PIPEDRIVE_WEBHOOK_USER/PASSWORD`, helper `checkBasic` ready), daily sync (`web/vercel.json` cron + `CRON_SECRET`), `pd_*` mirror, stage events, AT status from the card's activities; config from `org_config.pipedrive*` + `pipedrive_stage`. Note: the old remarcar replaced the webhook event's generic reason; `at_event` is append-only now, so decide the reason when the webhook writes.
-  4. Then B5 (ATs + Conciliação screens). Undo of a reconciliation link isn't built: B5 should confirm before linking (or build an unlink that removes the reply the link created, found by `registeredAt` = `reconciledAt`). Conversas gets the "AT marcada" column there (`listConversations` only returns CONVERSATION) and a hint to use the skill instead of "Registrar AT".
-  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge the A4b PR. In Vercel (Production): `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; confirm the Vercel project's Root Directory is `web` (else `vercel.json` must move to the repo root). Agent applies migration `20261205000300_pipedrive_outcomes` after merge.
+  2. Cutover (needs the user, later): point the Pipedrive webhook and the criar-card skill to the new app; until then the old app keeps receiving them and the new one only syncs by cron.
+  3. Agent: A4c (`pd_*` mirror: port `espelhoPipedrive.ts` / `sincronizarCards`), or B5 first (ATs + Conciliação screens) if the user prefers screens. B5 notes: undo of a reconciliation link isn't built (confirm before linking, or an unlink that removes the reply found by `registeredAt` = `reconciledAt`); Conversas "AT marcada" column; hint to use the skill.
+  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -81,3 +78,4 @@
 | 2026-12-05 | B4b | Retomadas page + Envios Quadro view + shared Board; /api/resumptions returns today (+3 tests, +3 e2e) | (this commit) |
 | 2026-12-05 | B4c | Registrar resposta in the contact drawer (detail returns today + canReply); undoing a reply restores its retomada; /conversas (follow-ups tick/edit/delete, encerrar, tabs, Quadro) (+10 tests, +5 e2e) | (this commit) |
 | 2026-12-05 | A4a | Skill endpoint (old contract), AT linking (AT_BOOKED + auto positive reply), summary from the log, AT list/detail, reconciliation queue + link + set hunter; migration at.hunterRaw/cnRaw (+33 tests) | (this commit) |
+| 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | (this commit) |
