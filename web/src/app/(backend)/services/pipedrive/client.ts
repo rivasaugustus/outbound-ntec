@@ -3,13 +3,19 @@
 
 const API_V2 = "https://api.pipedrive.com/api/v2";
 const base = () => process.env.PIPEDRIVE_API_URL ?? API_V2;
+// v1 only for what v2 lacks (the card history, /deals/{id}/flow)
+const baseV1 = () => (process.env.PIPEDRIVE_API_URL ? `${process.env.PIPEDRIVE_API_URL}/v1` : "https://api.pipedrive.com/v1");
 
 type Page<T> = { success?: boolean; data?: T; additional_data?: { next_cursor?: string | null } };
 
+function token() {
+  const t = (process.env.PIPEDRIVE_API_TOKEN ?? "").trim();
+  if (!t) throw new Error("PIPEDRIVE_API_TOKEN não configurado nesta implantação");
+  return t;
+}
+
 async function raw<T>(path: string): Promise<Page<T>> {
-  const token = (process.env.PIPEDRIVE_API_TOKEN ?? "").trim();
-  if (!token) throw new Error("PIPEDRIVE_API_TOKEN não configurado nesta implantação");
-  const res = await fetch(`${base()}${path}`, { headers: { "x-api-token": token, accept: "application/json" } });
+  const res = await fetch(`${base()}${path}`, { headers: { "x-api-token": token(), accept: "application/json" } });
   if (!res.ok) throw new Error(`Pipedrive ${res.status} em ${path.split("?")[0]}`);
   const body = (await res.json()) as Page<T>;
   if (body.success === false || body.data === undefined) throw new Error(`Pipedrive sem dados em ${path.split("?")[0]}`);
@@ -33,3 +39,24 @@ export async function pdAll<T>(path: string): Promise<T[]> {
   } while (cursor);
   return out;
 }
+
+type PageV1<T> = { data?: T[] | null; additional_data?: { pagination?: { more_items_in_collection?: boolean; next_start?: number } } };
+
+/** A whole v1 list, paginated by `start`. */
+export async function pdV1All<T>(path: string): Promise<T[]> {
+  const out: T[] = [];
+  let start: number | null = 0;
+  while (start !== null) {
+    const sep = path.includes("?") ? "&" : "?";
+    const res = await fetch(`${baseV1()}${path}${sep}start=${start}&limit=500`, { headers: { "x-api-token": token(), accept: "application/json" } });
+    if (!res.ok) throw new Error(`Pipedrive ${res.status} em ${path.split("?")[0]}`);
+    const body = (await res.json()) as PageV1<T>;
+    out.push(...(body.data ?? []));
+    const pg = body.additional_data?.pagination;
+    start = pg?.more_items_in_collection && pg.next_start !== undefined ? pg.next_start : null;
+  }
+  return out;
+}
+
+/** Splits ids for the `?ids=` endpoints (100 per call). */
+export const chunks = <T>(v: readonly T[], n = 100) => Array.from({ length: Math.ceil(v.length / n) }, (_, i) => v.slice(i * n, i * n + n));

@@ -3,6 +3,9 @@ import { isUniqueViolation } from "@/utils/api/server/apiError";
 import { dealFromWebhook, eventsFromPipedrive, pipedriveConfig, webhookEventName, type PdActivity, type PdDeal, type PipedriveConfig } from "@/lib/outbound/pipedrive";
 import { refreshSummary } from "@/backend/services/ats/shared";
 import { pd } from "./client";
+import { syncCards } from "./mirror";
+
+export { syncCards, type MirrorResult } from "./mirror";
 
 // AT status from Pipedrive (A4b): the webhook says a card or task changed, the daily sync goes over
 // every AT that can still change; both fetch the current state (API v2) and log what
@@ -87,6 +90,15 @@ export async function receiveWebhook(body: unknown, now = new Date()): Promise<{
   } catch (e) {
     error = isUniqueViolation(e) ? null : (e as Error).message;
     if (error) console.error("[pipedrive/webhook]", error);
+  }
+  // the card's copy for the dashboards: a failure here doesn't change the answer (the cron recovers)
+  if (deal) {
+    try {
+      const r = await syncCards({ dealIds: [deal] }, now);
+      if (r.errors.length) console.error("[pipedrive/webhook] card copy", r.errors);
+    } catch (e) {
+      console.error("[pipedrive/webhook] card copy", (e as Error).message);
+    }
   }
   await prisma.pipedriveWebhookLog.update({ where: { id: log.id }, data: { processedAt: now, error } });
   return { deal, ok: !error };

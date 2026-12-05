@@ -1,18 +1,16 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #27 merged, migration applied; A4b PR open).
-- **Current step:** A4b done (PR `feat/a4b-pipedrive` → `dev`); next A4c or B5.
-- **Last completed:** A4b (backend only):
-  - Pure rules `lib/outbound/pipedrive.ts` (port of `eventosDoPipedrive` + golden tests): stage, remarcada (open AT task with another time), Resultado (done / no-show / canceled), card after the AT → realizada, lost at the AT stage → cancelada, back before the AT → reaberta. Same `pipedriveRef` formats as the old app.
-  - `services/pipedrive`: v2 client (`PIPEDRIVE_API_TOKEN`, cursor pagination, `PIPEDRIVE_API_URL` for tests), `syncDeal` / `syncAllAts` (scheduled or last 30 days, max 150, sequential, one error doesn't stop the rest), `receiveWebhook` (log first, always ok), `purgeWebhookLog` (90 days). Per AT: `SELECT … FOR UPDATE` on the AT row, re-read state + refs of every origin, `createMany(skipDuplicates)`, `refreshSummary`. The skill's `remarcar` takes the same lock.
-  - Routes `POST /api/public/pipedrive/webhook` (Basic auth) and `GET /api/public/pipedrive/sincronizar` (Bearer `CRON_SECRET`); `web/vercel.json` cron 09:00 UTC.
-  - Migration `20261205000300_pipedrive_outcomes` (data only: outcome option ids 663–666 into `org_config.pipedriveFieldKeys.activityOutcomes`; seed updated too).
-  - Accepted limitation: if the webhook logs "Remarcada no Pipedrive" before the Ficha de Remarcação, the ficha's reason is lost (append-only log).
+- **Updated:** 2026-12-05 (PR #28 merged, migration applied; A4c PR open).
+- **Current step:** A4c done (PR `feat/a4c-pd-mirror` → `dev`); A4 complete. Next B5.
+- **Last completed:** A4c (backend only, no migration):
+  - Pure rules `lib/outbound/pipedrive-mirror.ts` (port of `espelhoPipedrive.ts` + golden tests): which cards count (pipeline + label + Canal de Entrada Outbound, from `org_config`), `needsCopy` by `update_time`, `dealRow`, `stagesFromFlow`, `taskRow`, `hunterMember` (option id on the member, then login / alias / e-mail prefix).
+  - `services/pipedrive/mirror.ts` `syncCards({ limit, dealIds })`: outbound cards + every AT's card (even in another pipeline), only changed ones, 4 at a time, one transaction per card (upsert deal, replace stages and tasks). Client gained `pdV1All` (for `/deals/{id}/flow`) and `chunks`.
+  - Webhook also copies the card (failure doesn't change the answer); cron copies up to 150 after the AT sync (failure reported under `cards`); `POST /api/pipedrive/sync` ("Sincronizar agora", leadership, 100 per call).
 - **Next action (resume checklist):**
-  1. User: review/merge the A4b PR. In Vercel (Production): `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; confirm the Vercel project's Root Directory is `web` (else `vercel.json` must move to the repo root). Agent applies migration `20261205000300_pipedrive_outcomes` after merge.
-  2. Cutover (needs the user, later): point the Pipedrive webhook and the criar-card skill to the new app; until then the old app keeps receiving them and the new one only syncs by cron.
-  3. Agent: A4c (`pd_*` mirror: port `espelhoPipedrive.ts` / `sincronizarCards`), or B5 first (ATs + Conciliação screens) if the user prefers screens. B5 notes: undo of a reconciliation link isn't built (confirm before linking, or an unlink that removes the reply found by `registeredAt` = `reconciledAt`); Conversas "AT marcada" column; hint to use the skill.
+  1. User: review/merge the A4c PR. Vercel env from A4b still needed if not set yet (`PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`) and Root Directory = `web`. Optional: fill `member.pipedriveHunterOptionId` (Pessoas) for hunters whose Pipedrive option label isn't their login.
+  2. Cutover (needs the user, later): point the Pipedrive webhook and the criar-card skill to the new app.
+  3. Agent: B5 (ATs + Conciliação screens). Notes: undo of a reconciliation link isn't built (confirm before linking, or an unlink that removes the reply found by `registeredAt` = `reconciledAt`); Conversas "AT marcada" column (`listConversations` only returns CONVERSATION); hint to use the skill instead of "Registrar AT"; app AT events only for ATs without a card.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -79,3 +77,4 @@
 | 2026-12-05 | B4c | Registrar resposta in the contact drawer (detail returns today + canReply); undoing a reply restores its retomada; /conversas (follow-ups tick/edit/delete, encerrar, tabs, Quadro) (+10 tests, +5 e2e) | (this commit) |
 | 2026-12-05 | A4a | Skill endpoint (old contract), AT linking (AT_BOOKED + auto positive reply), summary from the log, AT list/detail, reconciliation queue + link + set hunter; migration at.hunterRaw/cnRaw (+33 tests) | (this commit) |
 | 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | ca815c2, PR #28 |
+| 2026-12-05 | A4c | pd_* mirror: pure rules (golden tests), syncCards (outbound + AT cards, changed only, stages from /flow, tasks, hunter → member), wired into webhook + cron, POST /api/pipedrive/sync (+16 tests); A4 complete | (this commit) |
