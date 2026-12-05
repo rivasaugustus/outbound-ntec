@@ -70,6 +70,10 @@ describe("/api/ats", () => {
     await list(req("ats?period=week"));
     expect((svc.listAts as Mock).mock.calls.at(-1)?.[0]).toEqual({ queue: false, period: "week" });
     expect((await list(req("ats?period=month"))).status).toBe(400);
+    await list(req("ats?meeting=next"));
+    expect((svc.listAts as Mock).mock.calls.at(-1)?.[0]).toEqual({ queue: false, meeting: "next" });
+    expect((await list(req("ats?meeting=later"))).status).toBe(400);
+    expect((await list(req("ats?meeting=this&period=week"))).status).toBe(400);
     as(["LO"]);
     (svc.getAt as Mock).mockResolvedValue({ id: ID });
     expect((await detail(req("x"), ctx({ id: ID }))).status).toBe(200);

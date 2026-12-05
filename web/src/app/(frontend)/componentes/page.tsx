@@ -11,6 +11,7 @@ import { GalleryAts } from "./_components/GalleryAts";
 import { GalleryConciliacao } from "./_components/GalleryConciliacao";
 import { GalleryPainel } from "./_components/GalleryPainel";
 import { GalleryEvolucao } from "./_components/GalleryEvolucao";
+import { GalleryInicio } from "./_components/GalleryInicio";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
@@ -24,6 +25,7 @@ export default function ComponentesPage() {
         <h1>Componentes</h1>
         <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
       </header>
+      <GalleryInicio />
       <GalleryEnvios />
       <GalleryRetomadas />
       <GalleryConversas />

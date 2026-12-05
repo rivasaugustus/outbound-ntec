@@ -83,7 +83,7 @@ Pattern for each slice:
 - [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B. Split like B5:
   - [x] **B6a**: Painel semanal (`/painel`) on `GET /api/metrics/week`: pace gauge, KPI cards (advanced, retomadas, conciliação, Hunter da Semana), sectors + cycle highlights, ATs per hunter vs share, late hunters, prospection, reply rates by step/channel/template, conversion by sector/persona.
   - [x] **B6b**: Evolução (`/evolucao`) on `GET /api/metrics/evolution`: AT columns vs target, six small team charts with deltas, table view, per-hunter small multiples on one scale. Reusable `WeekChart` (`src/components/app/charts`, dataviz rules: one neutral series, goal steps, crosshair tooltip, keyboard).
-  - [ ] **B6c**: Início per role on `GET /api/metrics/home` + the existing lists.
+  - [x] **B6c**: Início per role on `GET /api/metrics/home` + the existing lists: main role first (LO > CN > GC > Hunter/Ingressante) with a switcher. Hunter: team AT slots + "Minha semana" board. CN: AT agenda by meeting date (`GET /api/ats?meeting=this|next`), "Precisa de você", trend. LO: week in numbers (sparklines), team status, "Preparar a próxima semana" checklist (`leadership.nextWeek`). GC: roles, waiting for a role, not logged in yet.
   - [ ] **B6d**: Hunters (+ Hunter da Semana ranking table); Competição and Testes A/B after A5c.
 - [ ] **B7** New tab "Calendário" (added 2026-12-05, with A6): the crossed calendars of the hunter and the active cycle's CNs, the available slots and "copiar horários disponíveis" (also offered as [DIA_SUGERIDO] in Envios, editable).
 

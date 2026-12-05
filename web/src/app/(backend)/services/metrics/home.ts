@@ -36,7 +36,7 @@ export async function getHome(actor: HomeActor, now = new Date()) {
     team: { ats: teamAts, missing: week.atTarget === null ? null : Math.max(0, week.atTarget - teamAts) },
     // companyTarget: only for who has it (an ingressante after the hackathon doesn't)
     me: mine && { ...mine, companyTarget: prospects ? week.companyTarget : null },
-    leadership: actor.leader ? await leaderNumbers(cycle.id, hunters, weekAts, range, ctx, startsOn, endsOn, now) : null,
+    leadership: actor.leader ? { ...await leaderNumbers(cycle.id, hunters, weekAts, range, ctx, startsOn, endsOn, now), nextWeek: await nextWeekOf(cycle.id, week.number, hunters) } : null,
   };
 }
 
@@ -77,4 +77,16 @@ async function leaderNumbers(cycleId: string, hunters: Awaited<ReturnType<typeof
     meetings: { past, done, noShows },
     reconciliation: queue.total,
   };
+}
+
+/**
+ * "Preparar a próxima semana" (LO checklist): the week after this one in the cycle, its targets and
+ * how many of the hunters with the company target already have a sector. null = not created yet.
+ */
+async function nextWeekOf(cycleId: string, number: number, hunters: Awaited<ReturnType<typeof cycleHunters>>) {
+  const next = await prisma.week.findFirst({ where: { cycleId, number: number + 1 }, select: { id: true, number: true, startsOn: true, endsOn: true, atTarget: true, companyTarget: true } });
+  if (!next) return null;
+  const prospectors = hunters.filter((h) => h.prospects).map((h) => h.id);
+  const allocated = await prisma.allocation.count({ where: { weekId: next.id, memberId: { in: prospectors } } });
+  return { id: next.id, number: next.number, startsOn: ymdOf(next.startsOn), endsOn: ymdOf(next.endsOn), atTarget: next.atTarget, companyTarget: next.companyTarget, allocated, toAllocate: prospectors.length };
 }

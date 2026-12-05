@@ -195,6 +195,24 @@ describe("list and detail scope", () => {
   });
 });
 
+describe("listAts meeting (CN agenda, B6c)", () => {
+  it("this / next calendar week by meeting time, soonest first; hunters keep their own scope", async () => {
+    db.at.findMany.mockResolvedValue([]);
+    const r = await listAts({ meeting: "this" }, { memberId: "lo", leader: true }, NOW);
+    expect(r.meetingWeek).toEqual({ monday: "2026-11-16", sunday: "2026-11-22" });
+    expect(db.at.findMany.mock.calls[0][0]).toMatchObject({
+      where: { scheduledCurrent: { gte: new Date("2026-11-16T03:00:00Z"), lt: new Date("2026-11-23T03:00:00Z") } },
+      orderBy: { scheduledCurrent: "asc" },
+    });
+    const n = await listAts({ meeting: "next" }, { memberId: "mari", leader: false }, NOW);
+    expect(n.meetingWeek).toEqual({ monday: "2026-11-23", sunday: "2026-11-29" });
+    expect(db.at.findMany.mock.calls[1][0].where).toEqual({ hunterId: "mari", scheduledCurrent: { gte: new Date("2026-11-23T03:00:00Z"), lt: new Date("2026-11-30T03:00:00Z") } });
+  });
+  it("not together with period", async () => {
+    await expect(listAts({ meeting: "this", period: "week" }, { memberId: "lo", leader: true }, NOW)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
 it("queue count: ATs without an approach", async () => {
   db.at.count.mockResolvedValue(3);
   expect(await countReconciliation()).toEqual({ total: 3 });
