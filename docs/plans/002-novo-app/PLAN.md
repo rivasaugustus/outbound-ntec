@@ -54,15 +54,13 @@ Pattern for each slice:
 - [x] **A4** ATs and Pipedrive. Split: **A4a** ATs (skill endpoint, summary, reconciliation) ✅ 2026-12-05; **A4b** AT status from Pipedrive (webhook, daily sync) ✅ 2026-12-05; **A4c** `pd_*` mirror ✅ 2026-12-05.
   - **A4a**: `/api/public/ats` with the old app's contract (Bearer `ATS_INGEST_TOKEN`; `conferir` / `marcar` / `remarcar`, same field names and answers, idempotent by card); at_event + summary in one transaction; hunter by `member.login`/aliases; contact by name + company among the hunter's approaches, else the LO reconciliation queue (suggestions, link, set hunter); linking sets the approach to AT_BOOKED; AT list/detail; undoing a reply is blocked once an AT exists. (App events realizada/no-show/cancelada moved to B5: every skill AT has a card, so its status comes from Pipedrive; only imported history (C2) could lack one.)
   - **A4b**: Pipedrive webhook (Basic auth) + daily sync (`web/vercel.json` cron, `CRON_SECRET`) on the old paths; AT status (stage, remarcada, realizada / no-show / cancelada, reaberta) from the card and its AT task, as the old app did (`eventosDoPipedrive`, golden tests ported); row lock shared with the skill's `remarcar`; webhook log with 90-day purge; outcome option ids in `org_config` (data migration).
-  - **A4c**: `pd_*` mirror for the dashboards (cards with stage history, `/flow`, tasks, dealFields, person job titles), "Sincronizar agora" (`POST /api/pipedrive/sync`), as the old `espelhoPipedrive.ts` / `sincronizarCards` (golden tests ported). Hunter resolved to `memberId`. Needed by C1 (dashboards); the "avançou" rule (old `avancouNoHistorico`) goes to C1 with `pipedrive_stage.countsAsAdvance`.
+  - **A4c**: `pd_*` mirror for the dashboards (cards with stage history, `/flow`, tasks, dealFields, person job titles), "Sincronizar agora" (`POST /api/pipedrive/sync`), as the old `espelhoPipedrive.ts` / `sincronizarCards` (golden tests ported). Hunter resolved to `memberId`. Needed by the dashboards (B6); the "avançou" rule (old `avancouNoHistorico`) went to A5a with `pipedrive_stage.countsAsAdvance`.
   - User decisions 2026-12-05: an AT linked to an approach with no positive reply in its round **records a positive reply** on the booking day (origin = last touch sent), so "respondeu" ≥ "AT marcada"; ATs come **only from the skill** (no in-app "Registrar AT"; Conversas points to the skill).
-- [ ] **A5** Metrics:
-  - SQL for the 12 Painel semanal questions (context.md §16);
-  - weekly series (team + per hunter) for Evolução;
-  - Início summary;
-  - scoring via `scoring_rule` + ranking;
-  - A/B comparison;
-  - CSV export (backup).
+- [ ] **A5** Metrics, split in three PRs:
+  - [x] **A5a**: the 12 Painel semanal questions (context.md §16) for one week, `GET /api/metrics/week` (leadership). DB aggregation (Prisma counts + 4 raw queries); pure rules in `lib/outbound/metrics.ts` (pace vs target, hunter share, provisional hunter of the week, advanced, top converter). Week numbers by the week's dates; rates and conversion cycle-to-date.
+  - [ ] **A5b**: weekly series (team + per hunter) for Evolução; Início summary.
+  - [x] **Hunter da Semana** (added to the A5a PR, user spec 2026-12-05, P2): Nota = Pontos × F (M, R, A, P weighted; attendance factor smoothed with K and T_BAR), Monday→Sunday, ranking with tie-breaks; constants in `org_config.hunterScore` (migration); `GET /api/metrics/hunter-week`, `GET/PUT /api/metrics/hunter-week/config`. Replaces `scoring_rule`.
+  - [ ] **A5c**: Competição (cycle ranking built on the weekly Nota; ask how weeks add up); A/B comparison; CSV export (backup).
 - [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:
   - Google Calendar free/busy with the **calendar scope asked in each person's Google login** (no domain-wide service account);
   - CNs = the **CNs of the active cycle** (no separate list to configure);
@@ -95,6 +93,7 @@ Per screen:
 - [ ] **C1** Separate dev Supabase (user creates it); migrations + seed there.
 - [ ] **C2** ETL `scripts/etl-from-old/` implementing `docs/data-model/mapping.md`:
   - `pg_dump` the old project first;
+  - every imported AT gets its `at_event` log (BOOKED with the meeting time, then reschedules and the outcome): the Hunter da Semana reads C and R only from it;
   - dry-run on dev;
   - ⚠ report;
   - if imported ATs without a card exist: app AT events (realizada / no-show / cancelada / remarcar) for them, moved here from B5;

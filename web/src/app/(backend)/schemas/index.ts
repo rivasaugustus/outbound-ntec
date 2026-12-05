@@ -11,3 +11,4 @@ export * from "./contacts.schema";
 export * from "./queue.schema";
 export * from "./responses.schema";
 export * from "./ats.schema";
+export * from "./metrics.schema";

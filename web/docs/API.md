@@ -246,3 +246,49 @@ A cópia acontece em três momentos:
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/pipedrive/sync` | Liderança. "Sincronizar agora": até 100 cards por chamada → `{ copied, remaining, errors: [{ deal, error }] }` |
+
+### Painel semanal (A5a)
+
+As 12 perguntas aprovadas (context.md §16) para uma semana. Sem `weekId`, vale a semana atual do ciclo do cabeçalho (`cycleId`) ou do ciclo ativo. Sem semana (nenhum ciclo), a resposta é só `{ today, week: null }`.
+
+- **Números da semana** (pelas datas da semana, fuso da org): ATs por `bookedAt` (do ciclo da semana ou ainda na fila), toques por `sentOn`, prospecção por `prospectedOn`, retomadas pendentes por `resumeOn`.
+- **Hunters:** membros do ciclo da semana com HUNTER ou INGRESSANTE. ATs sem hunter desse ciclo contam em `noHunter`.
+- **Taxas e conversão** (Q4, Q8, Q9): do ciclo até hoje. Resposta pelo toque de origem (`originStep`; 0 = antes do 1º toque); canal e modelo vêm desse toque. Persona = a confirmada no contato.
+- **Avançou** (Q10): o card chegou a uma etapa `countsAsAdvance` ou foi ganho (histórico em `pd_deal_stage`); sem card copiado, vale a etapa da AT.
+- **Hunter da semana** (Q2): o hunter do ciclo da semana mais bem colocado no ranking do Hunter da Semana (segunda a domingo), ou null.
+- **ATs que contam** (B17): toda AT Diagnóstica marcada na semana, inclusive cancelada e no-show (o reagendamento não conta de novo). O peso menor delas fica para a pontuação (A5c).
+- **Ritmo** (Q3): ATs marcadas antes de hoje por dia útil já passado, projetado nos dias úteis restantes (hoje conta como restante) e somado ao total; sinal `ok`/`near`/`low` pela projeção (`goalSignal`).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/metrics/week?weekId=&cycleId=` | Liderança → `{ today, week, pace, sectors, hunters: [{ memberId, name, sector, ats, advanced, share, companies, prospection, touches, lateTouches, onTime, lateToday, severity }], noHunter, hunterOfWeek, advanced: { count, of }, resumptions: { dueThisWeek, overdue }, reconciliation, rates: { byStep, byChannel, byTemplate, unknownOrigin }, conversion: { bySector, byPersona, prospectToAt, positiveToAt, top } }` |
+
+### Hunter da Semana
+
+Fórmula do usuário (2026-12-05), em `lib/outbound/hunter-score.ts`:
+
+```
+Pontos = W_M·M + W_R·R + W_A·A + W_P·P      (P limitado a CAP_P quando preenchido)
+F      = ((R + K·T_BAR) / (C + K)) / T_BAR   (C = 0 → F = 1)
+Nota   = Pontos × F
+```
+
+- **Semana:** segunda 00:00 a domingo 23:59, no fuso da org. Cada evento conta na semana em que aconteceu.
+- **M:** ATs Diagnósticas com `bookedAt` na semana (C também só conta Diagnósticas).
+- **C e R:** reuniões da semana, lidas do log `at_event`.
+  - Remarcação antes do horário move a reunião: a semana original perde a AT.
+  - Remarcação depois do horário, ou no-show, vira no-show na data original e abre outra reunião na nova data.
+  - Cancelada antes do horário sai de C. Cancelada depois do horário é no-show.
+  - Reunião sem desfecho fica pendente (fora de C e de R) até o desfecho chegar, salvo quando o card já passou da AT Diagnóstica: aí conta como realizada.
+- **A e P:** 1ª entrada do card em Aprofundamento Marcada e em Proposta Agendada (por `pipedrive_stage.funnelStage`).
+  - Uma etapa pulada conta no salto.
+  - Card ganho conta como tendo passado por todas as etapas.
+  - O lead é do hunter da AT ligada ao card. O campo Hunter do card só vale para cards sem AT.
+- **Ranking:** Nota desc. Desempate: mais A+P, depois menos no-shows, depois mais M. Hunter sem evento fica de fora.
+- **Constantes** em `org_config.hunterScore`; vazio = padrões (W_M 1; W_R 1,2; W_A 2,9; W_P 7,3; K 4; T_BAR 0,82; CAP_P vazio).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/metrics/hunter-week?date=AAAA-MM-DD` | Liderança. Semana que contém a data (padrão hoje) → `{ week: { monday, sunday }, config, ranking: [{ position, memberId, name, login, M, C, R, noShows, A, P, points, rawRate, smoothedRate, f, score, pending }], pending }` |
+| GET | `/api/metrics/hunter-week/config` | Liderança. Constantes atuais |
+| PUT | `/api/metrics/hunter-week/config` | LO. Salva o conjunto inteiro `{ wM, wR, wA, wP, k, tBar, capP }` |
