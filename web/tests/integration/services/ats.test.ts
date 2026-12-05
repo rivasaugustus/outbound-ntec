@@ -1,8 +1,8 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
-  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), approach: m(), member: m(), cycle: m(), orgConfig: m(), contactResponse: m(), resumption: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), $transaction: vi.fn() };
+  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
+  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), approach: m(), member: m(), cycle: m(), orgConfig: m(), contactResponse: m(), resumption: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -92,15 +92,18 @@ describe("skill: remarcar and conferir", () => {
     expect(await handleSkill(pedido(REM), NOW)).toEqual({ status: 404, corpo: { ok: false, erro: 'Nenhuma AT com o card 94413 na plataforma. Registre com acao "marcar".' } });
   });
   it("new time: RESCHEDULED with the stable ref, summary refreshed, informed task replaced", async () => {
-    db.at.findUnique.mockResolvedValue({ id: "at1", scheduledCurrent: new Date("2026-11-20T18:00:00Z") });
+    db.at.findUnique.mockResolvedValue({ id: "at1" });
+    db.at.findUniqueOrThrow.mockResolvedValue({ scheduledCurrent: new Date("2026-11-20T18:00:00Z") });
     const r = await handleSkill(pedido(REM), NOW);
+    expect((db as unknown as { $queryRaw: Mock }).$queryRaw).toHaveBeenCalled(); // row lock shared with the Pipedrive sync
     expect(r).toEqual({ status: 200, corpo: { ok: true, ja_registrada: false, card: 94413, horario_anterior: "2026-11-20 15:00", horario_novo: "2026-11-27 10:00" } });
     expect(db.atEvent.create.mock.calls[0][0].data).toMatchObject({ type: "RESCHEDULED", previousScheduledFor: new Date("2026-11-20T18:00:00Z"), newScheduledFor: new Date("2026-11-27T13:00:00Z"), reason: "Ficha de Remarcação", pipedriveRef: "skill:remarcada:94413:2026-11-27T13:00:00.000Z" });
     expect(db.atPipedriveActivity.create).toHaveBeenCalledWith({ data: { atId: "at1", kind: "at", activityId: 170001 } });
     expect(db.at.update).toHaveBeenCalled();
   });
   it("same time again → ja_registrada, no event", async () => {
-    db.at.findUnique.mockResolvedValue({ id: "at1", scheduledCurrent: new Date("2026-11-27T13:00:00Z") });
+    db.at.findUnique.mockResolvedValue({ id: "at1" });
+    db.at.findUniqueOrThrow.mockResolvedValue({ scheduledCurrent: new Date("2026-11-27T13:00:00Z") });
     expect((await handleSkill(pedido(REM), NOW)).corpo).toEqual({ ok: true, ja_registrada: true, card: 94413, horario: "2026-11-27 10:00" });
     expect(db.atEvent.create).not.toHaveBeenCalled();
   });
