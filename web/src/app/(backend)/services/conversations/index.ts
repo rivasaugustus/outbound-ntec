@@ -2,6 +2,7 @@ import prisma from "@/backend/services/db";
 import type { CreateFollowUpInput, UpdateFollowUpInput } from "@/backend/schemas";
 import { ApiError } from "@/utils/api/server/apiError";
 import { ymdDate } from "@/lib/outbound/dates";
+import { todayYmd } from "@/lib/date-only";
 import { loadCadenceContext, ownerOnly, ymdOf, type Actor } from "@/backend/services/queue";
 
 // Conversas (B12, A3c): approaches with a positive reply, the hunter's follow-up tasks until the AT
@@ -61,6 +62,18 @@ export async function closeConversation(approachId: string, actor: Actor, now = 
   const { count } = await prisma.approach.updateMany({ where: { id: approachId, status: "CONVERSATION" }, data: { status: "DONE", closedAt: now, closeReason: "CONVERSATION_CLOSED" } });
   if (count !== 1) throw new ApiError(409, "Este contato não está em conversa");
   return { closed: approachId };
+}
+
+/** "Desfazer" the close, same day: back to CONVERSATION. */
+export async function reopenConversation(approachId: string, actor: Actor, now = new Date()) {
+  const a = await prisma.approach.findUnique({ where: { id: approachId }, select: { id: true, memberId: true, status: true, closeReason: true, closedAt: true } });
+  ownerOnly(a, actor);
+  const ctx = await loadCadenceContext(now);
+  if (a.status !== "DONE" || a.closeReason !== "CONVERSATION_CLOSED" || !a.closedAt) throw new ApiError(409, "Esta conversa não foi encerrada");
+  if (todayYmd(ctx.timezone, a.closedAt) !== ctx.today) throw new ApiError(409, "Só dá para desfazer no mesmo dia");
+  const { count } = await prisma.approach.updateMany({ where: { id: approachId, status: "DONE", closeReason: "CONVERSATION_CLOSED" }, data: { status: "CONVERSATION", closedAt: null, closeReason: null } });
+  if (count !== 1) throw new ApiError(409, "Esta conversa não foi encerrada");
+  return { reopened: approachId };
 }
 
 /** Open follow-ups of the hunter's open conversations; with `approachId`, every task of that approach. */

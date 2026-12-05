@@ -165,9 +165,10 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 | DELETE | `/api/responses/:id` | Desfaz no mesmo dia, se nada mudou depois (sem follow-ups); o status volta ao que a cadência diz |
 | GET | `/api/resumptions` | Retomadas que vencem até hoje (`lateDays`, último toque, motivo), as mais atrasadas primeiro |
 | POST | `/api/resumptions` | `{ approachId, resumeOn, reason? }` "Retomar depois" (em cadência ou cadência terminada); se já houver uma pendente, troca a data |
-| PATCH | `/api/resumptions/:id` | `{ action: "reschedule", resumeOn }` \| `{ action: "restart" }` (rodada seguinte, passo 1 hoje) \| `{ action: "close" }` (`DONE`, `CLOSED_BY_HUNTER`; cadência já terminada fica como está) |
+| PATCH | `/api/resumptions/:id` | `{ action: "reschedule", resumeOn }` \| `{ action: "restart" }` (rodada seguinte, passo 1 hoje) \| `{ action: "close" }` (`DONE`, `CLOSED_BY_HUNTER`; cadência já terminada fica como está) \| `{ action: "reopen" }` (desfaz o "Encerrar" no mesmo dia) |
 | GET | `/api/conversations` | Abordagens em conversa: resposta (via qual toque), próximo follow-up (`late`), sem follow-up primeiro |
 | POST | `/api/conversations/:approachId/close` | "Encerrar conversa": `DONE`, `CONVERSATION_CLOSED` |
+| POST | `/api/conversations/:approachId/reopen` | Desfaz o encerramento no mesmo dia (volta para `CONVERSATION`) |
 | GET | `/api/follow-ups?approachId=` | Follow-ups abertos das conversas abertas; com `approachId`, todos daquela abordagem |
 | POST | `/api/follow-ups` | `{ approachId, title, dueOn }` (só em conversa) |
 | PATCH/DELETE | `/api/follow-ups/:id` | `title`, `dueOn`, `done` / exclui |

@@ -56,6 +56,10 @@ await expectFail("resultado de ligação em LinkedIn", `INSERT INTO "touch"(id,"
 await expectFail("abordagem encerrada sem motivo", `UPDATE "approach" SET "closedAt"=now()`);
 await expectFail("dois textos ativos p/ mesmo passo padrão", `INSERT INTO "message_template"(id,code,step,body) VALUES (${U(80)},'IN01',1,'x'),(${U(81)},'IN01b',1,'y')`);
 await expectOk("texto novo ativo + antigo inativo", `INSERT INTO "message_template"(id,code,step,body,active) VALUES (${U(80)},'IN01',1,'x',false),(${U(81)},'IN01',1,'y',true)`.replace("'IN01',1,'y'","'IN01b',1,'y'"));
+const res = `INSERT INTO "resumption"(id,"approachId","resumeOn","resumedAt") VALUES`;
+await expectOk("uma retomada pendente + uma resolvida", `${res} (${U(75)},${U(50)},'2026-09-01',now()),(${U(76)},${U(50)},'2026-10-01',NULL)`);
+await expectFail("duas retomadas pendentes na mesma abordagem", `${res} (${U(75)},${U(50)},'2026-09-01',NULL),(${U(76)},${U(50)},'2026-10-01',NULL)`);
+await expectOk("encerrada pelo hunter (CLOSED_BY_HUNTER)", `UPDATE "approach" SET status='DONE', "closedAt"=now(), "closeReason"='CLOSED_BY_HUNTER'`);
 const at = `INSERT INTO "at"(id,"bookedAt","scheduledOriginal","scheduledCurrent","prospectNameRaw","companyNameRaw",origin,"updatedAt"`;
 await expectOk("AT na fila sem hunter", `${at}) VALUES (${U(90)},now(),now(),now(),'Ana','Acme','SKILL',now())`);
 await expectFail("AT com abordagem e sem hunter", `${at},"approachId") VALUES (${U(90)},now(),now(),now(),'Ana','Acme','SKILL',now(),${U(50)})`);

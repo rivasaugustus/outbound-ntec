@@ -32,5 +32,6 @@ describe("/api/resumptions", () => {
     expect((await PATCH(req("x", "PATCH", { action: "reschedule", resumeOn: "2026-12-12" }), ctx({ id: ID }))).status).toBe(200);
     expect((await PATCH(req("x", "PATCH", { action: "reschedule" }), ctx({ id: ID }))).status).toBe(400);
     expect((await PATCH(req("x", "PATCH", { action: "snooze" }), ctx({ id: ID }))).status).toBe(400);
+    expect((await PATCH(req("x", "PATCH", { action: "reopen" }), ctx({ id: ID }))).status).toBe(200);
   });
 });

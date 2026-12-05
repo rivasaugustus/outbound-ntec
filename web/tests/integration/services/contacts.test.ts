@@ -72,6 +72,21 @@ describe("list items", () => {
     vi.useRealTimers();
   });
 
+  it("a pending retomada pauses it: no Próximo envio (A3c)", async () => {
+    vi.useFakeTimers({ now: new Date("2026-10-13T15:00:00.000Z"), toFake: ["Date"] });
+    db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo", companyBlockDays: 90 });
+    db.cadenceStep.findMany.mockResolvedValue([{ step: 1, label: "LinkedIn 1", channel: "LINKEDIN", offsetBusinessDays: 0, active: true }]);
+    db.holiday.findMany.mockResolvedValue([]);
+    db.approach.count.mockResolvedValue(1);
+    const base = { member: { id: "ana", displayName: "Ana" }, week: null, connectedOn: null, importedAt: new Date(), touches: [], responses: [], resumptions: [], contact: { company: null, persona: null, personaSuggested: null, jobTitle: "x", phone: "1", noWhatsapp: false } };
+    db.approach.findMany
+      .mockResolvedValueOnce([{ ...base, id: "a1", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09") }])
+      .mockResolvedValueOnce([{ id: "a1", memberId: "ana", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false }, touches: [], resumptions: [{ id: "r", resumeOn: new Date("2026-10-20"), startedRound: null, resumedAt: null }] }]);
+    const r = await listContacts({ page: 1, pageSize: 50 }, hunter);
+    expect(r.items[0].next).toBeNull();
+    vi.useRealTimers();
+  });
+
   it("hides discarded contacts unless Situação = Descartado", async () => {
     db.approach.count.mockResolvedValue(0);
     db.approach.findMany.mockResolvedValue([]);

@@ -2,6 +2,7 @@ import prisma from "@/backend/services/db";
 import type { CreateResumptionInput, ResumptionAction } from "@/backend/schemas";
 import { ApiError, isUniqueViolation, notFound } from "@/utils/api/server/apiError";
 import { ymdDate } from "@/lib/outbound/dates";
+import { todayYmd } from "@/lib/date-only";
 import { loadCadenceContext, ownerOnly, pendingResumption, planSelect, ymdOf, type Actor, type PlanApproach } from "@/backend/services/queue";
 
 // Retomadas (B13, A3c). "Retomar depois" takes the contact out of the cadence queue until the date
@@ -81,15 +82,16 @@ export async function listDueResumptions(memberId: string | null, now = new Date
     .sort((x, y) => y.lateDays - x.lateDays || x.contact.name.localeCompare(y.contact.name, "pt-BR"));
 }
 
-/** Moves the date, restarts the cadence (round n+1 from today) or closes the approach. */
+/** Moves the date, restarts the cadence (round n+1 from today), closes the approach or undoes the close. */
 export async function actOnResumption(id: string, input: ResumptionAction, actor: Actor, now = new Date()) {
-  const r = await prisma.resumption.findUnique({ where: { id }, select: { id: true, resumedAt: true, approach: { select: planSelect } } });
+  const r = await prisma.resumption.findUnique({ where: { id }, select: { id: true, resumedAt: true, startedRound: true, approach: { select: planSelect } } });
   if (!r) throw notFound("Retomada");
   ownerOnly(r.approach, actor);
   const a = r.approach;
+  const ctx = await loadCadenceContext(now);
+  if (input.action === "reopen") return reopen(r, a, ctx.timezone, ctx.today);
   if (r.resumedAt) throw new ApiError(409, "Esta retomada já foi resolvida");
   if (!canResume(a)) throw new ApiError(409, "Este contato não está mais em cadência");
-  const ctx = await loadCadenceContext(now);
 
   if (input.action === "reschedule") {
     notBefore(ctx.today, input.resumeOn);
@@ -113,4 +115,27 @@ export async function actOnResumption(id: string, input: ResumptionAction, actor
     }
   });
   return input.action === "restart" ? { action: input.action, round } : { action: input.action, closed: true };
+}
+
+/**
+ * "Desfazer" an "Encerrar" from Retomadas, same day: the retomada is pending again and an approach
+ * closed mid-cadence (CLOSED_BY_HUNTER) goes back in cadence. A restart or a reply can't be undone here.
+ */
+async function reopen(r: { id: string; resumedAt: Date | null; startedRound: number | null }, a: PlanApproach, timezone: string, today: string) {
+  const closedHere = a.status === "DONE" && a.closeReason === "CLOSED_BY_HUNTER";
+  const finished = a.status === "DONE" && a.closeReason === "CADENCE_FINISHED";
+  if (!r.resumedAt || r.startedRound !== null || !(closedHere || finished)) throw new ApiError(409, "Não dá para desfazer esta retomada");
+  if (todayYmd(timezone, r.resumedAt) !== today) throw new ApiError(409, "Só dá para desfazer no mesmo dia");
+  try {
+    await prisma.$transaction(async (tx) => {
+      const { count } = await tx.resumption.updateMany({ where: { id: r.id, resumedAt: { not: null } }, data: { resumedAt: null } });
+      if (count !== 1) throw new ApiError(409, "Não dá para desfazer esta retomada");
+      if (closedHere) await tx.approach.update({ where: { id: a.id }, data: { status: "IN_CADENCE", closedAt: null, closeReason: null } });
+    });
+  } catch (e) {
+    // another retomada was scheduled meanwhile (one pending per approach)
+    if (isUniqueViolation(e)) throw new ApiError(409, "Este contato já tem outra retomada marcada");
+    throw e;
+  }
+  return { action: "reopen" as const, reopened: closedHere };
 }

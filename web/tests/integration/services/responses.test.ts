@@ -10,7 +10,7 @@ vi.mock("@/backend/services/db", () => {
 import prisma from "@/backend/services/db";
 import { createResponse, undoResponse } from "@/backend/services/responses";
 import { actOnResumption, createResumption, listDueResumptions } from "@/backend/services/resumptions";
-import { closeConversation, createFollowUp, listConversations, listFollowUps, updateFollowUp } from "@/backend/services/conversations";
+import { closeConversation, createFollowUp, listConversations, listFollowUps, reopenConversation, updateFollowUp } from "@/backend/services/conversations";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const D = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
@@ -137,6 +137,26 @@ describe("retomadas", () => {
     db.resumption.findUnique.mockResolvedValue({ id: "r1", resumedAt: NOW, approach: approach() });
     await expect(actOnResumption("r1", { action: "restart" }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Esta retomada já foi resolvida" });
   });
+  it("reopen (undo a close, same day): pending again; CLOSED_BY_HUNTER back in cadence; restart/reply/other day refused", async () => {
+    const closed = (o: object = {}, a: object = {}) => ({ id: "r1", resumedAt: NOW, startedRound: null, approach: approach({ status: "DONE", closeReason: "CLOSED_BY_HUNTER", ...a }), ...o });
+    db.resumption.findUnique.mockResolvedValue(closed());
+    expect(await actOnResumption("r1", { action: "reopen" }, me, NOW)).toEqual({ action: "reopen", reopened: true });
+    expect(db.resumption.updateMany).toHaveBeenCalledWith({ where: { id: "r1", resumedAt: { not: null } }, data: { resumedAt: null } });
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "IN_CADENCE", closedAt: null, closeReason: null } });
+    db.approach.update.mockClear();
+    db.resumption.findUnique.mockResolvedValue(closed({}, { closeReason: "CADENCE_FINISHED" }));
+    expect(await actOnResumption("r1", { action: "reopen" }, me, NOW)).toEqual({ action: "reopen", reopened: false });
+    expect(db.approach.update).not.toHaveBeenCalled();
+    db.resumption.findUnique.mockResolvedValue(closed({ startedRound: 2 }, { status: "IN_CADENCE", closeReason: null }));
+    await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409 });
+    db.resumption.findUnique.mockResolvedValue(closed({}, { status: "CONVERSATION", closeReason: null }));
+    await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409 });
+    db.resumption.findUnique.mockResolvedValue(closed({ resumedAt: new Date("2026-10-12T15:00:00.000Z") }));
+    await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer no mesmo dia" });
+    db.resumption.findUnique.mockResolvedValue(closed());
+    db.resumption.updateMany.mockRejectedValue(Object.assign(new Error("dup"), { code: "P2002" }));
+    await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Este contato já tem outra retomada marcada" });
+  });
   it("reschedule: new date, not before today", async () => {
     db.resumption.findUnique.mockResolvedValue({ id: "r1", resumedAt: null, approach: approach() });
     await actOnResumption("r1", { action: "reschedule", resumeOn: "2026-10-30" }, me, NOW);
@@ -165,6 +185,15 @@ describe("conversations and follow-ups", () => {
     expect(db.approach.updateMany).toHaveBeenCalledWith({ where: { id: "a1", status: "CONVERSATION" }, data: { status: "DONE", closedAt: NOW, closeReason: "CONVERSATION_CLOSED" } });
     db.approach.updateMany.mockResolvedValue({ count: 0 });
     await expect(closeConversation("a1", me, NOW)).rejects.toMatchObject({ status: 409 });
+  });
+  it("reopen a closed conversation: same day only", async () => {
+    db.approach.findUnique.mockResolvedValue({ id: "a1", memberId: "ana", status: "DONE", closeReason: "CONVERSATION_CLOSED", closedAt: NOW });
+    expect(await reopenConversation("a1", me, NOW)).toEqual({ reopened: "a1" });
+    expect(db.approach.updateMany).toHaveBeenCalledWith({ where: { id: "a1", status: "DONE", closeReason: "CONVERSATION_CLOSED" }, data: { status: "CONVERSATION", closedAt: null, closeReason: null } });
+    db.approach.findUnique.mockResolvedValue({ id: "a1", memberId: "ana", status: "DONE", closeReason: "CONVERSATION_CLOSED", closedAt: new Date("2026-10-12T15:00:00.000Z") });
+    await expect(reopenConversation("a1", me, NOW)).rejects.toMatchObject({ status: 409 });
+    db.approach.findUnique.mockResolvedValue({ id: "a1", memberId: "ana", status: "DONE", closeReason: "NEGATIVE_REPLY", closedAt: NOW });
+    await expect(reopenConversation("a1", me, NOW)).rejects.toMatchObject({ status: 409 });
   });
   it("follow-ups: create only in conversation; done stamps doneAt (kept on a second tick); list scopes", async () => {
     db.approach.findUnique.mockResolvedValue({ memberId: "ana", status: "CONVERSATION" });

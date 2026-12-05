@@ -18,11 +18,13 @@ export const createResumptionSchema = z.object({
   reason: z.string().trim().max(300, "O motivo tem no máximo 300 caracteres").transform((v) => v || null).nullable().optional(),
 }).strict();
 
-/** Retomadas actions: move the date, restart the cadence (next round) or close the approach. */
+/** Retomadas actions: move the date, restart the cadence (next round), close the approach, or undo the close. */
 export const resumptionActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reschedule"), resumeOn: ymd }).strict(),
   z.object({ action: z.literal("restart") }).strict(),
   z.object({ action: z.literal("close") }).strict(),
+  // "Desfazer" a close, same day
+  z.object({ action: z.literal("reopen") }).strict(),
 ]);
 
 /** Follow-up tasks of the conversation funnel (B12). */
