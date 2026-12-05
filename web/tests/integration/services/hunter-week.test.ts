@@ -67,6 +67,9 @@ describe("getHunterWeek", () => {
     expect(by.Bruno.score).toBeCloseTo((1 + 1.2 + 2.9 + 7.3) * ((1 + 4 * 0.82) / 5 / 0.82), 5);
     // the week bounds are São Paulo midnights
     expect(db.at.groupBy.mock.calls[0][0].where.bookedAt).toEqual({ gte: T("2026-12-07T03:00:00Z"), lt: T("2026-12-14T03:00:00Z") });
+    // only ATs Diagnósticas count for M and C
+    expect(db.at.groupBy.mock.calls[0][0].where.type).toBe("DIAGNOSTICO");
+    expect(db.at.findMany.mock.calls[0][0].where.type).toBe("DIAGNOSTICO");
   });
 
   it("uses the stored constants", async () => {

@@ -255,8 +255,8 @@ As 12 perguntas aprovadas (context.md §16) para uma semana. Sem `weekId`, vale 
 - **Hunters:** membros do ciclo da semana com HUNTER ou INGRESSANTE. ATs sem hunter desse ciclo contam em `noHunter`.
 - **Taxas e conversão** (Q4, Q8, Q9): do ciclo até hoje. Resposta pelo toque de origem (`originStep`; 0 = antes do 1º toque); canal e modelo vêm desse toque. Persona = a confirmada no contato.
 - **Avançou** (Q10): o card chegou a uma etapa `countsAsAdvance` ou foi ganho (histórico em `pd_deal_stage`); sem card copiado, vale a etapa da AT.
-- **Hunter da semana** (Q2): o 1º do ranking do Hunter da Semana (segunda a domingo da semana), ou null.
-- **ATs que contam** (B17): toda AT marcada na semana, inclusive cancelada e no-show (o reagendamento não conta de novo). O peso menor delas fica para a pontuação (A5c).
+- **Hunter da semana** (Q2): o hunter do ciclo da semana mais bem colocado no ranking do Hunter da Semana (segunda a domingo), ou null.
+- **ATs que contam** (B17): toda AT Diagnóstica marcada na semana, inclusive cancelada e no-show (o reagendamento não conta de novo). O peso menor delas fica para a pontuação (A5c).
 - **Ritmo** (Q3): ATs marcadas antes de hoje por dia útil já passado, projetado nos dias úteis restantes (hoje conta como restante) e somado ao total; sinal `ok`/`near`/`low` pela projeção (`goalSignal`).
 
 | Método | Rota | Descrição |
@@ -274,7 +274,7 @@ Nota   = Pontos × F
 ```
 
 - **Semana:** segunda 00:00 a domingo 23:59, no fuso da org. Cada evento conta na semana em que aconteceu.
-- **M:** ATs com `bookedAt` na semana.
+- **M:** ATs Diagnósticas com `bookedAt` na semana (C também só conta Diagnósticas).
 - **C e R:** reuniões da semana, lidas do log `at_event`.
   - Remarcação antes do horário move a reunião: a semana original perde a AT.
   - Remarcação depois do horário, ou no-show, vira no-show na data original e abre outra reunião na nova data.

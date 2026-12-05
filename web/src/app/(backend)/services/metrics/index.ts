@@ -116,8 +116,8 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   const [allocations, ats, prospections, weekTouches, resumptionsDue, resumptionsOverdue, reconciliation] = await Promise.all([
     prisma.allocation.findMany({ where: { weekId: week.id }, select: { memberId: true, sector: { select: { name: true } } } }),
     prisma.at.findMany({
-      // a hackathon cycle can overlap a regular one: only this cycle's ATs (and the queue's, which has no cycle yet)
-      where: { bookedAt: { gte: dayStartUtc(startsOn, ctx.timezone), lt: dayStartUtc(addDays(endsOn, 1), ctx.timezone) }, OR: [{ cycleId: week.cycle.id }, { cycleId: null }] },
+      // ATs Diagnósticas (the weekly target); a hackathon cycle can overlap a regular one: only this cycle's ATs (and the queue's)
+      where: { type: "DIAGNOSTICO", bookedAt: { gte: dayStartUtc(startsOn, ctx.timezone), lt: dayStartUtc(addDays(endsOn, 1), ctx.timezone) }, OR: [{ cycleId: week.cycle.id }, { cycleId: null }] },
       select: {
         id: true, hunterId: true, status: true, bookedAt: true, pipedriveDealId: true, pipedriveStageId: true,
         contact: { select: { company: { select: { sector: sectorSelect } } } },
@@ -174,7 +174,8 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     sectors: [...sectors.values()].sort((a, b) => +!a.sectorId - +!b.sectorId || b.ats - a.ats || a.name.localeCompare(b.name)), // no sector last // Q1, Q7
     hunters: byHunter, // Q5, Q6, Q7
     noHunter, // ATs of the week without a hunter of this cycle (queue or another cycle)
-    hunterOfWeek: hunterWeek.ranking[0] ?? null, // Q2 (Hunter da Semana, Monday→Sunday of the week; full ranking at /api/metrics/hunter-week)
+    // Q2: the best-ranked hunter of this cycle (an overlapping hackathon's ingressantes don't win here); full ranking at /api/metrics/hunter-week
+    hunterOfWeek: hunterWeek.ranking.find((r) => memberIds.has(r.memberId)) ?? null,
     advanced: { count: advancedIds.size, of: ats.length }, // Q10
     resumptions: { dueThisWeek: resumptionsDue, overdue: resumptionsOverdue }, // Q11
     reconciliation: reconciliation.total, // Q12

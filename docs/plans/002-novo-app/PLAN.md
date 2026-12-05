@@ -93,6 +93,7 @@ Per screen:
 - [ ] **C1** Separate dev Supabase (user creates it); migrations + seed there.
 - [ ] **C2** ETL `scripts/etl-from-old/` implementing `docs/data-model/mapping.md`:
   - `pg_dump` the old project first;
+  - every imported AT gets its `at_event` log (BOOKED with the meeting time, then reschedules and the outcome): the Hunter da Semana reads C and R only from it;
   - dry-run on dev;
   - ⚠ report;
   - if imported ATs without a card exist: app AT events (realizada / no-show / cancelada / remarcar) for them, moved here from B5;
