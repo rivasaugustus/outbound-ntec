@@ -33,15 +33,16 @@ export function ReconcileCard({ at, hunters, busy, handlers }: {
               : <span className="text-warn-text">não identificado pela skill{at.hunterRaw ? ` (@${at.hunterRaw})` : ""}</span>}
           </p>
         </div>
-        {!at.hunter && (
-          <label className="flex items-center gap-2 text-[13px]">
-            Definir hunter
-            <Select className="h-8 w-48" value="" disabled={busy} onChange={(e) => e.target.value && handlers.onSetHunter(at, e.target.value)} aria-label={`Definir hunter de ${title}`}>
-              <option value="">Escolha</option>
-              {hunters.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
-            </Select>
-          </label>
-        )}
+        {/* stays visible while the AT is in the queue, so a wrong pick can be changed */}
+        <label className="flex items-center gap-2 text-[13px]">
+          {at.hunter ? "Trocar hunter" : "Definir hunter"}
+          <Select className="h-8 w-48" value={at.hunter?.id ?? ""} disabled={busy} aria-label={`Definir hunter de ${title}`}
+            onChange={(e) => e.target.value && e.target.value !== at.hunter?.id && handlers.onSetHunter(at, e.target.value)}>
+            {!at.hunter && <option value="">Escolha</option>}
+            {at.hunter && !hunters.some((h) => h.id === at.hunter!.id) && <option value={at.hunter.id}>{at.hunter.displayName}</option>}
+            {hunters.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </Select>
+        </label>
       </div>
       <div className="flex flex-col gap-2">
         <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Abordagens parecidas</span>

@@ -4,7 +4,7 @@
 - **Updated:** 2026-12-05 (PR #30 merged; B5b PR open).
 - **Current step:** B5b done (PR `feat/b5b-conciliacao` → `dev`); next B5c.
 - **Last completed:** B5b (Conciliação screen, `/conciliacao`, leadership):
-  - One card per AT in the queue: what the skill sent, booking day, meeting, card, hunter (or "não identificado pela skill (@login)" + "Definir hunter" with the cycle's active hunters/ingressantes), up to 3 similar approaches with the level badge and status, "Vincular a esta abordagem", "Escolher outra abordagem" (search dialog, 2+ letters).
+  - One card per AT in the queue: what the skill sent, booking day, meeting, card, hunter (or "não identificado pela skill (@login)" + "Definir hunter" with the cycle's active hunters/ingressantes; stays as "Trocar hunter" while in the queue), up to 3 similar approaches with the level badge and status, "Vincular a esta abordagem", "Escolher outra abordagem" (search dialog, 2+ letters).
   - Linking asks for confirmation (says what changes and that it can't be undone); no undo toast because unlink isn't built. The dialog stays open on failure.
   - Queue count: `GET /api/ats/reconciliation/count` (leadership), `NavRoute.count = "reconciliation"`, `useNavCounts` (fetched only when the nav has the route, refreshed every minute); shown on the ATs icon in the rail and next to the Conciliação tab. Linking or setting a hunter refreshes queue and count.
 - **Next action (resume checklist):**
@@ -79,4 +79,4 @@
 | 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | ca815c2, PR #28 |
 | 2026-12-05 | A4c | pd_* mirror: pure rules (golden tests), syncCards (outbound + AT cards, changed only, stages from /flow, tasks, hunter → member, re-resolved later from pd_deal.hunterRaw/hunterOptionId), wired into webhook + cron, POST /api/pipedrive/sync; migration pd_deal hunter raw (+17 tests); A4 complete | 54476b1, PR #29 |
 | 2026-12-05 | B5a | ATs screen: /api/ats period (week/cycle by São Paulo day) + counts + stage names; table, strip, drawer with event log and Pipedrive lock; no Registrar AT (skill hint) (+10 tests, +3 e2e) | 4531775, PR #30 |
-| 2026-12-05 | B5b | Conciliação screen (level badges, link after confirm, search, set hunter) + queue count in the rail and header tab (/api/ats/reconciliation/count) (+6 tests, +3 e2e) | (this commit) |
+| 2026-12-05 | B5b | Conciliação screen (level badges, link after confirm, search, set hunter) + queue count in the rail and header tab (/api/ats/reconciliation/count) (+5 tests, +3 e2e) | (this commit) |
