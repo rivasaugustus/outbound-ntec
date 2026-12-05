@@ -4,7 +4,7 @@ import { ApiError, notFound } from "@/utils/api/server/apiError";
 import { getBlockStatus } from "@/backend/services/company-blocks";
 import { personNameKey } from "@/lib/outbound/linkedin";
 import { todayInTimezone } from "@/lib/outbound/dates";
-import { rowSelect, toItem, type Actor } from "./list";
+import { nextTouches, rowSelect, toItem, type Actor } from "./list";
 
 export { listContacts, listContactIds, type Actor } from "./list";
 
@@ -37,7 +37,8 @@ export async function getContactDetail(id: string, actor: Actor) {
       select: { id: true, status: true, importedAt: true, closedAt: true, cycle: { select: { code: true } }, member: { select: { displayName: true } }, _count: { select: { touches: true } } },
     }),
   ]);
-  return { ...toItem(row), history, otherApproaches: others };
+  const next = row.status === "IN_CADENCE" ? (await nextTouches([id])).get(id) ?? null : null;
+  return { ...toItem(row, next), history, otherApproaches: others };
 }
 
 /**

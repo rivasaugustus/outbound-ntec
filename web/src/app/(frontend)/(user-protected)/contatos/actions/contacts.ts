@@ -19,6 +19,8 @@ export type ContactItem = {
   touches: ContactTouch[];
   response: { kind: ResponseKind; respondedOn: string; originStep: number | null; round: number } | null;
   pendingResumption: { resumeOn: string } | null;
+  /** Next touch (in cadence only), from the cadence engine. `plannedOn` is "YYYY-MM-DD". */
+  next: { step: number; label: string; channel: Channel; plannedOn: string; late: boolean } | null;
   flags: string[];
 };
 export type ContactPage = { total: number; page: number; pageSize: number; items: ContactItem[] };
@@ -44,6 +46,7 @@ export const fetchContactIds = (f: ContactFilters) => api.get<string[]>(`/api/co
 export const useContactDetail = (approachId: string | null) => useSWR<ContactDetail>(approachId ? `/api/contacts/${approachId}` : null, fetcher);
 export const updateContact = (approachId: string, data: ContactPatch) => api.patch<ContactDetail>(`/api/contacts/${approachId}`, data);
 export const discardContacts = (approachIds: string[]) => api.post<{ discarded: string[]; skipped: number }>("/api/contacts/discard", { approachIds });
+export const markFirstTouchSent = (approachIds: string[]) => api.post<{ marked: string[]; skipped: number; step: string | null }>("/api/touches/first-step", { approachIds });
 export const restoreContacts = (approachIds: string[]) => api.post<{ restored: number }>("/api/contacts/restore", { approachIds });
 
 /** Companies the approach's hunter may give a contact (their prospections), for the drawer. */

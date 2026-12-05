@@ -31,9 +31,9 @@ export type StepDef = { step: number; label: string; channel: Channel; active: b
 
 /**
  * One dash per active step, in the current round: sent, skipped (or WhatsApp with "sem WhatsApp"),
- * next (first open step while in cadence), pending. The overdue (red) dash needs planned dates (A3).
+ * next (first open step while in cadence; red when `overdue`, from the engine's next touch), pending.
  */
-export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: number, status: ApproachStatus, noWhatsapp: boolean): { name: string; state: TouchState }[] {
+export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: number, status: ApproachStatus, noWhatsapp: boolean, overdue = false): { name: string; state: TouchState }[] {
   const byStep = new Map(touches.filter((t) => t.round === round).map((t) => [t.step, t]));
   let nextGiven = status !== "IN_CADENCE";
   return steps.filter((s) => s.active).sort((a, b) => a.step - b.step).map((s) => {
@@ -41,7 +41,7 @@ export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: num
     let state: TouchState = "pending";
     if (t?.sentOn) state = "sent";
     else if (t?.skipped || (noWhatsapp && s.channel === "WHATSAPP")) state = "skip";
-    else if (!nextGiven) { state = "next"; nextGiven = true; }
+    else if (!nextGiven) { state = overdue ? "late" : "next"; nextGiven = true; }
     return { name: s.label, state };
   });
 }
@@ -109,6 +109,13 @@ export function selectionLabel(count: number, all: boolean, total: number, cap: 
 /** Link that selects the whole filter, honest about the cap. */
 export const selectAllLabel = (total: number, cap: number) =>
   total > cap ? `Selecionar os primeiros ${cap} de ${total} do filtro` : `Selecionar todos os ${total} do filtro`;
+
+/** Toast after the bulk first-step mark. */
+export function firstStepMessage(marked: number, skipped: number, step: string | null): string {
+  const name = step ?? "Primeiro toque";
+  const base = marked ? `${name} marcado em ${marked} ${marked === 1 ? "contato" : "contatos"}.` : `Nenhum contato estava em ${name}.`;
+  return skipped && marked ? `${base} ${skipped} ${skipped === 1 ? "ignorado" : "ignorados"} (já passaram de ${name} ou não estão em cadência).` : base;
+}
 
 /** Toast after discarding. */
 export function discardMessage(discarded: number, skipped: number): string {

@@ -15,7 +15,7 @@ const steps: StepDef[] = [
 ];
 const C = (id: string, name: string, o: Partial<ContactItem> = {}, c: Partial<ContactItem["contact"]> = {}): ContactItem => ({
   id, status: "IN_CADENCE", currentRound: 1, connectedOn: D("18"), cadenceStartOn: D("19"), importedAt: D("18"), week: { id: "w7", number: 7 },
-  member: { id: "ana", displayName: "Ana Ribeiro" }, touches: [], response: null, pendingResumption: null, flags: [], ...o,
+  member: { id: "ana", displayName: "Ana Ribeiro" }, touches: [], response: null, pendingResumption: null, next: null, flags: [], ...o,
   contact: {
     id, name, jobTitle: "Gerente de Operações", headline: "", phone: "(11) 98765-1020", noWhatsapp: false,
     company: { id: "h", name: "Hospital Santa Aurora", sector: { name: "Saúde" }, subsector: { name: "Hospitais" } },
@@ -26,7 +26,8 @@ const sent = (step: number, d: string) => ({ step, round: 1, skipped: false, isL
 const items: ContactItem[] = [
   C("1", "Leticia Moraes", { touches: [sent(1, "19"), sent(2, "24")], status: "CONVERSATION", response: { kind: "POSITIVE", respondedOn: D("25"), originStep: 2, round: 1 } }),
   C("2", "Thiago Rocha", { status: "WAITING", cadenceStartOn: null, flags: ["sem empresa", "sem cargo"] }, { company: null, jobTitle: "", personaConfirmed: false }),
-  C("3", "Amanda Furtado", { touches: [sent(1, "19")], flags: ["sem telefone"] }, { phone: null }),
+  C("3", "Amanda Furtado", { touches: [sent(1, "19")], flags: ["sem telefone"], next: { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", plannedOn: "2026-11-20", late: true } }, { phone: null }),
+  C("5", "Rafael Duarte", { touches: [sent(1, "24")], next: { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", plannedOn: "2026-11-25", late: false } }),
   C("4", "Pedro Antunes", { currentRound: 2, pendingResumption: { resumeOn: "2027-01-12T00:00:00.000Z" }, touches: [{ ...sent(1, "19"), round: 1 }] }, { noWhatsapp: true }),
 ];
 const detail: ContactDetail = {
@@ -53,7 +54,7 @@ export function GalleryContatos() {
       <Panel title="Tela: Contatos (B3b, visão da liderança)">
         <div className="flex flex-col gap-[18px]">
           <ContactFiltersBar value={filters} onChange={setFilters} weeks={[{ id: "w7", number: 7 }, { id: "w8", number: 8 }]} hunters={[{ id: "ana", name: "Ana Ribeiro" }, { id: "bruno", name: "Bruno Lima" }]} />
-          {selected.size > 0 && <BulkBar label={selectionLabel(selected.size, false, 312, 1000)} selectAll="Selecionar todos os 312 do filtro" busy={false} onSelectAll={() => toast("Todos do filtro")} onClear={() => setSelected(new Set())} onDiscard={() => toast.success("Descartados.")} />}
+          {selected.size > 0 && <BulkBar label={selectionLabel(selected.size, false, 312, 1000)} selectAll="Selecionar todos os 312 do filtro" busy={false} onSelectAll={() => toast("Todos do filtro")} onClear={() => setSelected(new Set())} onDiscard={() => toast.success("Descartados.")} onMarkFirst={() => toast("Marcar LinkedIn 1")} />}
           <ContactsTable items={items} steps={steps} leader selected={selected} allSelected={false} onToggle={toggle} onTogglePage={() => setSelected(new Set(items.map((i) => i.id)))} onOpen={(r) => toast(`Abrir ${r.contact.name}`)} />
           <Pager page={1} pageSize={50} total={312} onPage={(p) => toast(`Página ${p}`)} />
           <CadenceLegend />

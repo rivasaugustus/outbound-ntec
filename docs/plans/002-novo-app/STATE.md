@@ -1,13 +1,14 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #18 merged; B3b PR open).
-- **Current step:** B3b Contatos done (PR `feat/b3b-contatos` → `dev`); B3 complete. A3 next.
-- **Last completed:** B3b: Contatos (filters, server pager, bulk select incl. "todos do filtro" capped at 1000, Descartar with undo), contact drawer (edit, timeline, other approaches), generic `DataTable` + `Pager`. Discard now only touches WAITING/IN_CADENCE and returns the changed ids (undo restores exactly those); discarded contacts are hidden unless Situação = Descartado.
+- **Updated:** 2026-12-05 (PR #19 merged; A3a PR open).
+- **Current step:** A3a done (PR `feat/a3a-cadence-queue` → `dev`); A3b next.
+- **Last completed:** A3a: cadence engine `lib/outbound/cadence.ts` (business days + holidays, chained planned dates per round, lateness, queue order, day progress; old app cases ported), `services/queue` (context, queue today/history/forecast, mark sent with template stamp + company lock + close on last touch, bulk first step, undo same day). Routes `/api/touches` (POST), `/api/touches/queue` (GET), `/api/touches/first-step` (POST), `/api/touches/[id]` (DELETE), PROSPECTORS only. Contatos: "Próximo envio" column, red overdue dash, bulk "Marcar LinkedIn 1 como enviado hoje".
 - **Next action (resume checklist):**
-  1. User: review/merge the B3b PR.
-  2. Agent: A3 daily cadence (queue, plannedDates in business days, mark sent/skip, render with real values, responses, resumptions, follow-ups). When it lands, also in Contatos: "Próximo envio" column (replaces "Retomada"), red overdue dash in the track (needs `plannedOn` in the list select), bulk "Marcar LinkedIn 1 como enviado hoje".
-  3. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database. Until then Contatos e2e runs on the gallery only.
+  1. User: review/merge the A3a PR.
+  2. Agent: A3b message render: real values for the variables (`render-template.ts`) with the template from `templatePicker` (same as the stamp), missing-data check (company always; [CARGO]/[DOR_DO_SETOR] only if the text uses them), WhatsApp link (`wa.me/55…`). Add it to the queue items.
+  3. Agent: A3c responses (positive → CONVERSATION, negative → DONE; a reply can arrive after CADENCE_FINISHED), retomadas (queue on the date, "retomei" / round 2 via `Resumption.startedRound`, which `roundStartOf` already reads), follow-up tasks.
+  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -30,7 +31,10 @@
 - A1a/A1b not yet exercised against a real DB (no dev Supabase until C1): the 409 mapping for exclusion/check violations (P2039 + SQLSTATE 23P01/23514) is unit-tested on the error shape read from the Prisma 7 runtime. Closing a cycle does not yet write `cycle_snapshot` (A5).
 - Prototype source: Claude artifact "Outbound NTec" (https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ, version 1796044127-1dba).
 - Old app screenshots: `docs/frontend/old-app-screenshots/` (local only, gitignored).
-- Discard (agent decision 2026-12-05, B3b): only WAITING/IN_CADENCE can be discarded; conversation/AT/done are closed by their own flows. This keeps "Desfazer" exact without storing the previous status.
+- Discard (confirmed by the user 2026-12-05, B3b): only WAITING/IN_CADENCE can be discarded; conversation/AT/done are closed by their own flows. This keeps "Desfazer" exact without storing the previous status.
+- Lateness (decision 2026-12-05, A3a, from data-model README `touch` + B10/R5): late = past the touch's own chained planned date; the touches after a late one move along and are on time if done on their new date. The old app compared with the original schedule (every later touch stayed late). The ETL (C2) must compute `isLate` the same way.
+- "Sem WhatsApp" is computed (WhatsApp steps don't apply), not stored as skipped touches, so the flag can be undone. Explicit skips (none in the UI yet) chain from the day they were recorded. Step 1 starts from `cadenceStartOn` (import day), not `connectedOn`.
+- Queue = the hunter's IN_CADENCE approaches from every cycle (B20). Undo = only today's latest touch; reopens a CADENCE_FINISHED close.
 - Contact drawer: `contatos/_components/ContactDrawer` takes an approach id and fetches its own data, so Envios (B4) reuses it. Contatos has no column sorting (the API has no `sort`); the prototype's sort arrows were dropped.
 
 ## Log
@@ -58,4 +62,5 @@
 | 2026-11-30 | A2b | Migration applied to Supabase (agent, as agreed) | — |
 | 2026-11-30 | A2c | Contacts API: list/filters/ids, detail, edit, discard/restore (+12 tests); A2 complete | (this commit) |
 | 2026-11-30 | B3a | Empresas + Importar conexões screens (+5 tests) | (this commit) |
+| 2026-12-05 | A3a | Cadence engine, queue, mark sent/undo/bulk first step; Contatos Próximo envio + overdue dash + bulk LinkedIn 1 (+32 tests) | (this commit) |
 | 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+15 tests, +3 e2e); B3 complete | (this commit) |

@@ -1,0 +1,146 @@
+import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
+
+vi.mock("@/backend/services/db", () => {
+  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() });
+  const db = { approach: m(), touch: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), orgConfig: m(), week: m(), allocation: m(), messageTemplate: m(), $transaction: vi.fn() };
+  db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
+  return { default: db };
+});
+
+import prisma from "@/backend/services/db";
+import { getQueue, markFirstTouchSent, markSent, undoTouch } from "@/backend/services/queue";
+
+const db = prisma as unknown as Record<string, Record<string, Mock>>;
+const D = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
+// Tuesday 13/10/2026, noon in São Paulo
+const NOW = new Date("2026-10-13T15:00:00.000Z");
+const me = { memberId: "ana" };
+const STEPS = [
+  { step: 1, label: "LinkedIn 1", channel: "LINKEDIN", offsetBusinessDays: 0, active: true },
+  { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", offsetBusinessDays: 1, active: true },
+  { step: 3, label: "LinkedIn 2", channel: "LINKEDIN", offsetBusinessDays: 1, active: true },
+  { step: 4, label: "WhatsApp 2", channel: "WHATSAPP", offsetBusinessDays: 1, active: true },
+  { step: 5, label: "LinkedIn 3", channel: "LINKEDIN", offsetBusinessDays: 1, active: true },
+];
+const touch = (step: number, sentOn: string, round = 1) => ({ id: `t${step}`, step, round, sentOn: D(sentOn), skipped: false, createdAt: D(sentOn) });
+const approach = (o: object = {}, contact: object = {}) => ({
+  id: "a1", memberId: "ana", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: D("2026-10-09"), closeReason: null, companyProspectionId: "p1",
+  contact: { noWhatsapp: false, personaId: null, personaSuggestedId: "op", company: { sectorId: "saude", subsectorId: null }, name: "Leticia", ...contact },
+  touches: [touch(1, "2026-10-09")], resumptions: [], ...o,
+});
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.cadenceStep.findMany.mockResolvedValue(STEPS);
+  db.holiday.findMany.mockResolvedValue([]);
+  db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
+  db.week.findFirst.mockResolvedValue({ id: "w1" });
+  db.allocation.findFirst.mockResolvedValue({ experimentVariantId: null });
+  db.messageTemplate.findMany.mockResolvedValue([
+    { id: "default2", step: 2, sectorId: null, personaId: null, experimentVariantId: null },
+    { id: "saude2", step: 2, sectorId: "saude", personaId: null, experimentVariantId: null },
+  ]);
+  db.touch.create.mockImplementation(async ({ data }: { data: object }) => ({ id: "new", ...data }));
+});
+
+describe("markSent", () => {
+  it("writes the next touch: chained plannedOn, late, template of the sector, company lock extended", async () => {
+    db.approach.findUnique.mockResolvedValue(approach());
+    const r = await markSent({ approachId: "a1", step: 2 }, me, NOW);
+    expect(db.touch.create.mock.calls[0][0].data).toMatchObject({
+      approachId: "a1", round: 1, step: 2, channel: "WHATSAPP", plannedOn: D("2026-10-12"), sentOn: D("2026-10-13"), isLate: true, templateId: "saude2",
+    });
+    expect(db.companyProspection.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { lastActivityAt: NOW } });
+    expect(r.finished).toBe(false);
+    expect(r.next).toMatchObject({ step: 3, plannedOn: "2026-10-14" });
+    expect(db.approach.update).not.toHaveBeenCalled();
+  });
+
+  it("refuses another hunter's contact, a step out of order and a contact out of cadence", async () => {
+    db.approach.findUnique.mockResolvedValue(approach({ memberId: "bia" }));
+    await expect(markSent({ approachId: "a1", step: 2 }, me, NOW)).rejects.toMatchObject({ status: 403 });
+    db.approach.findUnique.mockResolvedValue(approach());
+    await expect(markSent({ approachId: "a1", step: 3 }, me, NOW)).rejects.toMatchObject({ status: 409, message: "O próximo toque deste contato é WhatsApp 1" });
+    db.approach.findUnique.mockResolvedValue(approach({ status: "CONVERSATION" }));
+    await expect(markSent({ approachId: "a1", step: 2 }, me, NOW)).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("the last applicable touch closes the approach (sem WhatsApp skips steps 2 and 4)", async () => {
+    db.approach.findUnique.mockResolvedValue(approach({ touches: [touch(1, "2026-10-09"), touch(3, "2026-10-13")] }, { noWhatsapp: true }));
+    const r = await markSent({ approachId: "a1", step: 5 }, me, new Date("2026-10-15T15:00:00.000Z"));
+    expect(r.finished).toBe(true);
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "DONE", closedAt: expect.any(Date), closeReason: "CADENCE_FINISHED" } });
+  });
+
+  it("double click: the unique key becomes 409", async () => {
+    db.approach.findUnique.mockResolvedValue(approach());
+    db.touch.create.mockRejectedValue(Object.assign(new Error("dup"), { code: "P2002" }));
+    await expect(markSent({ approachId: "a1", step: 2 }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Este toque já foi registrado" });
+  });
+});
+
+describe("markFirstTouchSent (bulk LinkedIn 1)", () => {
+  it("marks only approaches waiting for the first step", async () => {
+    db.approach.findMany.mockResolvedValue([approach({ id: "a1", touches: [] }), approach({ id: "a2" })]);
+    expect(await markFirstTouchSent(["a1", "a2"], me, NOW)).toEqual({ marked: ["a1"], skipped: 1, step: "LinkedIn 1" });
+    expect(db.touch.create).toHaveBeenCalledTimes(1);
+    expect(db.touch.create.mock.calls[0][0].data).toMatchObject({ approachId: "a1", step: 1, plannedOn: D("2026-10-09"), isLate: true });
+  });
+  it("404 for an unknown id, 403 for someone else's", async () => {
+    db.approach.findMany.mockResolvedValue([]);
+    await expect(markFirstTouchSent(["a1"], me, NOW)).rejects.toMatchObject({ status: 404 });
+    db.approach.findMany.mockResolvedValue([approach({ memberId: "bia" })]);
+    await expect(markFirstTouchSent(["a1"], me, NOW)).rejects.toMatchObject({ status: 403 });
+  });
+});
+
+describe("undoTouch", () => {
+  const t = (o: object, a: object = {}) => ({ id: "t2", step: 2, round: 1, sentOn: D("2026-10-13"), skipped: false, approach: approach({ touches: [touch(1, "2026-10-09"), touch(2, "2026-10-13")], ...a }), ...o });
+  it("deletes today's latest touch; reopens a cadence it had finished", async () => {
+    db.touch.findUnique.mockResolvedValue(t({}));
+    expect(await undoTouch("t2", me, NOW)).toEqual({ undone: "t2", reopened: false });
+    expect(db.touch.delete).toHaveBeenCalledWith({ where: { id: "t2" } });
+    db.touch.findUnique.mockResolvedValue(t({}, { status: "DONE", closeReason: "CADENCE_FINISHED" }));
+    expect(await undoTouch("t2", me, NOW)).toEqual({ undone: "t2", reopened: true });
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "IN_CADENCE", closedAt: null, closeReason: null } });
+  });
+  it("refuses another day, an older touch, and a contact that already replied", async () => {
+    db.touch.findUnique.mockResolvedValue(t({ sentOn: D("2026-10-12") }));
+    await expect(undoTouch("t2", me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer um envio no mesmo dia" });
+    db.touch.findUnique.mockResolvedValue(t({ id: "t1", step: 1 }));
+    await expect(undoTouch("t1", me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer o último toque do contato" });
+    db.touch.findUnique.mockResolvedValue(t({}, { status: "CONVERSATION" }));
+    await expect(undoTouch("t2", me, NOW)).rejects.toMatchObject({ status: 409 });
+  });
+});
+
+describe("getQueue", () => {
+  const row = (id: string, name: string, touches: object[]) => ({ ...approach({ id, touches }, { name, persona: null, personaSuggested: { id: "op", label: "Owner da Operação" } }) });
+  beforeEach(() => {
+    db.approach.findMany.mockResolvedValue([
+      row("onTime", "Bruno", [touch(1, "2026-10-12")]), // WhatsApp 1 planned 13/10
+      row("late", "Carla", [touch(1, "2026-10-09")]),   // WhatsApp 1 planned 12/10 → late
+      row("later", "Ana", [touch(1, "2026-10-13")]),    // WhatsApp 1 planned 14/10 → not due today
+    ]);
+    db.touch.findMany.mockResolvedValue([{ id: "t9", step: 1, round: 1, isLate: false, approach: { id: "later", contact: { name: "Ana" } } }]);
+  });
+  it("today: due ones, late first; progress counts done + pending; every cycle (no cycle filter)", async () => {
+    const q = await getQueue("ana", undefined, NOW);
+    expect(db.approach.findMany.mock.calls[0][0].where).toEqual({ memberId: "ana", status: "IN_CADENCE" });
+    if (q.mode !== "today") throw new Error(q.mode);
+    expect(q.items.map((i) => [i.approachId, i.late])).toEqual([["late", true], ["onTime", false]]);
+    expect(q.items[0].contact).toMatchObject({ name: "Carla", persona: { label: "Owner da Operação" }, personaConfirmed: false });
+    expect(q.progress).toEqual({ done: 1, pending: 2, late: 1, total: 3 });
+    expect(q.doneToday).toEqual([{ touchId: "t9", approachId: "later", name: "Ana", step: 1, round: 1, isLate: false }]);
+  });
+  it("a future day forecasts by step; a past day shows what was sent", async () => {
+    const f = await getQueue("ana", "2026-10-14", NOW);
+    expect(f).toMatchObject({ mode: "forecast", total: 3 });
+    const h = await getQueue("ana", "2026-10-09", NOW);
+    expect(h).toMatchObject({ mode: "history", sent: 1, late: 0 });
+    expect(db.touch.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { sentOn: D("2026-10-09"), skipped: false, approach: { memberId: "ana" } } }));
+  });
+  it("400 without a person record", async () => {
+    await expect(getQueue(null, undefined, NOW)).rejects.toMatchObject({ status: 400 });
+  });
+});

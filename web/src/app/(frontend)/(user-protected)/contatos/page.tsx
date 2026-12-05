@@ -4,17 +4,17 @@ import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 import { useDebounced } from "@/hooks/useDebounced";
-import { discardContacts, fetchContactIds, restoreContacts, SELECT_ALL_CAP, useContacts, type ContactItem } from "./actions/contacts";
+import { discardContacts, fetchContactIds, markFirstTouchSent, restoreContacts, SELECT_ALL_CAP, useContacts, type ContactItem } from "./actions/contacts";
 import { useCadence } from "@/frontend/(user-protected)/cadencia/actions/cadence";
 import { useCycle } from "@/frontend/(user-protected)/ciclos/actions/cycles";
 import { usePeople } from "@/frontend/(user-protected)/pessoas/actions/people";
-import { discardMessage, EMPTY_FILTERS, selectAllLabel, selectionLabel, type ContactFilters } from "./_utils/contacts";
+import { discardMessage, EMPTY_FILTERS, firstStepMessage, selectAllLabel, selectionLabel, type ContactFilters } from "./_utils/contacts";
 import { LEADERSHIP, PROSPECTORS } from "@/lib/auth/access";
 
 import { Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { CadenceLegend, EmptyState, ErrorState, LoadingState, Pager, toastUndo } from "@/components/app/ui";
+import { CadenceLegend, ConfirmDialog, EmptyState, ErrorState, LoadingState, Pager, toastUndo } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
 import { useApp } from "@/components/app/shell/AppContext";
 import { BulkBar, ContactDrawer, ContactFiltersBar, ContactsTable } from "./_components";
@@ -26,6 +26,9 @@ const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Nã
 export default function ContatosPage() {
   const { me, period } = useApp();
   const leader = me.isAdmin || me.roles.some((r) => LEADERSHIP.includes(r));
+  // only a hunter marks touches, and only on their own contacts (the leadership view lists everyone's)
+  const canMark = !leader && me.roles.some((r) => PROSPECTORS.includes(r));
+  const [confirmFirst, setConfirmFirst] = useState(false);
   const [filters, setFilters] = useState<ContactFilters>(EMPTY_FILTERS);
   const q = useDebounced(filters.q);
   const query = useMemo(() => ({ ...filters, q }), [filters, q]);
@@ -73,6 +76,16 @@ export default function ContatosPage() {
     } catch (e) { report(e); } finally { setBusy(false); }
   };
 
+  const onMarkFirst = async () => {
+    try {
+      const ids = all ? await fetchContactIds(query) : [...selected];
+      const r = await markFirstTouchSent(ids.slice(0, SELECT_ALL_CAP));
+      clearSelection();
+      await list.mutate();
+      (r.marked.length ? toast.success : toast.error)(firstStepMessage(r.marked.length, r.skipped, r.step));
+    } catch (e) { report(e); throw e; }
+  };
+
   const count = all ? Math.min(total, SELECT_ALL_CAP) : selected.size;
   const noFilters = JSON.stringify(query) === JSON.stringify(EMPTY_FILTERS);
 
@@ -82,7 +95,7 @@ export default function ContatosPage() {
       <ContactFiltersBar value={filters} onChange={onFilters} weeks={weeks} hunters={hunters} />
       {count > 0 && (
         <BulkBar label={selectionLabel(selected.size, all, total, SELECT_ALL_CAP)} selectAll={!all && total > selected.size ? selectAllLabel(total, SELECT_ALL_CAP) : null} busy={busy}
-          onSelectAll={() => setAll(true)} onClear={clearSelection} onDiscard={onDiscard} />
+          onSelectAll={() => setAll(true)} onClear={clearSelection} onDiscard={onDiscard} onMarkFirst={canMark ? () => setConfirmFirst(true) : undefined} />
       )}
       {list.error ? <ErrorState onRetry={() => list.mutate()} />
         : !list.data || !cadence.data ? <LoadingState rows={4} />
@@ -97,6 +110,11 @@ export default function ContatosPage() {
             <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={(p) => { setPage(p); if (!all) setSelected(new Set()); }} />
             <CadenceLegend />
           </>}
+      <ConfirmDialog
+        open={confirmFirst} onOpenChange={setConfirmFirst} danger={false} confirmLabel="Marcar como enviado" onConfirm={onMarkFirst}
+        title={`Marcar LinkedIn 1 como enviado em ${count} ${count === 1 ? "contato" : "contatos"}?`}
+        text="Só os contatos que ainda estão em LinkedIn 1 serão marcados, com a data de hoje. Os próximos toques são calculados a partir de hoje."
+      />
       <ContactDrawer approachId={openId} onClose={() => setOpenId(null)} onSaved={() => list.mutate()} />
     </>
   );
