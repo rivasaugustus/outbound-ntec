@@ -66,7 +66,7 @@ Pattern for each slice:
   - CNs = the **CNs of the active cycle** (no separate list to configure);
   - available = **free for the hunter and for at least 1 CN**, in the **next 10 business days** (holidays from the cadastro), **business hours 8h–18h**;
   - the copied text can fill [DIA_SUGERIDO], and the hunter can still change it by hand.
-  - Still open (ask before modeling): slot length; exact copied-text format (e.g. "terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"); what to show for a CN who hasn't granted the calendar scope yet.
+  - **60-minute** slots; copied text like "terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"; a CN who hasn't granted the calendar scope is **hidden** (decided 2026-12-05).
 
 ## Track B: Frontend (after the prototype comes back)
 - [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screens approved 2026-11-30, decisions in its README.)
