@@ -27,7 +27,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
   db.cadenceStep.findMany.mockResolvedValue([{ step: 1, label: "Conexão", channel: "LINKEDIN", offsetBusinessDays: 0, active: true }]);
-  db.cycleMember.findMany.mockResolvedValue([{ member: { id: "h1", displayName: "Ana", login: "ana" } }, { member: { id: "h2", displayName: "Bruno", login: "bruno" } }]);
+  db.cycleMember.findMany.mockResolvedValue([
+    { roles: ["HUNTER"], cycle: { kind: "CYCLE" }, member: { id: "h1", displayName: "Ana", login: "ana" } },
+    { roles: ["HUNTER"], cycle: { kind: "CYCLE" }, member: { id: "h2", displayName: "Bruno", login: "bruno" } },
+  ]);
   (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: CYCLE, week: S2 });
   db.approach.findMany.mockResolvedValue([]);
   db.at.count.mockReset().mockResolvedValue(0);
@@ -64,11 +67,33 @@ describe("getEvolution", () => {
     expect(w2).toMatchObject({ number: 2, partial: true, ats: 1, targetMet: false, companiesPerHunter: 2, touches: 10, onTime: { pct: 100 }, lateOpen: 1 }); // 0 rebuilt + 1 late now
     expect(e.summary).toEqual({ ats: 3, perWeek: 1.5, best: { number: 1, ats: 2 }, targetMet: 1, closedWithTarget: 1 });
     expect(e.hunters).toEqual([
-      { memberId: "h1", name: "Ana", login: "ana", ats: [1, 1], companies: [10, 4], onTime: [90, 100] },
-      { memberId: "h2", name: "Bruno", login: "bruno", ats: [1, 0], companies: [7, 0], onTime: [70, null] },
+      { memberId: "h1", name: "Ana", login: "ana", prospects: true, ats: [1, 1], companies: [10, 4], onTime: [90, 100] },
+      { memberId: "h2", name: "Bruno", login: "bruno", prospects: true, ats: [1, 0], companies: [7, 0], onTime: [70, null] },
     ]);
     // only weeks already started
     expect(db.week.findMany.mock.calls[0][0].where.startsOn).toEqual({ lte: d("2026-12-16") });
+  });
+});
+
+describe("ingressantes after the hackathon (no company target)", () => {
+  const withIngressante = () => db.cycleMember.findMany.mockResolvedValue([
+    { roles: ["HUNTER"], cycle: { kind: "CYCLE" }, member: { id: "h1", displayName: "Ana", login: "ana" } },
+    { roles: ["INGRESSANTE"], cycle: { kind: "CYCLE" }, member: { id: "h2", displayName: "Bruno", login: "bruno" } },
+  ]);
+  it("Evolução: companies per hunter is over hunters only", async () => {
+    withIngressante();
+    db.week.findMany.mockResolvedValue([S1]);
+    db.companyProspection.groupBy.mockResolvedValue([{ memberId: "h1", prospectedOn: d("2026-12-07"), _count: { _all: 10 } }, { memberId: "h2", prospectedOn: d("2026-12-08"), _count: { _all: 2 } }]);
+    (q.touchesByMemberDay as Mock).mockResolvedValue([]); (q.lateTouchesOf as Mock).mockResolvedValue([]); (q.repliesByDay as Mock).mockResolvedValue([]);
+    const e = await getEvolution({}, NOW);
+    expect(e.weeks[0].companiesPerHunter).toBe(10);
+    expect(e.hunters.map((h) => [h.name, h.prospects, h.companies[0]])).toEqual([["Ana", true, 10], ["Bruno", false, 2]]);
+  });
+  it("Início: no companyTarget for the ingressante; the hackathon gives it back", async () => {
+    withIngressante();
+    expect((await getHome({ memberId: "h2", leader: false, cycleId: "c1" }, NOW)).me).toMatchObject({ companyTarget: null });
+    db.cycleMember.findMany.mockResolvedValue([{ roles: ["INGRESSANTE"], cycle: { kind: "HACKATHON" }, member: { id: "h2", displayName: "Bruno", login: "bruno" } }]);
+    expect((await getHome({ memberId: "h2", leader: false, cycleId: "c1" }, NOW)).me).toMatchObject({ companyTarget: 10 });
   });
 });
 
@@ -98,6 +123,7 @@ describe("getHome", () => {
     db.companyProspection.count.mockResolvedValue(17);
     const h = await getHome({ memberId: null, leader: true, cycleId: null }, NOW);
     expect(h.me).toBeNull();
+    expect(db.at.count.mock.calls.at(-3)?.[0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]); // meetings scoped to the cycle
     expect(h.leadership).toEqual({ hunters: 2, companies: 17, companiesPerHunter: 8.5, lateTouches: 0, atsWithoutCard: 1, meetings: { past: 2, done: 1, noShows: 1 }, reconciliation: 1 });
   });
 });

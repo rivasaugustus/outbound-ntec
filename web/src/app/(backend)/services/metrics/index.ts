@@ -137,7 +137,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     return {
       memberId: h.id, name: h.displayName, login: h.login, sector: sectorOf.get(h.id) ?? null,
       ats: mine.length, advanced: mine.filter((a) => advancedIds.has(a.id)).length, share,
-      companies, prospection: prospectionSignal(companies, week.companyTarget),
+      prospects: h.prospects, companies, prospection: h.prospects ? prospectionSignal(companies, week.companyTarget) : null,
       touches: t.sent, lateTouches: t.late, onTime: rate(t.sent - t.late, t.sent), lateToday: late, severity: lateSeverity(late),
     };
   });

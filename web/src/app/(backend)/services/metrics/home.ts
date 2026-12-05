@@ -24,16 +24,19 @@ export async function getHome(actor: HomeActor, now = new Date()) {
   const range = { gte: week.startsOn, lte: week.endsOn };
   const left = ctx.today > endsOn ? 0 : businessDaysBetween(ctx.today < startsOn ? startsOn : ctx.today, endsOn, ctx.holidays);
 
+  const hunters = await cycleHunters(cycle.id);
   const [teamAts, mine] = await Promise.all([
     prisma.at.count({ where: weekAts }),
     actor.memberId ? memberNumbers(actor.memberId, week.id, weekAts, range, ctx) : null,
   ]);
+  const prospects = !!hunters.find((h) => h.id === actor.memberId)?.prospects;
   return {
     today: ctx.today,
     week: { id: week.id, number: week.number, startsOn, endsOn, atTarget: week.atTarget, companyTarget: week.companyTarget, businessDaysLeft: left },
     team: { ats: teamAts, missing: week.atTarget === null ? null : Math.max(0, week.atTarget - teamAts) },
-    me: mine,
-    leadership: actor.leader ? await leaderNumbers(cycle.id, weekAts, range, ctx, startsOn, endsOn, now) : null,
+    // companyTarget: only for who has it (an ingressante after the hackathon doesn't)
+    me: mine && { ...mine, companyTarget: prospects ? week.companyTarget : null },
+    leadership: actor.leader ? await leaderNumbers(cycle.id, hunters, weekAts, range, ctx, startsOn, endsOn, now) : null,
   };
 }
 
@@ -51,12 +54,12 @@ async function memberNumbers(memberId: string, weekId: string, weekAts: object, 
   };
 }
 
-async function leaderNumbers(cycleId: string, weekAts: object, range: object, ctx: Awaited<ReturnType<typeof loadCadenceContext>>, startsOn: string, endsOn: string, now: Date) {
-  const hunters = await cycleHunters(cycleId);
+async function leaderNumbers(cycleId: string, hunters: Awaited<ReturnType<typeof cycleHunters>>, weekAts: object, range: object, ctx: Awaited<ReturnType<typeof loadCadenceContext>>, startsOn: string, endsOn: string, now: Date) {
   const ids = hunters.map((h) => h.id);
-  const meetings = { type: "DIAGNOSTICO" as const, scheduledCurrent: { gte: dayStartUtc(startsOn, ctx.timezone), lt: dayStartUtc(addDays(endsOn, 1), ctx.timezone) } };
+  const prospectors = hunters.filter((h) => h.prospects).map((h) => h.id);
+  const meetings = { type: "DIAGNOSTICO" as const, OR: [{ cycleId }, { cycleId: null }], scheduledCurrent: { gte: dayStartUtc(startsOn, ctx.timezone), lt: dayStartUtc(addDays(endsOn, 1), ctx.timezone) } };
   const [companies, late, noCard, past, done, noShows, queue] = await Promise.all([
-    prisma.companyProspection.count({ where: { memberId: { in: ids }, prospectedOn: range } }),
+    prisma.companyProspection.count({ where: { memberId: { in: prospectors }, prospectedOn: range } }),
     lateTodayBy(ids, ctx),
     prisma.at.count({ where: { ...weekAts, pipedriveDealId: null } }),
     prisma.at.count({ where: { ...meetings, scheduledCurrent: { ...meetings.scheduledCurrent, lt: now < meetings.scheduledCurrent.lt ? now : meetings.scheduledCurrent.lt } } }),
@@ -66,7 +69,8 @@ async function leaderNumbers(cycleId: string, weekAts: object, range: object, ct
   ]);
   return {
     hunters: hunters.length,
-    companies, companiesPerHunter: mean(companies, hunters.length),
+    // companies against the target: only who has it
+    companies, companiesPerHunter: mean(companies, prospectors.length),
     lateTouches: [...late.values()].reduce((s, v) => s + v, 0),
     atsWithoutCard: noCard,
     // meetings of the week (by meeting date): how many already happened, of those that already passed

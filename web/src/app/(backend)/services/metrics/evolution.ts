@@ -55,10 +55,11 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
     const m = a.hunterId ? mine.get(a.hunterId) : undefined;
     if (m) m.ats[i]++;
   }
+  const prospectors = new Set(hunters.filter((h) => h.prospects).map((h) => h.id));
   for (const p of prospections) {
     const i = at(ymdOf(p.prospectedOn));
     if (i < 0) continue;
-    team.companies[i] += p._count._all;
+    if (prospectors.has(p.memberId)) team.companies[i] += p._count._all; // the mean is over who has the target
     mine.get(p.memberId)!.companies[i] += p._count._all;
   }
   for (const t of touches) {
@@ -80,7 +81,7 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
     return {
       weekId: w.id, number: w.number, startsOn: w.startsOn, endsOn: w.endsOn, partial,
       ats: team.ats[i], atTarget: w.atTarget, targetMet: w.atTarget === null ? null : team.ats[i] >= w.atTarget,
-      companiesPerHunter: mean(team.companies[i], hunters.length), companyTarget: w.companyTarget,
+      companiesPerHunter: mean(team.companies[i], prospectors.size), companyTarget: w.companyTarget,
       touches: team.sent[i], onTime: rate(team.sent[i] - team.late[i], team.sent[i]),
       lateOpen: lateOpenAt(w.endsOn, lateTouches) + (partial ? lateNowTotal : 0),
       replyRate: rate(team.replies[i], team.sent[i]),
@@ -101,7 +102,7 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
     weeks: series,
     hunters: hunters.map((h) => {
       const m = mine.get(h.id)!;
-      return { memberId: h.id, name: h.displayName, login: h.login, ats: m.ats, companies: m.companies, onTime: m.sent.map((s, i) => rate(s - m.late[i], s).pct) };
+      return { memberId: h.id, name: h.displayName, login: h.login, prospects: h.prospects, ats: m.ats, companies: m.companies, onTime: m.sent.map((s, i) => rate(s - m.late[i], s).pct) };
     }),
   };
 }

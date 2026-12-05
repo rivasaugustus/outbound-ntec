@@ -302,6 +302,8 @@ Nota   = Pontos × F
 - **Atrasados em aberto no fim da semana:** reconstruído pelos toques planejados até o fim da semana e enviados depois. Toques nunca enviados (abordagem encerrada) não aparecem, então semanas passadas são um piso. A semana aberta soma os atrasados de agora.
 - **Positiva → AT** = ATs da semana ligadas a uma abordagem sobre as respostas positivas registradas na semana.
 
+**Meta de empresas** (painel, Evolução, Início): vale para os hunters, e para os ingressantes só no hackathon (B20, B21; o protótipo diz que ela não vale para o ingressante depois). Fora disso, o ingressante tem `prospects: false`, `prospection: null` e `companyTarget: null`, e não entra na média de empresas por hunter.
+
 **Início:** só os números do cabeçalho. As listas vêm das telas (fila, ATs, conciliação, retomadas). O bloco `leadership` só vem para quem lidera.
 
 | Método | Rota | Descrição |

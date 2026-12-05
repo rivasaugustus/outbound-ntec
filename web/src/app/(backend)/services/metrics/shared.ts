@@ -4,13 +4,19 @@ import type { AdvanceCard } from "@/lib/outbound/metrics";
 
 // Pieces shared by the panel, Evolução and Início (A5a/A5b).
 
-/** Hunters of a cycle = its members with HUNTER or INGRESSANTE, by name. */
+/**
+ * Hunters of a cycle = its members with HUNTER or INGRESSANTE, by name. `prospects` = the weekly
+ * company target applies (B21): hunters, and ingressantes only in a hackathon (after it they just
+ * continue their cadence, B20; the prototype says the target doesn't apply to them).
+ */
 export async function cycleHunters(cycleId: string) {
   const members = await prisma.cycleMember.findMany({
     where: { cycleId, roles: { hasSome: ["HUNTER", "INGRESSANTE"] } },
-    select: { member: { select: { id: true, displayName: true, login: true } } },
+    select: { roles: true, cycle: { select: { kind: true } }, member: { select: { id: true, displayName: true, login: true } } },
   });
-  return members.map((m) => m.member).sort((a, b) => a.displayName.localeCompare(b.displayName));
+  return members
+    .map((m) => ({ ...m.member, prospects: m.roles.includes("HUNTER") || m.cycle.kind === "HACKATHON" }))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName));
 }
 
 /** Late next touches right now per hunter (IN_CADENCE approaches, same rule as Envios de hoje). */
