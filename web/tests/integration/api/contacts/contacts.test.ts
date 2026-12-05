@@ -49,7 +49,7 @@ describe("/api/contacts", () => {
 
   it("discard / restore take approach ids", async () => {
     as(["HUNTER"]);
-    (svc.discardContacts as Mock).mockResolvedValue({ discarded: 1 });
+    (svc.discardContacts as Mock).mockResolvedValue({ discarded: [ID], skipped: 0 });
     (svc.restoreContacts as Mock).mockResolvedValue({ restored: 1 });
     expect((await discard(req("x", "POST", { approachIds: [ID] }))).status).toBe(200);
     expect((await restore(req("x", "POST", { approachIds: [ID] }))).status).toBe(200);

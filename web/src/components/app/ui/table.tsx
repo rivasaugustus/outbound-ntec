@@ -1,8 +1,8 @@
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-// Styled table (prototype .table-wrap + .t). For simple lists; the full DataTable (search,
-// sorting, bulk selection, pager) comes with Contatos (B3).
+// Styled table (prototype .table-wrap + .t). For simple lists; paginated lists with selection
+// use DataTable (./DataTable.tsx).
 
 export function TableWrap({ className, ...props }: ComponentProps<"div">) {
   return <div className={cn("overflow-x-auto rounded-[20px] border border-panel-border bg-panel-flat", className)} {...props} />;
