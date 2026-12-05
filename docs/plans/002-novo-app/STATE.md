@@ -5,7 +5,7 @@
 - **Current step:** A5a done (PR `feat/a5a-painel-metrics` → `dev`). A5 split in three: A5a Painel semanal API, A5b Evolução series + Início summary, A5c scoring/ranking/Competição + A/B + CSV. Then B6 (screens), B1c, A6+B7.
 - **Last completed:** A5a: `GET /api/metrics/week` (leadership) answers the 12 approved questions for one week (header's week, or the current week of the header's/active cycle). DB aggregation: Prisma counts plus 4 raw queries (`services/metrics/queries.ts`, validated read-only on the live DB); pure rules in `lib/outbound/metrics.ts`. Hunter of the week is provisional (most ATs) until the scoring weights exist. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the A5a PR (no migration). Also answer P2: the scoring weights for the Competição (points per company prospected, touch sent, touch on time, positive reply, AT booked/done/no-show/canceled/advanced); A5c needs them.
+  1. User: review/merge the A5a PR (no migration). P2 partly answered (see Notes): only AT events score; the weights are still open (ask before finishing A5c).
   2. Agent: A5b (weekly series for Evolução + Início summary), branch `feat/a5b-evolucao-metrics` off `dev`, reusing `lib/outbound/metrics.ts`.
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
@@ -14,9 +14,11 @@
 - None.
 
 ## Open questions for the user
+- P2 scoring weights for AT booked, done, no-show, canceled and advanced (user will decide later; A5c keeps them configurable in `scoring_rule`).
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
+- Scoring (user decision 2026-12-05, P2): company prospected, touch sent, touch on time and positive reply **don't score**. AT booked, AT done, AT no-show, AT canceled and AT advanced **score**; weights to be decided later.
 - Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
 - Contacts may be "sem empresa" (user decision 2026-11-30): `contact.companyId` becomes optional in A2b.
 - Template priority (user decision 2026-11-30, old app order): variant › subsector+persona › subsector › sector+persona › sector › persona › default (`lib/outbound/templates.ts`).
