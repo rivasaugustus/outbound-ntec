@@ -11,3 +11,6 @@ export const hunterWeekQuery = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida (AAAA-MM-DD)").optional(),
 });
 export { hunterScoreConfigSchema } from "@/lib/outbound/hunter-score";
+
+// Evolução: the header's cycle, else the active one.
+export const evolutionQuery = z.object({ cycleId: z.string().uuid().optional() });

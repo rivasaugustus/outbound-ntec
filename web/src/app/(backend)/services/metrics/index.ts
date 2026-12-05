@@ -1,14 +1,17 @@
 import prisma from "@/backend/services/db";
 import { getCurrentPeriod } from "@/backend/services/cycles";
 import { countReconciliation } from "@/backend/services/ats";
-import { loadCadenceContext, nextTouchOf, planSelect, ymdOf } from "@/backend/services/queue/context";
+import { loadCadenceContext, ymdOf } from "@/backend/services/queue/context";
 import { addDays, dayStartUtc } from "@/lib/date-only";
 import { ymdDate } from "@/lib/outbound/dates";
 import {
   advanced, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace,
-  type AdvanceCard, type ConversionRow, type ReplyCount,
+  type ConversionRow, type ReplyCount,
 } from "@/lib/outbound/metrics";
 import { getHunterWeek, mondayOf } from "./hunter-week";
+import { advanceCards, cycleHunters, lateTodayBy } from "./shared";
+export { getEvolution } from "./evolution";
+export { getHome, type HomeActor } from "./home";
 export { getHunterWeek, getHunterScoreConfig, updateHunterScoreConfig } from "./hunter-week";
 import { conversionCounts, replyCounts, touchCounts, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";
 
@@ -89,17 +92,6 @@ async function conversion(cycleId: string) {
   };
 }
 
-/** Q10: ATs whose card reached an advance stage, from the mirrored history (pd_deal_stage). */
-async function advanceCards(dealIds: number[]) {
-  const [stages, deals, adv] = await Promise.all([
-    dealIds.length ? prisma.pdDealStage.findMany({ where: { dealId: { in: dealIds } }, select: { dealId: true, stageId: true } }) : [],
-    dealIds.length ? prisma.pdDeal.findMany({ where: { dealId: { in: dealIds } }, select: { dealId: true, status: true } }) : [],
-    prisma.pipedriveStage.findMany({ where: { countsAsAdvance: true }, select: { stageId: true } }),
-  ]);
-  const cards = new Map<number, AdvanceCard>(deals.map((d) => [d.dealId, { status: d.status, stageIds: stages.filter((s) => s.dealId === d.dealId).map((s) => s.stageId) }]));
-  return { cards, advanceStages: new Set(adv.map((s) => s.stageId)) };
-}
-
 export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycleId?: string }, now = new Date()) {
   const ctx = await loadCadenceContext(now);
   const week = await weekOf(weekId, cycleId, ymdDate(ctx.today));
@@ -107,11 +99,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
 
   const startsOn = ymdOf(week.startsOn), endsOn = ymdOf(week.endsOn);
   const range = { gte: week.startsOn, lte: week.endsOn };
-  const members = await prisma.cycleMember.findMany({
-    where: { cycleId: week.cycle.id, roles: { hasSome: ["HUNTER", "INGRESSANTE"] } },
-    select: { member: { select: { id: true, displayName: true, login: true } } },
-  });
-  const hunters = members.map((m) => m.member).sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const hunters = await cycleHunters(week.cycle.id);
   const ids = hunters.map((h) => h.id);
   const [allocations, ats, prospections, weekTouches, resumptionsDue, resumptionsOverdue, reconciliation] = await Promise.all([
     prisma.allocation.findMany({ where: { weekId: week.id }, select: { memberId: true, sector: { select: { name: true } } } }),
@@ -132,9 +120,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   ]);
 
   // Q5 today: each hunter's IN_CADENCE approaches whose next touch is late (same rule as Envios de hoje)
-  const inCadence = await prisma.approach.findMany({ where: { memberId: { in: ids }, status: "IN_CADENCE" }, select: planSelect });
-  const lateToday = new Map<string, number>();
-  for (const a of inCadence) if (nextTouchOf(a, ctx)?.late) lateToday.set(a.memberId, (lateToday.get(a.memberId) ?? 0) + 1);
+  const lateToday = await lateTodayBy(ids, ctx);
 
   const { cards, advanceStages } = await advanceCards(ats.flatMap((a) => (a.pipedriveDealId === null ? [] : [a.pipedriveDealId])));
   const advancedIds = new Set(ats.filter((a) => advanced(a, cards, advanceStages)).map((a) => a.id));
@@ -151,7 +137,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     return {
       memberId: h.id, name: h.displayName, login: h.login, sector: sectorOf.get(h.id) ?? null,
       ats: mine.length, advanced: mine.filter((a) => advancedIds.has(a.id)).length, share,
-      companies, prospection: prospectionSignal(companies, week.companyTarget),
+      prospects: h.prospects, companies, prospection: h.prospects ? prospectionSignal(companies, week.companyTarget) : null,
       touches: t.sent, lateTouches: t.late, onTime: rate(t.sent - t.late, t.sent), lateToday: late, severity: lateSeverity(late),
     };
   });

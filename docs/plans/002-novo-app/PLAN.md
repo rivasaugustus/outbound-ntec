@@ -58,7 +58,7 @@ Pattern for each slice:
   - User decisions 2026-12-05: an AT linked to an approach with no positive reply in its round **records a positive reply** on the booking day (origin = last touch sent), so "respondeu" ≥ "AT marcada"; ATs come **only from the skill** (no in-app "Registrar AT"; Conversas points to the skill).
 - [ ] **A5** Metrics, split in three PRs:
   - [x] **A5a**: the 12 Painel semanal questions (context.md §16) for one week, `GET /api/metrics/week` (leadership). DB aggregation (Prisma counts + 4 raw queries); pure rules in `lib/outbound/metrics.ts` (pace vs target, hunter share, provisional hunter of the week, advanced, top converter). Week numbers by the week's dates; rates and conversion cycle-to-date.
-  - [ ] **A5b**: weekly series (team + per hunter) for Evolução; Início summary.
+  - [x] **A5b**: weekly series (team + per hunter) for Evolução, `GET /api/metrics/evolution`; Início header numbers per caller, `GET /api/metrics/home`. Shared helpers in `services/metrics/shared.ts`.
   - [x] **Hunter da Semana** (added to the A5a PR, user spec 2026-12-05, P2): Nota = Pontos × F (M, R, A, P weighted; attendance factor smoothed with K and T_BAR), Monday→Sunday, ranking with tie-breaks; constants in `org_config.hunterScore` (migration); `GET /api/metrics/hunter-week`, `GET/PUT /api/metrics/hunter-week/config`. Replaces `scoring_rule`.
   - [ ] **A5c**: Competição (cycle ranking built on the weekly Nota; ask how weeks add up); A/B comparison; CSV export (backup).
 - [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:

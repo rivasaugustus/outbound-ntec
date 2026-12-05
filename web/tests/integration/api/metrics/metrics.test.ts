@@ -2,10 +2,12 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 import * as metrics from "@/backend/services/metrics";
 import { as, ID, loggedOut, req } from "../../mocks/access";
 
-vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn() }));
+vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(), getEvolution: vi.fn(), getHome: vi.fn() }));
 
 import * as weekRoute from "@/backend/api/metrics/week/route";
 import * as hunterWeekRoute from "@/backend/api/metrics/hunter-week/route";
+import * as evolutionRoute from "@/backend/api/metrics/evolution/route";
+import * as homeRoute from "@/backend/api/metrics/home/route";
 import * as configRoute from "@/backend/api/metrics/hunter-week/config/route";
 import { DEFAULT_HUNTER_SCORE } from "@/lib/outbound/hunter-score";
 
@@ -60,5 +62,27 @@ describe("Hunter da Semana", () => {
     expect(metrics.updateHunterScoreConfig).toHaveBeenCalledWith({ ...DEFAULT_HUNTER_SCORE, capP: 2 });
     expect((await configRoute.PUT(req("x", "PUT", { ...DEFAULT_HUNTER_SCORE, tBar: 0 }))).status).toBe(400);
     expect((await configRoute.PUT(req("x", "PUT", { wM: 1 }))).status).toBe(400);
+  });
+});
+
+describe("Evolução and Início", () => {
+  it("evolution: leadership only; passes the cycle", async () => {
+    (metrics.getEvolution as Mock).mockResolvedValue({ weeks: [] });
+    as(["INGRESSANTE"]);
+    expect((await evolutionRoute.GET(req("metrics/evolution"))).status).toBe(403);
+    as(["LO"]);
+    expect((await evolutionRoute.GET(req(`metrics/evolution?cycleId=${ID}`))).status).toBe(200);
+    expect(metrics.getEvolution).toHaveBeenCalledWith({ cycleId: ID });
+  });
+  it("home: any logged-in role, with the caller's member, cycle and leadership", async () => {
+    (metrics.getHome as Mock).mockResolvedValue({ week: null });
+    loggedOut();
+    expect((await homeRoute.GET(req("metrics/home"))).status).toBe(401);
+    as(["HUNTER"]);
+    expect((await homeRoute.GET(req("metrics/home"))).status).toBe(200);
+    expect(metrics.getHome).toHaveBeenLastCalledWith({ memberId: "m", leader: false, cycleId: "c" });
+    as(["CN"]);
+    await homeRoute.GET(req("metrics/home"));
+    expect(metrics.getHome).toHaveBeenLastCalledWith({ memberId: "m", leader: true, cycleId: "c" });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { advanced, businessDaysBetween, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace } from "@/lib/outbound/metrics";
+import { advanced, businessDaysBetween, lateOpenAt, mean, weekIndexOf, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace } from "@/lib/outbound/metrics";
 
 const NONE = new Set<string>();
 // week Mon 07/12/2026 → Fri 11/12/2026
@@ -84,5 +84,19 @@ describe("conversion and reply rates (Q4, Q8)", () => {
   });
   it("reply rates over touches sent", () => {
     expect(replyRates({ sent: 40, replies: 6, positive: 2 })).toEqual({ sent: 40, replies: { n: 6, d: 40, pct: 15 }, positive: { n: 2, d: 40, pct: 5 } });
+  });
+});
+
+describe("Evolução helpers (A5b)", () => {
+  const weeks = [{ startsOn: "2026-12-07", endsOn: "2026-12-11" }, { startsOn: "2026-12-14", endsOn: "2026-12-18" }];
+  it("week of a day; weekends between weeks are outside", () => {
+    expect([weekIndexOf(weeks, "2026-12-07"), weekIndexOf(weeks, "2026-12-11"), weekIndexOf(weeks, "2026-12-12"), weekIndexOf(weeks, "2026-12-16"), weekIndexOf(weeks, "2026-12-30")]).toEqual([0, 0, -1, 1, -1]);
+  });
+  it("late open at the end of a week: planned by then, sent after", () => {
+    const late = [{ plannedOn: "2026-12-10", sentOn: "2026-12-14" }, { plannedOn: "2026-12-09", sentOn: "2026-12-10" }, { plannedOn: "2026-12-15", sentOn: "2026-12-21" }];
+    expect([lateOpenAt("2026-12-11", late), lateOpenAt("2026-12-18", late)]).toEqual([1, 1]);
+  });
+  it("mean with one decimal", () => {
+    expect([mean(17, 2), mean(10, 3), mean(5, 0)]).toEqual([8.5, 3.3, null]);
   });
 });

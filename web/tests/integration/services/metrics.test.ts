@@ -29,7 +29,10 @@ beforeEach(() => {
   db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
   db.cadenceStep.findMany.mockResolvedValue([{ step: 1, label: "Conexão", channel: "LINKEDIN", offsetBusinessDays: 0, active: true }, { step: 2, label: "WhatsApp", channel: "WHATSAPP", offsetBusinessDays: 2, active: true }]);
   db.week.findUnique.mockResolvedValue(WEEK);
-  db.cycleMember.findMany.mockResolvedValue([{ member: { id: "h2", displayName: "Bruno", login: "bruno" } }, { member: { id: "h1", displayName: "Ana", login: "ana" } }]);
+  db.cycleMember.findMany.mockResolvedValue([
+    { roles: ["INGRESSANTE"], cycle: { kind: "CYCLE" }, member: { id: "h2", displayName: "Bruno", login: "bruno" } },
+    { roles: ["HUNTER"], cycle: { kind: "CYCLE" }, member: { id: "h1", displayName: "Ana", login: "ana" } },
+  ]);
   db.allocation.findMany.mockResolvedValue([{ memberId: "h1", sector: { name: "Saúde" } }]);
   db.at.findMany.mockResolvedValue([
     { id: "a1", bookedAt: new Date("2026-12-07T14:00:00Z"), hunterId: "h1", status: "DONE", pipedriveDealId: 10, pipedriveStageId: 31, contact: sector("s1", "Saúde"), approach: null },
@@ -75,8 +78,9 @@ describe("getWeekPanel", () => {
     expect(p.sectors).toEqual([{ sectorId: "s1", name: "Saúde", ats: 2 }, { sectorId: "s2", name: "Varejo", ats: 1 }, { sectorId: null, name: "Sem setor", ats: 1 }]);
     // Q7/Q5/Q6 per hunter, sorted by name
     const [ana, bruno] = p.hunters!;
-    expect(ana).toMatchObject({ name: "Ana", sector: "Saúde", ats: 2, advanced: 2, share: 3, companies: 10, prospection: "ok", touches: 20, lateTouches: 5, onTime: { pct: 75 }, lateToday: 0, severity: null });
-    expect(bruno).toMatchObject({ name: "Bruno", sector: null, ats: 1, advanced: 0, companies: 6, prospection: "low", touches: 0, onTime: { pct: null }, lateToday: 1, severity: "low" });
+    expect(ana).toMatchObject({ name: "Ana", prospects: true, sector: "Saúde", ats: 2, advanced: 2, share: 3, companies: 10, prospection: "ok", touches: 20, lateTouches: 5, onTime: { pct: 75 }, lateToday: 0, severity: null });
+    // Bruno is an ingressante after the hackathon: the company target doesn't apply
+    expect(bruno).toMatchObject({ name: "Bruno", sector: null, ats: 1, advanced: 0, prospects: false, companies: 6, prospection: null, touches: 0, onTime: { pct: null }, lateToday: 1, severity: "low" });
     expect(p.noHunter).toBe(1);
     // Q2 = top of the Hunter da Semana ranking, Q10 (card history for a1 and a3; a2 by its own stage), Q11, Q12
     expect(p.hunterOfWeek).toMatchObject({ position: 2, memberId: "h1", score: 9.6 }); // best of this cycle
