@@ -1,13 +1,16 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PRs #23 and #24 merged; B4b PR open).
-- **Current step:** B4b done (PR `feat/b4b-retomadas-quadro` → `dev`); B4c next.
-- **Last completed:** B4b: `/retomadas` (cards due today or late, most overdue first: recomeçar cadência = next round with a toast naming step 1, trocar a data, encerrar with undo via `reopen`, ver ficha → ContactDrawer; "Registrar contato avulso" still deferred). Envios "Quadro" view (Fila/Quadro toggle; one column per step, 30 cards per column, "Enviado" disabled when data is missing, same sent lock). Shared `Board`/`BoardColumn`/`BoardCard` in `components/app/ui` (Conversas and ATs can reuse). `GET /api/resumptions` now returns `{ today, items }` (server's today for the date input).
+- **Updated:** 2026-12-05 (PR #25 merged; B4c PR open).
+- **Current step:** B4c done (PR `feat/b4c-conversas` → `dev`); B4 complete. A4 next.
+- **Last completed:** B4c:
+  - "Registrar resposta" in the contact drawer (any page that opens it). The contact detail returns the server's `today` and `canReply` (its own hunter; WAITING, IN_CADENCE or DONE+CADENCE_FINISHED). It reuses Envios' `ResponseDialog`, "em qual toque" = touches sent in the current round, same undo.
+  - Undoing a reply now makes the retomada it resolved pending again (the reply's `registeredAt` = the retomada's `resumedAt`), so a paused contact stays paused. Before B4c that path was unreachable.
+  - `/conversas`: cards with the reply ("respondeu há N dias no <passo>") and the next open follow-up (tick done, edit, delete; "+N tarefas"). Tabs "Follow-ups de hoje / Atrasados / Todas". "Tarefa de follow-up" dialog (tomorrow by default, not before today). "Ver ficha", "Encerrar" with undo via `reopen`. Every action has an undo toast (tick → `done:false`, delete → recreate). Quadro with two columns, Respondeu / Follow-up.
 - **Next action (resume checklist):**
-  1. User: review/merge the B4b PR. LO fills "Dor" on Setores e portes (still pending from A3b).
-  2. Agent: B4c. First, "Registrar resposta" in `ContactDrawer` (reusing `ResponseDialog`; shown for WAITING / IN_CADENCE / DONE+CADENCE_FINISHED; "em qual toque" from the detail's touches of `currentRound`; add the server's `today` to the contact detail). Today a reply can only be recorded from Envios, for contacts due that day, so replies between touches, after the cadence finished or during a pending retomada have no entry point. Then Conversas (`/api/conversations`, follow-ups CRUD, encerrar with undo via `reopen`; "Marcar AT" waits for A4).
-  3. Then A4 (ATs and Pipedrive), B5 (ATs + Conciliação screens).
+  1. User: review/merge the B4c PR. LO fills "Dor" on Setores e portes (still pending from A3b).
+  2. Agent: A4 (ATs and Pipedrive). An AT booked from a conversation sets AT_BOOKED. Add "Registrar AT" on the Conversas card and the Quadro's third column ("AT marcada", which needs the list to include AT_BOOKED or a separate source). Undoing a response must be blocked once an AT exists.
+  3. Then B5 (ATs + Conciliação screens).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -37,7 +40,7 @@
 - Known gap (A3a): if the LO deactivates every step a contact still had left, its approach stays IN_CADENCE with no next touch (out of the queue). Close those in `saveCadence` (with `reconcileCadence`) or in A5. Toggling "sem WhatsApp" already reconciles (closes/reopens).
 - Queue = the hunter's IN_CADENCE approaches from every cycle (B20). Undo = only today's latest touch; reopens a CADENCE_FINISHED close.
 - Message variables (user decisions 2026-12-05, A3b): [DOR_DO_SETOR] = the company's subsector pain, else its sector's (LO edits on Setores e portes); [RAPPORT] optional (empty → its line is removed); [DIA_SUGERIDO] typed by the hunter. The server sends body + computed values + manual fields + missing; the browser composes the final text. No company is always "missing" (old app `missingForMessage`), even if the text doesn't use it. Old texts with "na/da/com a/entre a [EMPRESA]" are normalized to the agreeing variables.
-- Retomadas (A3c): "Encerrar" mid-cadence closes with `CLOSED_BY_HUNTER` (user decision 2026-12-05), so A3a's reopen paths (reconcile, undo touch), which only touch CADENCE_FINISHED, never reopen it. Closing a retomada on an already finished cadence keeps CADENCE_FINISHED. "Retomar depois" again with one pending = moves its date (old app). A response resolves the pending retomada; undoing that response does not restore it. The prototype's "Registrar contato avulso" is deferred (no model for an off-cadence message yet). Known gap: a reply can't be recorded on a CLOSED_BY_HUNTER approach (the lead writes back after the hunter gave up); supporting it needs `undoResponse` to restore that close. A discarded approach's pending retomada is hidden (list filters resumable statuses) and comes back on restore.
+- Retomadas (A3c): "Encerrar" mid-cadence closes with `CLOSED_BY_HUNTER` (user decision 2026-12-05), so A3a's reopen paths (reconcile, undo touch), which only touch CADENCE_FINISHED, never reopen it. Closing a retomada on an already finished cadence keeps CADENCE_FINISHED. "Retomar depois" again with one pending = moves its date (old app). A response resolves the pending retomada; undoing that response makes it pending again (B4c), unless another one was scheduled since. The prototype's "Registrar contato avulso" is deferred (no model for an off-cadence message yet). Known gap: a reply can't be recorded on a CLOSED_BY_HUNTER approach (the lead writes back after the hunter gave up); supporting it needs `undoResponse` to restore that close. A discarded approach's pending retomada is hidden (list filters resumable statuses) and comes back on restore.
 - Contact drawer: `contatos/_components/ContactDrawer` takes an approach id and fetches its own data, so Envios (B4) reuses it. Contatos has no column sorting (the API has no `sort`); the prototype's sort arrows were dropped.
 
 ## Log
@@ -71,3 +74,4 @@
 | 2026-12-05 | A3c | Responses, retomadas (pause + round 2 + close), conversations, follow-ups; CLOSED_BY_HUNTER + one pending retomada index (+22 tests); A3 complete | (this commit) |
 | 2026-12-05 | B4a | Envios de hoje screen (queue, message fields, copy/WhatsApp, sent/reply/retomar/discard with undo, Feitos hoje, other days); queue items carry track + sector (+8 tests, +3 e2e) | (this commit) |
 | 2026-12-05 | B4b | Retomadas page + Envios Quadro view + shared Board; /api/resumptions returns today (+3 tests, +3 e2e) | (this commit) |
+| 2026-12-05 | B4c | Registrar resposta in the contact drawer (detail returns today + canReply); undoing a reply restores its retomada; /conversas (follow-ups tick/edit/delete, encerrar, tabs, Quadro) (+4 tests, +5 e2e) | (this commit) |
