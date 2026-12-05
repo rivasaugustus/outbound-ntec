@@ -125,7 +125,7 @@ describe("undoTouch", () => {
 });
 
 describe("getQueue", () => {
-  const company = { id: "h", name: "Hospital Santa Aurora", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: "a fila de atendimento" }, subsector: null };
+  const company = { id: "h", name: "Hospital Santa Aurora", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: "a fila de atendimento", name: "Saúde" }, subsector: null };
   const row = (id: string, name: string, touches: object[], co: object | null = company) => ({ ...approach({ id, touches }, { name, id: `c-${id}`, jobTitle: "Gerente", headline: "", phone: "11987651020", persona: null, personaSuggested: { id: "op", label: "Owner da Operação" }, company: co }) });
   beforeEach(() => {
     db.approach.findMany.mockResolvedValue([
@@ -143,8 +143,10 @@ describe("getQueue", () => {
     expect(q.items[0].contact).toMatchObject({ name: "Carla", persona: { label: "Owner da Operação" }, personaConfirmed: false });
     expect(q.progress).toEqual({ done: 1, pending: 2, late: 1, total: 3 });
     expect(q.withMissingData).toBe(0);
-    // the card's company is trimmed to id + name
-    expect(q.items[0].contact.company).toEqual({ id: "h", name: "Hospital Santa Aurora" });
+    // the card's company: id, name and sector names
+    expect(q.items[0].contact.company).toEqual({ id: "h", name: "Hospital Santa Aurora", sector: "Saúde", subsector: null });
+    // the round's track: sent / next / upcoming, for the card and the reply dialog
+    expect(q.items[0].track.map((s) => [s.step, s.state, s.sentOn])).toEqual([[1, "sent", "2026-10-09"], [2, "next", null], [3, "upcoming", null], [4, "upcoming", null], [5, "upcoming", null]]);
     expect(q.doneToday).toEqual([{ touchId: "t9", approachId: "later", name: "Ana", step: 1, round: 1, isLate: false }]);
   });
   it("today's items carry the message: same template as the stamp, computed values, manual fields, missing data", async () => {
@@ -190,7 +192,7 @@ describe("a pending retomada pauses the cadence (A3c)", () => {
     expect(await markFirstTouchSent(["a2"], me, NOW)).toMatchObject({ marked: [], skipped: 1 });
   });
   it("the queue leaves it out; a resolved retomada that started round 2 doesn't pause", async () => {
-    const company = { id: "h", name: "H", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: null }, subsector: null };
+    const company = { id: "h", name: "H", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: null, name: "Saúde" }, subsector: null };
     const c = { name: "Carla", id: "c", jobTitle: "", headline: "", phone: null, persona: null, personaSuggested: null, company };
     db.touch.findMany.mockResolvedValue([]);
     db.approach.findMany.mockResolvedValue([
