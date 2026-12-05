@@ -44,7 +44,7 @@ describe("createResponse", () => {
   it("positive → CONVERSATION; stamps round + origin step, extends the lock, resolves a pending retomada", async () => {
     db.approach.findUnique.mockResolvedValue(approach({ resumptions: [pending] }));
     const r = await createResponse({ approachId: "a1", kind: "POSITIVE", respondedOn: "2026-10-13", originStep: 2 }, me, NOW);
-    expect(db.contactResponse.create.mock.calls[0][0].data).toEqual({ approachId: "a1", round: 1, kind: "POSITIVE", respondedOn: D("2026-10-13"), originStep: 2 });
+    expect(db.contactResponse.create.mock.calls[0][0].data).toEqual({ approachId: "a1", round: 1, kind: "POSITIVE", respondedOn: D("2026-10-13"), originStep: 2, registeredAt: NOW });
     expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "CONVERSATION", closedAt: null, closeReason: null } });
     expect(db.companyProspection.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { lastActivityAt: NOW } });
     expect(db.resumption.updateMany).toHaveBeenCalledWith({ where: { id: "r1", resumedAt: null }, data: { resumedAt: NOW } });
@@ -80,6 +80,16 @@ describe("undoResponse", () => {
     db.contactResponse.findUnique.mockResolvedValue(resp({ kind: "NEGATIVE" }, { status: "DONE", closeReason: "NEGATIVE_REPLY", touches: [touch(1, "2026-10-09"), touch(2, "2026-10-12"), touch(3, "2026-10-13")] }));
     expect((await undoResponse("resp", me, NOW)).status).toBe("DONE");
     expect(db.approach.update).toHaveBeenLastCalledWith({ where: { id: "a1" }, data: { status: "DONE", closedAt: NOW, closeReason: "CADENCE_FINISHED" } });
+  });
+  it("a retomada the reply resolved is pending again (paused stays paused, B4c); not if another is pending", async () => {
+    db.contactResponse.findUnique.mockResolvedValue(resp());
+    db.resumption.findFirst.mockResolvedValue(null);
+    await undoResponse("resp", me, NOW);
+    expect(db.resumption.updateMany).toHaveBeenCalledWith({ where: { approachId: "a1", resumedAt: NOW, startedRound: null }, data: { resumedAt: null } });
+    db.resumption.updateMany.mockClear();
+    db.resumption.findFirst.mockResolvedValue({ id: "r2" });
+    await undoResponse("resp", me, NOW);
+    expect(db.resumption.updateMany).not.toHaveBeenCalled();
   });
   it("refuses another day, a changed status and follow-ups already created", async () => {
     db.contactResponse.findUnique.mockResolvedValue(resp({ registeredAt: new Date("2026-10-12T15:00:00.000Z") }));

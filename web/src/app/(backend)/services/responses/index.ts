@@ -8,7 +8,8 @@ import { loadCadenceContext, ownerOnly, pendingResumption, planOf, planSelect, y
 // "Registrar resposta" (B12, A3c). One per round. Positive → CONVERSATION (follow-ups until the AT);
 // negative → DONE (NEGATIVE_REPLY). A reply can arrive after the cadence finished (CADENCE_FINISHED)
 // or before the first touch (originStep 0). It extends the company lock (B5) and resolves a pending
-// retomada (the contact answered).
+// retomada (the contact answered): its resumedAt = the reply's registeredAt, so undoing the reply
+// can find it and make it pending again.
 
 /** Approaches that can still get a reply: waiting, in cadence, or closed only because the cadence ended. */
 export const canReply = (a: Pick<PlanApproach, "status" | "closeReason">) =>
@@ -32,7 +33,7 @@ export async function createResponse({ approachId, kind, respondedOn, originStep
   try {
     const response = await prisma.$transaction(async (tx) => {
       const r = await tx.contactResponse.create({
-        data: { approachId, round: a.currentRound, kind, respondedOn: ymdDate(respondedOn), originStep },
+        data: { approachId, round: a.currentRound, kind, respondedOn: ymdDate(respondedOn), originStep, registeredAt: now },
         select: { id: true, round: true, kind: true, respondedOn: true, originStep: true },
       });
       await tx.approach.update({ where: { id: approachId }, data: status });
@@ -49,8 +50,8 @@ export async function createResponse({ approachId, kind, respondedOn, originStep
 
 /**
  * "Desfazer" a reply: same day, current round, and nothing happened since (status still the one the
- * reply set, no follow-up). The status goes back to what the cadence says. A retomada the reply
- * resolved stays resolved.
+ * reply set, no follow-up). The status goes back to what the cadence says, and a retomada the reply
+ * resolved is pending again (a paused contact stays paused, B4c).
  */
 export async function undoResponse(id: string, actor: Actor, now = new Date()) {
   const r = await prisma.contactResponse.findUnique({
@@ -72,6 +73,10 @@ export async function undoResponse(id: string, actor: Actor, now = new Date()) {
   await prisma.$transaction(async (tx) => {
     await tx.contactResponse.delete({ where: { id: r.id } });
     await tx.approach.update({ where: { id: a.id }, data: back });
+    // at most one pending (resumption_one_pending): only if none was scheduled since
+    if (!(await tx.resumption.findFirst({ where: { approachId: a.id, resumedAt: null }, select: { id: true } }))) {
+      await tx.resumption.updateMany({ where: { approachId: a.id, resumedAt: r.registeredAt, startedRound: null }, data: { resumedAt: null } });
+    }
   });
   return { undone: r.id, status: back.status };
 }

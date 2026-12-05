@@ -147,7 +147,7 @@ Uma linha por abordagem (contato × hunter × ciclo). Hunter vê só as suas; li
 |---|---|---|
 | GET | `/api/contacts?q=&status=&response=POSITIVE\|NEGATIVE\|NONE&pending=company\|jobTitle\|phone&weekId=&memberId=&cycleId=&resumption=true&page=&pageSize=` | `{ total, page, pageSize, items }`; cada item traz contato, empresa/setor, hunter, persona (`personaConfirmed` falso = "sugerida"), toques, última resposta, retomada pendente e `flags` (sem empresa/cargo/telefone) |
 | GET | `/api/contacts/ids?…` | Ids de tudo que casa com o filtro (até 1000), para "Selecionar todos os N" |
-| GET | `/api/contacts/:approachId` | Ficha: dados + histórico (toques com modelo/versão, respostas, retomadas, follow-ups) + outras abordagens da mesma pessoa |
+| GET | `/api/contacts/:approachId` | Ficha: dados + histórico (toques com modelo/versão, respostas, retomadas, follow-ups, `closeReason`) + outras abordagens da mesma pessoa; `today` (do servidor) e `canReply` (o próprio hunter, em espera, em cadência ou com a cadência concluída: "Registrar resposta" na ficha) |
 | PATCH | `/api/contacts/:approachId` | `name`, `jobTitle`, `phone`, `companyId` (do hunter e não bloqueada; num contato "sem empresa" começa a cadência hoje), `personaId` (`null` volta a "sugerida"), `noWhatsapp` |
 | POST | `/api/contacts/discard` | `{ approachIds }`: sai da fila (status `DISCARDED`) |
 | POST | `/api/contacts/restore` | `{ approachIds }`: desfaz o descarte |
@@ -162,7 +162,7 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 | POST | `/api/touches/first-step` | `{ approachIds }` (até 1000): "Marcar LinkedIn 1 como enviado hoje"; os que não estão no passo 1 são pulados |
 | DELETE | `/api/touches/:id` | Desfaz o envio de hoje (só o último toque do contato) |
 | POST | `/api/responses` | `{ approachId, kind: POSITIVE\|NEGATIVE, respondedOn, originStep }` (0 = antes do 1º toque; senão um passo enviado na rodada). Positiva → `CONVERSATION`; negativa → `DONE` (`NEGATIVE_REPLY`). Aceita depois do fim da cadência. Uma por rodada (409). Resolve a retomada pendente |
-| DELETE | `/api/responses/:id` | Desfaz no mesmo dia, se nada mudou depois (sem follow-ups); o status volta ao que a cadência diz |
+| DELETE | `/api/responses/:id` | Desfaz no mesmo dia, se nada mudou depois (sem follow-ups); o status volta ao que a cadência diz e a retomada que a resposta resolveu volta a ficar pendente |
 | GET | `/api/resumptions` | `{ today, items }`: retomadas que vencem até hoje (`lateDays`, último toque, motivo), as mais atrasadas primeiro |
 | POST | `/api/resumptions` | `{ approachId, resumeOn, reason? }` "Retomar depois" (em cadência ou cadência terminada); se já houver uma pendente, troca a data |
 | PATCH | `/api/resumptions/:id` | `{ action: "reschedule", resumeOn }` \| `{ action: "restart" }` (rodada seguinte, passo 1 hoje) \| `{ action: "close" }` (`DONE`, `CLOSED_BY_HUNTER`; cadência já terminada fica como está) \| `{ action: "reopen" }` (desfaz o "Encerrar" no mesmo dia) |
