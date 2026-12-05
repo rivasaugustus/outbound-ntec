@@ -3,19 +3,13 @@ import type { MarkSentInput } from "@/backend/schemas";
 import { ApiError, isUniqueViolation, notFound } from "@/utils/api/server/apiError";
 import { resolveTemplate } from "@/lib/outbound/templates";
 import { ymdDate } from "@/lib/outbound/dates";
-import { loadCadenceContext, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
+import { ddmm } from "@/lib/date-only";
+import { loadCadenceContext, nextTouchOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
+import { ownerOnly, type Actor } from "./actor";
 
 // Marking touches (A3). A touch is written only when it is done: plannedOn = its chained planned
 // date at that moment, isLate = sent after it (B10). Each touch stamps the template it used (B9),
 // extends the company lock (B5), and the last applicable touch closes the approach (CADENCE_FINISHED).
-
-type Actor = { memberId: string | null };
-
-function ownerOnly(a: { memberId: string } | null, actor: Actor) {
-  if (!a) throw notFound("Contato");
-  if (!actor.memberId) throw new ApiError(400, "Seu usuário não tem cadastro de pessoa: peça ao GC");
-  if (a.memberId !== actor.memberId) throw new ApiError(403, "Este contato é de outro hunter");
-}
 
 /**
  * Picks the template a contact gets for a step today: the hunter's A/B variant for the week, then
@@ -41,6 +35,8 @@ type TemplatePick = Awaited<ReturnType<typeof templatePicker>>;
  */
 function buildTouch(a: PlanApproach, step: number, ctx: CadenceContext, pick: TemplatePick, now: Date) {
   if (a.status !== "IN_CADENCE") throw new ApiError(409, "Este contato não está em cadência");
+  const paused = pendingResumption(a);
+  if (paused) throw new ApiError(409, `Este contato tem retomada marcada para ${ddmm(ymdOf(paused.resumeOn))}`);
   const next = planOf(a, ctx)?.next;
   if (!next) throw new ApiError(409, "Este contato não tem toque pendente");
   if (next.step !== step) throw new ApiError(409, `O próximo toque deste contato é ${next.label}`);
@@ -88,7 +84,7 @@ export async function markFirstTouchSent(approachIds: string[], actor: Actor, no
   const first = ctx.steps.filter((s) => s.active).sort((x, y) => x.step - y.step)[0];
   if (!first) return { marked: [], skipped: rows.length, step: null };
   const pick = await templatePicker(actor.memberId!, ctx.today);
-  const todo = rows.filter((a) => a.status === "IN_CADENCE" && planOf(a, ctx)?.next?.step === first.step).map((a) => ({ a, ...buildTouch(a, first.step, ctx, pick, now) }));
+  const todo = rows.filter((a) => a.status === "IN_CADENCE" && nextTouchOf(a, ctx)?.step === first.step).map((a) => ({ a, ...buildTouch(a, first.step, ctx, pick, now) }));
   const prospections = [...new Set(todo.map((x) => x.a.companyProspectionId).filter((id): id is string => !!id))];
   const finished = todo.filter((x) => x.finished).map((x) => x.a.id);
   if (todo.length) {

@@ -69,6 +69,7 @@ enum CloseReason {
   CONVERSATION_CLOSED
   AT_BOOKED
   DISCARDED
+  CLOSED_BY_HUNTER // encerrado pelo hunter no meio da cadência (Retomadas, A3c)
 }
 
 enum ResponseKind {
@@ -648,6 +649,7 @@ model Resumption {
 
   @@index([resumeOn])
   @@index([approachId])
+  // + índice único parcial resumption_one_pending (approachId) WHERE resumedAt IS NULL (integrity.sql)
   @@map("resumption")
 }
 

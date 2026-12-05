@@ -2,11 +2,12 @@ import prisma from "@/backend/services/db";
 import { ApiError } from "@/utils/api/server/apiError";
 import { dayProgress, dueOn, type NextTouch, type Ymd } from "@/lib/outbound/cadence";
 import { ymdDate } from "@/lib/outbound/dates";
-import { loadCadenceContext, planOf, planSelect } from "./context";
+import { loadCadenceContext, nextTouchOf, planSelect } from "./context";
 import { messageContactSelect, messageMaker, type ItemMessage } from "./messages";
 
 export { markSent, markFirstTouchSent, undoTouch, templatePicker } from "./touches";
-export { loadCadenceContext, planOf, planSelect, type CadenceContext, type PlanApproach } from "./context";
+export { loadCadenceContext, nextTouchOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
+export { ownerOnly, type Actor } from "./actor";
 export { reconcileCadence } from "./reconcile";
 
 // Envios de hoje (A3, B10). The queue is the hunter's IN_CADENCE approaches from every cycle
@@ -29,7 +30,7 @@ async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = f
   const rows = await prisma.approach.findMany({ where: { memberId, status: "IN_CADENCE" }, select: { ...planSelect, contact: { select: contactSelect } } });
   const make = withMessages ? await messageMaker(memberId, ctx, now) : null;
   const entries = rows.flatMap((a) => {
-    const next = planOf(a, ctx)?.next;
+    const next = nextTouchOf(a, ctx);
     if (!next) return [];
     const { id, name, jobTitle, headline, phone, noWhatsapp, company, persona, personaSuggested } = a.contact;
     const contact: QueueContact = { id, name, jobTitle, headline, phone, noWhatsapp, company: company && { id: company.id, name: company.name }, persona: persona ?? personaSuggested, personaConfirmed: !!persona };
