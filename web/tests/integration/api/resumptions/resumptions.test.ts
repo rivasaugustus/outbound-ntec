@@ -16,7 +16,7 @@ describe("/api/resumptions", () => {
     as(["CN"]);
     expect((await GET(req("x"))).status).toBe(403);
     as(["HUNTER"]);
-    (svc.listDueResumptions as Mock).mockResolvedValue([]);
+    (svc.listDueResumptions as Mock).mockResolvedValue({ today: "2026-12-05", items: [] });
     expect((await GET(req("x"))).status).toBe(200);
     expect(svc.listDueResumptions).toHaveBeenCalledWith("m");
     (svc.createResumption as Mock).mockResolvedValue({ resumption: {}, updated: false });

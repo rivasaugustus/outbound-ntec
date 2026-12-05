@@ -163,7 +163,7 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 | DELETE | `/api/touches/:id` | Desfaz o envio de hoje (só o último toque do contato) |
 | POST | `/api/responses` | `{ approachId, kind: POSITIVE\|NEGATIVE, respondedOn, originStep }` (0 = antes do 1º toque; senão um passo enviado na rodada). Positiva → `CONVERSATION`; negativa → `DONE` (`NEGATIVE_REPLY`). Aceita depois do fim da cadência. Uma por rodada (409). Resolve a retomada pendente |
 | DELETE | `/api/responses/:id` | Desfaz no mesmo dia, se nada mudou depois (sem follow-ups); o status volta ao que a cadência diz |
-| GET | `/api/resumptions` | Retomadas que vencem até hoje (`lateDays`, último toque, motivo), as mais atrasadas primeiro |
+| GET | `/api/resumptions` | `{ today, items }`: retomadas que vencem até hoje (`lateDays`, último toque, motivo), as mais atrasadas primeiro |
 | POST | `/api/resumptions` | `{ approachId, resumeOn, reason? }` "Retomar depois" (em cadência ou cadência terminada); se já houver uma pendente, troca a data |
 | PATCH | `/api/resumptions/:id` | `{ action: "reschedule", resumeOn }` \| `{ action: "restart" }` (rodada seguinte, passo 1 hoje) \| `{ action: "close" }` (`DONE`, `CLOSED_BY_HUNTER`; cadência já terminada fica como está) \| `{ action: "reopen" }` (desfaz o "Encerrar" no mesmo dia) |
 | GET | `/api/conversations` | Abordagens em conversa: resposta (via qual toque), próximo follow-up (`late`), sem follow-up primeiro |

@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #22 merged; both A3 migrations applied to Supabase; B4a PR open; plan PR #23 open).
-- **Current step:** B4a done (PR `feat/b4a-envios` → `dev`); B4b next.
-- **Last completed:** B4a Envios de hoje: `/envios` with day navigation (server's today; past = history, future = forecast), tabs per step (late first), progress, 50 per tab, LinkedIn 1 big-batch banner → Contatos; card with track, flags, template code, message preview, [RAPPORT]/[DIA_SUGERIDO] fields (kept per approach+round+step), copy/Abrir WhatsApp only when nothing is missing, "Completar dados" → ContactDrawer; mark sent with undo; reply dialog (origin step = sent steps, default last) with undo; retomar depois; more actions (editar, retomar, sem WhatsApp with undo, descartar with undo); Feitos hoje with undo. Backend: queue items carry `track` and the company's sector names.
+- **Updated:** 2026-12-05 (PRs #23 and #24 merged; B4b PR open).
+- **Current step:** B4b done (PR `feat/b4b-retomadas-quadro` → `dev`); B4c next.
+- **Last completed:** B4b: `/retomadas` (cards due today or late, most overdue first: recomeçar cadência = next round with a toast naming step 1, trocar a data, encerrar with undo via `reopen`, ver ficha → ContactDrawer; "Registrar contato avulso" still deferred). Envios "Quadro" view (Fila/Quadro toggle; one column per step, 30 cards per column, "Enviado" disabled when data is missing, same sent lock). Shared `Board`/`BoardColumn`/`BoardCard` in `components/app/ui` (Conversas and ATs can reuse). `GET /api/resumptions` now returns `{ today, items }` (server's today for the date input).
 - **Next action (resume checklist):**
-  1. User: review/merge the B4a PR and the plan PR #23. LO fills "Dor" on Setores e portes (still pending from A3b).
-  2. Agent: B4b Retomadas page (`/api/resumptions`: restart round 2, trocar a data, encerrar with undo) + the Envios "Quadro" view.
-  3. Agent: B4c Conversas (`/api/conversations`, follow-ups CRUD, encerrar with undo; "Marcar AT" waits for A4).
+  1. User: review/merge the B4b PR. LO fills "Dor" on Setores e portes (still pending from A3b).
+  2. Agent: B4c Conversas (`/api/conversations`, follow-ups CRUD, encerrar with undo via `reopen`; "Marcar AT" waits for A4).
+  3. Then A4 (ATs and Pipedrive), B5 (ATs + Conciliação screens).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -70,3 +70,4 @@
 | 2026-12-05 | A3b | Message render (variables, missing data, WhatsApp link) on queue items; sector pain + Setores "Dor" (+15 tests, +1 e2e) | (this commit) |
 | 2026-12-05 | A3c | Responses, retomadas (pause + round 2 + close), conversations, follow-ups; CLOSED_BY_HUNTER + one pending retomada index (+22 tests); A3 complete | (this commit) |
 | 2026-12-05 | B4a | Envios de hoje screen (queue, message fields, copy/WhatsApp, sent/reply/retomar/discard with undo, Feitos hoje, other days); queue items carry track + sector (+8 tests, +3 e2e) | (this commit) |
+| 2026-12-05 | B4b | Retomadas page + Envios Quadro view + shared Board; /api/resumptions returns today (+3 tests, +3 e2e) | (this commit) |

@@ -110,7 +110,8 @@ describe("retomadas", () => {
       approach: { id: `a-${id}`, currentRound: 1, status: "IN_CADENCE", touches: [{ step: 2, round: 1, sentOn: D("2026-10-01") }], contact: { id: "c", name, jobTitle: "", headline: "", phone: null, company: null, persona: null, personaSuggested: null } },
     });
     db.resumption.findMany.mockResolvedValue([row("x", "Bruno", "2026-10-13"), row("y", "Ana", "2026-10-10")]);
-    const items = await listDueResumptions("ana", NOW);
+    const { today, items } = await listDueResumptions("ana", NOW);
+    expect(today).toBe("2026-10-13");
     expect(db.resumption.findMany.mock.calls[0][0].where).toEqual({
       resumedAt: null, resumeOn: { lte: D("2026-10-13") },
       approach: { memberId: "ana", OR: [{ status: "IN_CADENCE" }, { status: "DONE", closeReason: "CADENCE_FINISHED" }] },
