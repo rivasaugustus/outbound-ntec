@@ -27,7 +27,7 @@ export const hunterOf = (a: Pick<AtItem, "hunter" | "hunterRaw">) => a.hunter?.d
 export const cnOf = (a: Pick<AtItem, "cn" | "cnRaw">) => a.cn?.displayName ?? (a.cnRaw ? `@${a.cnRaw}` : "—");
 
 const ddmm = (ymd: string) => `${ymd.slice(8, 10)}/${ymd.slice(5, 7)}`;
-/** "S08 · 16/11 a 22/11" or "Ciclo 26.2". */
+/** "S08 · 16/11 a 22/11" or "Ciclo 26.2" (the header already shows the week; the screen shows the cycle line). */
 export function periodTitle(p: AtPeriod): string {
   if (!p) return "Nenhum ciclo ativo";
   if (p.week) return `S${String(p.week.number).padStart(2, "0")} · ${ddmm(p.week.startsOn)} a ${ddmm(p.week.endsOn)}`;

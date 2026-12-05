@@ -4,7 +4,7 @@
 - **Updated:** 2026-12-05 (PR #29 merged, migration `20261205000400_pd_deal_hunter_raw` applied; B5a PR open).
 - **Current step:** B5a done (PR `feat/b5-ats-screens` → `dev`); next B5b.
 - **Last completed:** B5a (ATs screen, `/ats`):
-  - `GET /api/ats` now returns `{ today, period, counts, items }` with `period=week|cycle` (active cycle; week = the one containing today, by São Paulo day via `dayStartUtc` in `lib/date-only`; no such week → cycle) and `stageName` on items and events.
+  - `GET /api/ats` now returns `{ today, period, counts, items }` with `period=week|cycle` + the header's `cycleId`/`weekId` from the app shell (fallback: active cycle and the week containing today), filtered by São Paulo day via `dayStartUtc` in `lib/date-only`; no week → cycle and `stageName` on items and events.
   - Screen: Semana/Ciclo, KPI strip (no-show alert; "Remarcadas" = ATs moved at least once), table (Hunter column hidden for hunters; raw `@login` when the skill's login has no member), drawer (data, queue banner with "Conciliar" for leadership, Pipedrive lock banner, timeline of every event type with reason and origin). Card number shown without a link (no Pipedrive domain in config).
   - No "Registrar AT": the empty state and the footer point to the criar-card skill.
 - **Next action (resume checklist):**
@@ -79,4 +79,4 @@
 | 2026-12-05 | A4a | Skill endpoint (old contract), AT linking (AT_BOOKED + auto positive reply), summary from the log, AT list/detail, reconciliation queue + link + set hunter; migration at.hunterRaw/cnRaw (+33 tests) | (this commit) |
 | 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | ca815c2, PR #28 |
 | 2026-12-05 | A4c | pd_* mirror: pure rules (golden tests), syncCards (outbound + AT cards, changed only, stages from /flow, tasks, hunter → member, re-resolved later from pd_deal.hunterRaw/hunterOptionId), wired into webhook + cron, POST /api/pipedrive/sync; migration pd_deal hunter raw (+17 tests); A4 complete | 54476b1, PR #29 |
-| 2026-12-05 | B5a | ATs screen: /api/ats period (week/cycle by São Paulo day) + counts + stage names; table, strip, drawer with event log and Pipedrive lock; no Registrar AT (skill hint) (+9 tests, +3 e2e) | (this commit) |
+| 2026-12-05 | B5a | ATs screen: /api/ats period (week/cycle by São Paulo day) + counts + stage names; table, strip, drawer with event log and Pipedrive lock; no Registrar AT (skill hint) (+10 tests, +3 e2e) | (this commit) |

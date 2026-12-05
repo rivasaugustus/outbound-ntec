@@ -17,11 +17,11 @@ const SKILL_HINT = "As ATs chegam pela skill criar-card: cole a Ficha de AT no c
 // ATs (B5a, prototype 5.8): the week's or the cycle's ATs with the numbers strip; hunters see their
 // own. No "Registrar AT" (user decision 2026-12-05): ATs come only from the criar-card skill.
 export default function AtsPage() {
-  const { me } = useApp();
+  const { me, period: shell } = useApp();
   const leader = me.isAdmin || me.roles.some((r) => LEADERSHIP.includes(r));
   const [period, setPeriod] = useState<"week" | "cycle">("week");
   const [openId, setOpenId] = useState<string | null>(null);
-  const list = useAts(period);
+  const list = useAts(period, { cycleId: shell.cycle?.id, weekId: shell.week?.id });
   const detail = useAt(openId);
   const items = list.data?.items ?? [];
 
@@ -35,7 +35,7 @@ export default function AtsPage() {
         : !list.data ? <LoadingState rows={4} />
         : (
           <div className="flex flex-col gap-3.5">
-            <p className="text-[13px] text-muted-foreground">{periodTitle(list.data.period)}</p>
+            {list.data.period?.kind !== "week" && <p className="text-[13px] text-muted-foreground">{periodTitle(list.data.period)} inteiro</p>}
             <KpiStrip items={stripOf(list.data.counts)} />
             {items.length === 0
               ? <EmptyState icon={CalendarCheck} title={period === "week" ? "Nenhuma AT nesta semana" : "Nenhuma AT neste ciclo"} text={SKILL_HINT} />

@@ -159,7 +159,7 @@ describe("list and detail scope", () => {
   });
 
   const row = (o: object) => ({ id: "a", status: "SCHEDULED", approachId: "ap", pipedriveStageId: null, hunter: null, _count: { events: 0 }, ...o });
-  const CYCLE = { id: "c26", code: "26.2", name: "Ciclo 26.2", weeks: [{ number: 8, startsOn: D("2026-11-16"), endsOn: D("2026-11-22") }] };
+  const CYCLE = { id: "c26", code: "26.2", name: "Ciclo 26.2", weeks: [{ id: "w7", number: 7, startsOn: D("2026-11-09"), endsOn: D("2026-11-15") }, { id: "w8", number: 8, startsOn: D("2026-11-16"), endsOn: D("2026-11-22") }] };
 
   it("week: bookings from 00:00 of the first day to 23:59 of the last day in São Paulo; counts and stage names", async () => {
     db.cycle.findFirst.mockResolvedValue(CYCLE);
@@ -173,6 +173,16 @@ describe("list and detail scope", () => {
     expect(r.today).toBe("2026-11-18");
     expect(r.counts).toEqual({ booked: 4, done: 1, noShow: 1, canceled: 1, rescheduled: 1, inQueue: 1 });
     expect(r.items.map((a) => a.stageName)).toEqual(["AT Diag. Agendada", null, "etapa 999", null]);
+  });
+  it("the header's cycle and week win over the active cycle and today", async () => {
+    db.at.findMany.mockResolvedValue([]);
+    db.cycle.findUnique.mockResolvedValue(CYCLE);
+    const r = await listAts({ period: "week", cycleId: "c26", weekId: "w7" }, { memberId: "lo", leader: true }, NOW);
+    expect(db.cycle.findUnique.mock.calls[0][0].where).toEqual({ id: "c26" });
+    expect(r.period).toMatchObject({ kind: "week", week: { number: 7 } });
+    expect(db.at.findMany.mock.calls[0][0].where).toEqual({ bookedAt: { gte: new Date("2026-11-09T03:00:00Z"), lt: new Date("2026-11-16T03:00:00Z") } });
+    await listAts({ period: "cycle", cycleId: "c26" }, { memberId: "lo", leader: true }, NOW);
+    expect(db.at.findMany.mock.calls[1][0].where).toEqual({ cycleId: "c26" });
   });
   it("cycle, or week with no week containing today → the whole active cycle; no active cycle → nothing", async () => {
     db.at.findMany.mockResolvedValue([]);

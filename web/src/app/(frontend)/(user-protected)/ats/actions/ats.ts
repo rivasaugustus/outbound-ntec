@@ -26,5 +26,9 @@ export type AtEvent = {
 };
 export type AtDetail = AtItem & { jobTitleRaw: string | null; events: AtEvent[]; pipedriveActivities: { kind: string; activityId: number }[] };
 
-export const useAts = (period: "week" | "cycle") => useSWR<AtList>(`/api/ats?period=${period}`, fetcher);
+/** The header's cycle and week (app shell) drive the period, so the screen never disagrees with it. */
+export function useAts(period: "week" | "cycle", ids: { cycleId?: string; weekId?: string }) {
+  const q = new URLSearchParams({ period, ...(ids.cycleId && { cycleId: ids.cycleId }), ...(period === "week" && ids.weekId && { weekId: ids.weekId }) });
+  return useSWR<AtList>(`/api/ats?${q}`, fetcher);
+}
 export const useAt = (id: string | null) => useSWR<AtDetail>(id ? `/api/ats/${id}` : null, fetcher);

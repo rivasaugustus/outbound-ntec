@@ -15,7 +15,7 @@ export { handleSkill, type SkillAnswer } from "./skill";
 // reconciliation queue (B16): ATs from the skill that no approach matched.
 
 export type AtActor = { memberId: string | null; leader: boolean };
-export type ListAtsQuery = { cycleId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle" };
+export type ListAtsQuery = { cycleId?: string; weekId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle" };
 
 const atSelect = {
   id: true, type: true, status: true, bookedAt: true, scheduledOriginal: true, scheduledCurrent: true, statusAt: true, origin: true, cycleId: true,
@@ -48,18 +48,22 @@ async function stageNames() {
 type Period = { kind: "week" | "cycle"; cycle: { id: string; code: string; name: string }; week: { number: number; startsOn: Date; endsOn: Date } | null };
 
 /**
- * The active cycle and, for "week", its week that contains today (no such week → the whole cycle).
- * An AT counts in the week it was booked (B17), by São Paulo day.
+ * The period of the screen: the cycle and week the header shows (`cycleId` / `weekId`, from the app
+ * shell), else the active cycle and its week that contains today. "week" without a week → the whole
+ * cycle. An AT counts in the week it was booked (B17), by São Paulo day.
  */
-async function periodFilter(kind: "week" | "cycle", today: string, timezone: string): Promise<{ period: Period | null; where: Prisma.AtWhereInput }> {
-  const cycle = await prisma.cycle.findFirst({
-    where: { status: "ACTIVE" }, orderBy: { startsOn: "desc" },
-    select: { id: true, code: true, name: true, weeks: { orderBy: { number: "asc" }, select: { number: true, startsOn: true, endsOn: true } } },
-  });
+async function periodFilter(kind: "week" | "cycle", ids: Pick<ListAtsQuery, "cycleId" | "weekId">, today: string, timezone: string): Promise<{ period: Period | null; where: Prisma.AtWhereInput }> {
+  const select = { id: true, code: true, name: true, weeks: { orderBy: { number: "asc" }, select: { id: true, number: true, startsOn: true, endsOn: true } } } as const;
+  const cycle = ids.cycleId
+    ? await prisma.cycle.findUnique({ where: { id: ids.cycleId }, select })
+    : await prisma.cycle.findFirst({ where: { status: "ACTIVE" }, orderBy: { startsOn: "desc" }, select });
   if (!cycle) return { period: null, where: { id: { in: [] } } };
   const { weeks, ...c } = cycle;
-  const week = kind === "week" ? weeks.find((w) => ymdOf(w.startsOn) <= today && today <= ymdOf(w.endsOn)) ?? null : null;
-  if (!week) return { period: { kind: "cycle", cycle: c, week: null }, where: { cycleId: c.id } };
+  const found = kind !== "week" ? null
+    : ids.weekId ? weeks.find((w) => w.id === ids.weekId) ?? null
+    : weeks.find((w) => ymdOf(w.startsOn) <= today && today <= ymdOf(w.endsOn)) ?? null;
+  if (!found) return { period: { kind: "cycle", cycle: c, week: null }, where: { cycleId: c.id } };
+  const { id: _id, ...week } = found;
   return {
     period: { kind: "week", cycle: c, week },
     where: { bookedAt: { gte: dayStartUtc(ymdOf(week.startsOn), timezone), lt: dayStartUtc(addDays(ymdOf(week.endsOn), 1), timezone) } },
@@ -72,9 +76,9 @@ async function periodFilter(kind: "week" | "cycle", today: string, timezone: str
  */
 export async function listAts(q: ListAtsQuery, actor: AtActor, now = new Date()) {
   const { today, timezone } = await loadCadenceContext(now);
-  const { period, where: inPeriod } = q.period ? await periodFilter(q.period, today, timezone) : { period: null, where: {} };
+  const { period, where: inPeriod } = q.period ? await periodFilter(q.period, q, today, timezone) : { period: null, where: {} };
   const where: Prisma.AtWhereInput = {
-    ...scope(q, actor), ...inPeriod, ...(q.cycleId && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
+    ...scope(q, actor), ...inPeriod, ...(q.cycleId && !q.period && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
   };
   const [rows, stageOf] = await Promise.all([prisma.at.findMany({ where, orderBy: { bookedAt: "desc" }, select: atSelect, take: 1000 }), stageNames()]);
   const items = rows.map((r) => ({ ...toItem(r), stageName: stageOf(r.pipedriveStageId) }));
