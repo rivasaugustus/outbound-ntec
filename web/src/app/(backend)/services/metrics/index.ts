@@ -5,9 +5,11 @@ import { loadCadenceContext, nextTouchOf, planSelect, ymdOf } from "@/backend/se
 import { addDays, dayStartUtc } from "@/lib/date-only";
 import { ymdDate } from "@/lib/outbound/dates";
 import {
-  advanced, hunterOfWeek, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace,
+  advanced, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace,
   type AdvanceCard, type ConversionRow, type ReplyCount,
 } from "@/lib/outbound/metrics";
+import { getHunterWeek, mondayOf } from "./hunter-week";
+export { getHunterWeek, getHunterScoreConfig, updateHunterScoreConfig } from "./hunter-week";
 import { conversionCounts, replyCounts, touchCounts, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";
 
 // Painel semanal (A5a): the 12 approved questions of context.md §16 for one week. Week numbers
@@ -164,8 +166,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   }
 
   const todayStart = dayStartUtc(ctx.today, ctx.timezone);
-  const [rateRows, conv] = await Promise.all([rates(week.cycle.id), conversion(week.cycle.id)]);
-  const best = hunterOfWeek(byHunter);
+  const [rateRows, conv, hunterWeek] = await Promise.all([rates(week.cycle.id), conversion(week.cycle.id), getHunterWeek(mondayOf(startsOn), now)]);
   return {
     today: ctx.today,
     week: { id: week.id, number: week.number, startsOn, endsOn, atTarget: week.atTarget, companyTarget: week.companyTarget, cycle: week.cycle, partial: ctx.today <= endsOn },
@@ -173,7 +174,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     sectors: [...sectors.values()].sort((a, b) => +!a.sectorId - +!b.sectorId || b.ats - a.ats || a.name.localeCompare(b.name)), // no sector last // Q1, Q7
     hunters: byHunter, // Q5, Q6, Q7
     noHunter, // ATs of the week without a hunter of this cycle (queue or another cycle)
-    hunterOfWeek: { hunters: best.hunters.map(({ memberId, name, ats: n }) => ({ memberId, name, ats: n })), provisional: best.provisional }, // Q2
+    hunterOfWeek: hunterWeek.ranking[0] ?? null, // Q2 (Hunter da Semana, Monday→Sunday of the week; full ranking at /api/metrics/hunter-week)
     advanced: { count: advancedIds.size, of: ats.length }, // Q10
     resumptions: { dueThisWeek: resumptionsDue, overdue: resumptionsOverdue }, // Q11
     reconciliation: reconciliation.total, // Q12

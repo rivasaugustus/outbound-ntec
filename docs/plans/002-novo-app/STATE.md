@@ -2,10 +2,10 @@
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
 - **Updated:** 2026-12-05 (PR #32 merged; A5a PR open).
-- **Current step:** A5a done (PR `feat/a5a-painel-metrics` → `dev`). A5 split in three: A5a Painel semanal API, A5b Evolução series + Início summary, A5c scoring/ranking/Competição + A/B + CSV. Then B6 (screens), B1c, A6+B7.
+- **Current step:** A5a + Hunter da Semana done (PR #33, `feat/a5a-painel-metrics` → `dev`, with migration). A5 split in three: A5a Painel semanal API, A5b Evolução series + Início summary, A5c scoring/ranking/Competição + A/B + CSV. Then B6 (screens), B1c, A6+B7.
 - **Last completed:** A5a: `GET /api/metrics/week` (leadership) answers the 12 approved questions for one week (header's week, or the current week of the header's/active cycle). DB aggregation: Prisma counts plus 4 raw queries (`services/metrics/queries.ts`, validated read-only on the live DB); pure rules in `lib/outbound/metrics.ts`. Hunter of the week is provisional (most ATs) until the scoring weights exist. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the A5a PR (no migration). P2 partly answered (see Notes): only AT events score; the weights are still open (ask before finishing A5c).
+  1. User: review/merge the A5a PR (no migration). After merging, the agent applies migration `20261205000500_org_hunter_score` (`pnpm exec prisma migrate deploy` from `web/`).
   2. Agent: A5b (weekly series for Evolução + Início summary), branch `feat/a5b-evolucao-metrics` off `dev`, reusing `lib/outbound/metrics.ts`.
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
@@ -14,11 +14,11 @@
 - None.
 
 ## Open questions for the user
-- P2 scoring weights for AT booked, done, no-show, canceled and advanced (user will decide later; A5c keeps them configurable in `scoring_rule`).
+- Competição (A5c): how the weekly Notas add up over the cycle (sum, average, other?).
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
-- Scoring (user decision 2026-12-05, P2): company prospected, touch sent, touch on time and positive reply **don't score**. AT booked, AT done, AT no-show, AT canceled and AT advanced **score**; weights to be decided later.
+- Scoring (user decision 2026-12-05, P2): Hunter da Semana formula as given by the user (Nota = Pontos × F; spec in `web/docs/API.md`). Follow-up decisions: an AT canceled before its time leaves C; a past AT with no outcome is pending (out of C and R); the lead belongs to the AT's hunter (card's Hunter only without an AT). `scoring_rule` is unused.
 - Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
 - Contacts may be "sem empresa" (user decision 2026-11-30): `contact.companyId` becomes optional in A2b.
 - Template priority (user decision 2026-11-30, old app order): variant › subsector+persona › subsector › sector+persona › sector › persona › default (`lib/outbound/templates.ts`).
@@ -81,3 +81,4 @@
 | 2026-12-05 | B5b | Conciliação screen (level badges, link after confirm, search, set hunter) + queue count in the rail and header tab (/api/ats/reconciliation/count) (+5 tests, +3 e2e) | 66d9648, PR #31 |
 | 2026-12-05 | B5c | Conversas Quadro "AT marcada" column (booked: scheduled or met in the last 14 days); B5 complete (+1 test, e2e updated) | 405bb28, PR #32 |
 | 2026-12-05 | A5a | Painel semanal API: GET /api/metrics/week (12 questions; pace vs target, ATs per sector/hunter, late today/week, prospection, rates by step/channel/template, conversion by sector/persona, advanced, retomadas, queue); pure rules lib/outbound/metrics.ts; 4 raw queries checked read-only on the live DB (+19 tests); ATs count as booked (B17, canceled/no-show included); pace rate from days before today | 49325ed, PR #33 |
+| 2026-12-05 | A5a+ | Hunter da Semana (user spec): pure formula + agenda from at_event + funnel from pd_deal_stage, ranking, config in org_config.hunterScore (migration 20261205000500), GET /api/metrics/hunter-week, GET/PUT config; panel Q2 = top of the ranking (+24 tests) | (this commit) |

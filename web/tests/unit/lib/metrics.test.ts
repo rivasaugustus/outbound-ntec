@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { advanced, businessDaysBetween, hunterOfWeek, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace } from "@/lib/outbound/metrics";
+import { advanced, businessDaysBetween, hunterShare, lateSeverity, prospectionSignal, rate, replyRates, topConverter, weekPace } from "@/lib/outbound/metrics";
 
 const NONE = new Set<string>();
 // week Mon 07/12/2026 → Fri 11/12/2026
@@ -46,10 +46,6 @@ describe("hunters", () => {
     expect(hunterShare(12, 5)).toBe(2.4);
     expect(hunterShare(null, 5)).toBeNull();
     expect(hunterShare(12, 0)).toBeNull();
-  });
-  it("hunter of the week: most ATs, ties share it, nobody at zero; provisional until P2", () => {
-    expect(hunterOfWeek([{ memberId: "a", ats: 2 }, { memberId: "b", ats: 3 }, { memberId: "c", ats: 3 }])).toEqual({ hunters: [{ memberId: "b", ats: 3 }, { memberId: "c", ats: 3 }], provisional: true });
-    expect(hunterOfWeek([{ memberId: "a", ats: 0 }]).hunters).toEqual([]);
   });
   it("prospection and late severity", () => {
     expect([prospectionSignal(10, 10), prospectionSignal(7, 10), prospectionSignal(6, 10), prospectionSignal(3, null)]).toEqual(["ok", "near", "low", null]);

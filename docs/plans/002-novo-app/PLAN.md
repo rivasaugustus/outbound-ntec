@@ -59,7 +59,8 @@ Pattern for each slice:
 - [ ] **A5** Metrics, split in three PRs:
   - [x] **A5a**: the 12 Painel semanal questions (context.md §16) for one week, `GET /api/metrics/week` (leadership). DB aggregation (Prisma counts + 4 raw queries); pure rules in `lib/outbound/metrics.ts` (pace vs target, hunter share, provisional hunter of the week, advanced, top converter). Week numbers by the week's dates; rates and conversion cycle-to-date.
   - [ ] **A5b**: weekly series (team + per hunter) for Evolução; Início summary.
-  - [ ] **A5c**: scoring via `scoring_rule` + ranking (Competição; user decision 2026-12-05: only AT events score — booked, done, no-show, canceled, advanced; weights still open, P2); A/B comparison; CSV export (backup).
+  - [x] **Hunter da Semana** (added to the A5a PR, user spec 2026-12-05, P2): Nota = Pontos × F (M, R, A, P weighted; attendance factor smoothed with K and T_BAR), Monday→Sunday, ranking with tie-breaks; constants in `org_config.hunterScore` (migration); `GET /api/metrics/hunter-week`, `GET/PUT /api/metrics/hunter-week/config`. Replaces `scoring_rule`.
+  - [ ] **A5c**: Competição (cycle ranking built on the weekly Nota; ask how weeks add up); A/B comparison; CSV export (backup).
 - [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:
   - Google Calendar free/busy with the **calendar scope asked in each person's Google login** (no domain-wide service account);
   - CNs = the **CNs of the active cycle** (no separate list to configure);

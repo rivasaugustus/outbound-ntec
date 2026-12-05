@@ -2,9 +2,12 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 import * as metrics from "@/backend/services/metrics";
 import { as, ID, loggedOut, req } from "../../mocks/access";
 
-vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn() }));
+vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn() }));
 
 import * as weekRoute from "@/backend/api/metrics/week/route";
+import * as hunterWeekRoute from "@/backend/api/metrics/hunter-week/route";
+import * as configRoute from "@/backend/api/metrics/hunter-week/config/route";
+import { DEFAULT_HUNTER_SCORE } from "@/lib/outbound/hunter-score";
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -32,5 +35,30 @@ describe("GET /api/metrics/week", () => {
     await weekRoute.GET(req(`metrics/week?weekId=${ID}&cycleId=${ID}`));
     expect(metrics.getWeekPanel).toHaveBeenCalledWith({ weekId: ID, cycleId: ID });
     expect((await weekRoute.GET(req("metrics/week?weekId=x"))).status).toBe(400);
+  });
+});
+
+describe("Hunter da Semana", () => {
+  it("ranking: leadership only; passes the date; rejects a bad one", async () => {
+    (metrics.getHunterWeek as Mock).mockResolvedValue({ ranking: [] });
+    as(["HUNTER"]);
+    expect((await hunterWeekRoute.GET(req("metrics/hunter-week"))).status).toBe(403);
+    as(["CN"]);
+    expect((await hunterWeekRoute.GET(req("metrics/hunter-week?date=2026-12-09"))).status).toBe(200);
+    expect(metrics.getHunterWeek).toHaveBeenCalledWith("2026-12-09");
+    expect((await hunterWeekRoute.GET(req("metrics/hunter-week?date=09/12"))).status).toBe(400);
+  });
+
+  it("config: leadership reads, only LO saves a full valid set", async () => {
+    (metrics.getHunterScoreConfig as Mock).mockResolvedValue(DEFAULT_HUNTER_SCORE);
+    (metrics.updateHunterScoreConfig as Mock).mockImplementation(async (c) => c);
+    as(["GC"]);
+    expect((await configRoute.GET(req("x"))).status).toBe(200);
+    expect((await configRoute.PUT(req("x", "PUT", DEFAULT_HUNTER_SCORE))).status).toBe(403);
+    as(["LO"]);
+    expect((await configRoute.PUT(req("x", "PUT", { ...DEFAULT_HUNTER_SCORE, capP: 2 }))).status).toBe(200);
+    expect(metrics.updateHunterScoreConfig).toHaveBeenCalledWith({ ...DEFAULT_HUNTER_SCORE, capP: 2 });
+    expect((await configRoute.PUT(req("x", "PUT", { ...DEFAULT_HUNTER_SCORE, tBar: 0 }))).status).toBe(400);
+    expect((await configRoute.PUT(req("x", "PUT", { wM: 1 }))).status).toBe(400);
   });
 });

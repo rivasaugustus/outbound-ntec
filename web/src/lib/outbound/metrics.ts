@@ -49,15 +49,6 @@ export function weekPace({ done, doneBeforeToday = done, target, startsOn, endsO
 /** Q7: the team goal split evenly, as a reference only (the prototype says the goal is the team's). */
 export const hunterShare = (target: number | null, hunters: number) => (target === null || !hunters ? null : r1(target / hunters));
 
-/**
- * Q2 until the scoring rule exists (P2): the hunter with the most ATs booked in the week.
- * Ties share the title; nobody when nobody booked.
- */
-export function hunterOfWeek<T extends { memberId: string; ats: number }>(rows: T[]): { hunters: T[]; provisional: true } {
-  const max = Math.max(0, ...rows.map((r) => r.ats));
-  return { hunters: max ? rows.filter((r) => r.ats === max) : [], provisional: true };
-}
-
 /** Q6: companies prospected vs the weekly target per hunter (`goalSignal`); no target, no signal. */
 export const prospectionSignal = (companies: number, target: number | null): GoalSignal | null => (target === null ? null : goalSignal(companies, target));
 

@@ -363,6 +363,7 @@ model OrgConfig {
   pipedrivePipelineId Int?
   pipedriveLabelId    Int?
   pipedriveFieldKeys  Json     @default("{}") // chaves dos campos customizados (hunter, canal, porte…)
+  hunterScore         Json     @default("{}") // constantes do Hunter da Semana (W_M, W_R, W_A, W_P, K, T_BAR, CAP_P); vazio = padrões em lib/outbound/hunter-score.ts
   updatedAt           DateTime @updatedAt @db.Timestamptz(6)
 
   @@map("org_config")

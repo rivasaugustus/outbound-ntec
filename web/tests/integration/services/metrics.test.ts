@@ -7,6 +7,10 @@ vi.mock("@/backend/services/db", () => {
 });
 vi.mock("@/backend/services/cycles", () => ({ getCurrentPeriod: vi.fn() }));
 vi.mock("@/backend/services/ats", () => ({ countReconciliation: vi.fn().mockResolvedValue({ total: 2 }) }));
+vi.mock("@/backend/services/metrics/hunter-week", () => ({
+  mondayOf: (d: string) => d, getHunterWeek: vi.fn().mockResolvedValue({ ranking: [{ position: 1, memberId: "h1", name: "Ana", score: 9.6 }] }),
+  getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(),
+}));
 vi.mock("@/backend/services/metrics/queries", () => ({ touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn() }));
 
 import prisma from "@/backend/services/db";
@@ -74,8 +78,8 @@ describe("getWeekPanel", () => {
     expect(ana).toMatchObject({ name: "Ana", sector: "Saúde", ats: 2, advanced: 2, share: 3, companies: 10, prospection: "ok", touches: 20, lateTouches: 5, onTime: { pct: 75 }, lateToday: 0, severity: null });
     expect(bruno).toMatchObject({ name: "Bruno", sector: null, ats: 1, advanced: 0, companies: 6, prospection: "low", touches: 0, onTime: { pct: null }, lateToday: 1, severity: "low" });
     expect(p.noHunter).toBe(1);
-    // Q2 provisional, Q10 (card history for a1 and a3; a2 by its own stage), Q11, Q12
-    expect(p.hunterOfWeek).toEqual({ hunters: [{ memberId: "h1", name: "Ana", ats: 2 }], provisional: true });
+    // Q2 = top of the Hunter da Semana ranking, Q10 (card history for a1 and a3; a2 by its own stage), Q11, Q12
+    expect(p.hunterOfWeek).toMatchObject({ position: 1, memberId: "h1", score: 9.6 });
     expect(p.advanced).toEqual({ count: 2, of: 4 });
     expect(p.resumptions).toEqual({ dueThisWeek: 3, overdue: 1 });
     expect(p.reconciliation).toBe(2);

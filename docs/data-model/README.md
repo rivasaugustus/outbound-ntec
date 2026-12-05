@@ -89,14 +89,14 @@ erDiagram
 ### 3. Configuração (B8, B14, B18, B23)
 | Tabela | O que é |
 |---|---|
-| `org_config` | Linha única: fuso, dias de bloqueio (90), funil e etiqueta do Pipedrive, chaves de campos customizados. |
+| `org_config` | Linha única: fuso, dias de bloqueio (90), funil e etiqueta do Pipedrive, chaves de campos customizados, constantes do Hunter da Semana (`hunterScore`). |
 | `sector` | Setores e subsetores (2 níveis, garantido por trigger). `pain` = texto de [DOR_DO_SETOR] nas mensagens; o do subsetor da empresa vale no lugar do do setor (decisão 2026-12-05, A3b). |
 | `company_size` | Portes. |
 | `persona`, `persona_rule` | Personas e regras: cada regra é uma regex JS completa, aplicada ao cargo e depois ao headline, por prioridade. Uma persona é a padrão. Lógica em `web/src/lib/outbound/persona.ts`, testada com os casos do app antigo. |
 | `cadence_step` | **Estrutura única** da cadência: passo, canal e intervalo em dias úteis. Hoje: LinkedIn 1, WhatsApp 1, LinkedIn 2, WhatsApp 2, LinkedIn 3. A cold call entra como linha nova. |
 | `message_template` | Texto de cada passo, opcionalmente por setor, persona ou variante A/B. **Editar cria versão nova**, então o toque sabe exatamente qual texto foi enviado. |
 | `pipedrive_stage` | Mapa das etapas do Pipedrive para o funil (`FunnelStage`), com `countsAsAdvance` (Aprofundamento e Proposta) e meta de dias. |
-| `scoring_rule` | Pesos da pontuação por evento, padrão ou por ciclo. Exemplo: AT realizada vale mais que AT cancelada (B17, B23). |
+| `scoring_rule` | Pesos por evento, padrão ou por ciclo. **Sem uso desde 2026-12-05:** o Hunter da Semana usa a fórmula de `lib/outbound/hunter-score.ts` com as constantes em `org_config.hunterScore`. |
 
 ### 4. Prospecção e cadência (B5–B15)
 | Tabela | O que é | Pontos-chave |
@@ -132,7 +132,7 @@ Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São es
 |---|---|---|
 | 1, 7 | ATs por setor e por hunter na semana | `at` com `bookedAt` na semana → `approach` → `contact` → `company.sectorId`; `at.hunterId` |
 | 3, 7 | Estamos atrás da meta? | contagem acima vs. `week.atTarget` |
-| 2 | Hunter da semana | soma de `scoring_rule.points` pelos eventos do hunter na semana (toques, respostas, ATs por status, avanços) |
+| 2 | Hunter da semana | Nota = Pontos × F (`lib/outbound/hunter-score.ts`): ATs marcadas (`at.bookedAt`), agenda e realizadas pelo log `at_event`, aprofundamento e proposta pela 1ª entrada em `pd_deal_stage` (ou ganho), semana de segunda a domingo |
 | 5 | Quem está atrasado na cadência (hoje e na semana) | **Atrasado hoje:** abordagens IN_CADENCE cujo próximo toque calculado é < hoje. **Na semana:** `touch.isLate`, mais os toques pendentes vencidos. |
 | 6 | Todo mundo cumpriu a prospecção? | `company_prospection` por hunter com `prospectedOn` na semana vs. `week.companyTarget` |
 | 8 | Taxa de resposta por toque, canal e modelo | `contact_response.originStep` + o `touch` desse passo (canal, `templateId`) / toques enviados |
@@ -153,7 +153,7 @@ Todas essas consultas rodam **no banco** (agregação SQL, com os índices do sc
 2. Recomeço de cadência na retomada? **Rodada 2 na mesma abordagem.** `touch.round`, `contact_response.round` e `approach.currentRound`.
 
 ## O que fica para depois (não muda o schema)
-- A regra de pontuação (P2): só ajustar `scoring_rule`.
+- A regra de pontuação (P2): definida em 2026-12-05; as constantes ficam em `org_config.hunterScore`.
 - Se ingressantes podem prospectar depois do hackathon (P3): é permissão por papel, no service.
 - O redesenho das tarefas do Pipedrive e das coortes (P4): as tabelas `pd_task` e `pd_deal_stage` já existem.
 - A integração com o Apollo (e-mail): o canal `EMAIL` já existe no enum.
