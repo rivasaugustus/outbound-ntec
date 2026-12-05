@@ -77,4 +77,4 @@
 | 2026-12-05 | A4c | pd_* mirror: pure rules (golden tests), syncCards (outbound + AT cards, changed only, stages from /flow, tasks, hunter → member, re-resolved later from pd_deal.hunterRaw/hunterOptionId), wired into webhook + cron, POST /api/pipedrive/sync; migration pd_deal hunter raw (+17 tests); A4 complete | 54476b1, PR #29 |
 | 2026-12-05 | B5a | ATs screen: /api/ats period (week/cycle by São Paulo day) + counts + stage names; table, strip, drawer with event log and Pipedrive lock; no Registrar AT (skill hint) (+10 tests, +3 e2e) | 4531775, PR #30 |
 | 2026-12-05 | B5b | Conciliação screen (level badges, link after confirm, search, set hunter) + queue count in the rail and header tab (/api/ats/reconciliation/count) (+5 tests, +3 e2e) | 66d9648, PR #31 |
-| 2026-12-05 | B5c | Conversas Quadro "AT marcada" column (booked: scheduled or met in the last 14 days); B5 complete (+1 test, e2e updated) | (this commit) |
+| 2026-12-05 | B5c | Conversas Quadro "AT marcada" column (booked: scheduled or met in the last 14 days); B5 complete (+1 test, e2e updated) | 405bb28, PR #32 |
