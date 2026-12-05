@@ -1,17 +1,20 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#16 merged)
-- **Current step:** A2 done (A2c PR `feat/a2c-contacts` → `dev`); B3 next (Empresas, Importar, Contatos + DataTable).
-- **Last completed:** A2c: contacts list (filters, pagination, select-all ids), detail/history, edit (company on a "sem empresa" contact starts its cadence), discard/restore. Migration `20261130000000_contact_company_optional` applied to Supabase by the agent on 2026-11-30 (`migrate status`: up to date). Import now keeps persona empty until the hunter changes it ("sugerida").
+- **Updated:** 2026-11-30 (PR #2, #4–#17 merged; #18 B3a open). Session paused by the user here.
+- **Current step:** B3a Empresas + Importar done (PR `feat/b3a-empresas-importar` → `dev`); B3b Contatos next.
+- **Last completed:** B3a: Empresas (batch with live preview, sector/size/article/week, list by week, edit; weekly target in the header) and Importar conexões (paste → review with company/persona per row → result with skipped list). App period now carries week id and targets.
 - **Next action (resume checklist):**
-  1. User: review/merge the A2c PR.
-  2. Agent: B3 screens off `dev`: Empresas (batch preview + register + list by week + edit), Importar conexões (paste → preview → import), Contatos (+ DataTable: filters, bulk select incl. "todos do filtro", pager; contact drawer with timeline). "Próximo envio" in Contatos needs A3's cadence dates: show it once A3 lands.
+  1. User: review/merge the B3a PR.
+  2. Agent: B3b Contatos (+ DataTable: filters, bulk select incl. "todos do filtro", pager; contact drawer with timeline and edit). "Próximo envio" in Contatos needs A3's cadence dates: show it once A3 lands.
   3. Agent: A3 daily cadence (queue, plannedDates in business days, mark sent/skip, render with real values, responses, resumptions, follow-ups).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
+
+## Open questions for the user
+- Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
 - Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
@@ -53,3 +56,4 @@
 | 2026-11-30 | A2b | LinkedIn import (old parser + tests), preview/commit, contact.companyId optional (+66 tests) | (this commit) |
 | 2026-11-30 | A2b | Migration applied to Supabase (agent, as agreed) | — |
 | 2026-11-30 | A2c | Contacts API: list/filters/ids, detail, edit, discard/restore (+12 tests); A2 complete | (this commit) |
+| 2026-11-30 | B3a | Empresas + Importar conexões screens (+5 tests) | (this commit) |

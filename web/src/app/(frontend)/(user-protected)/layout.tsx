@@ -24,8 +24,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     me: { name: session.user.name || session.user.email, email: session.user.email, roles: access.roles, isAdmin: access.isAdmin },
     nav: navFor(access),
     period: {
-      cycle: cycle && { code: cycle.code, kind: cycle.kind, status: cycle.status },
-      week: week && { number: week.number, startsOn: week.startsOn.toISOString(), endsOn: week.endsOn.toISOString() },
+      cycle: cycle && { id: cycle.id, code: cycle.code, kind: cycle.kind, status: cycle.status },
+      week: week && {
+        id: week.id, number: week.number, startsOn: week.startsOn.toISOString(), endsOn: week.endsOn.toISOString(),
+        companyTarget: week.companyTarget, atTarget: week.atTarget,
+      },
     },
   };
 
