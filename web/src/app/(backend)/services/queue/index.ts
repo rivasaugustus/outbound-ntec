@@ -6,6 +6,7 @@ import { loadCadenceContext, planOf, planSelect } from "./context";
 
 export { markSent, markFirstTouchSent, undoTouch, templatePicker } from "./touches";
 export { loadCadenceContext, planOf, planSelect, type CadenceContext, type PlanApproach } from "./context";
+export { reconcileCadence } from "./reconcile";
 
 // Envios de hoje (A3, B10). The queue is the hunter's IN_CADENCE approaches from every cycle
 // (ingressantes keep their cadence after the hackathon, B20) whose next touch is due.

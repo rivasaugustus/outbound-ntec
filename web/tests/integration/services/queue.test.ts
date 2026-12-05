@@ -1,14 +1,14 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), update: vi.fn(), delete: vi.fn() });
+  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() });
   const db = { approach: m(), touch: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), orgConfig: m(), week: m(), allocation: m(), messageTemplate: m(), $transaction: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
 
 import prisma from "@/backend/services/db";
-import { getQueue, markFirstTouchSent, markSent, undoTouch } from "@/backend/services/queue";
+import { getQueue, loadCadenceContext, markFirstTouchSent, markSent, reconcileCadence, undoTouch } from "@/backend/services/queue";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const D = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
@@ -80,11 +80,20 @@ describe("markSent", () => {
 });
 
 describe("markFirstTouchSent (bulk LinkedIn 1)", () => {
-  it("marks only approaches waiting for the first step", async () => {
-    db.approach.findMany.mockResolvedValue([approach({ id: "a1", touches: [] }), approach({ id: "a2" })]);
-    expect(await markFirstTouchSent(["a1", "a2"], me, NOW)).toEqual({ marked: ["a1"], skipped: 1, step: "LinkedIn 1" });
-    expect(db.touch.create).toHaveBeenCalledTimes(1);
-    expect(db.touch.create.mock.calls[0][0].data).toMatchObject({ approachId: "a1", step: 1, plannedOn: D("2026-10-09"), isLate: true });
+  it("marks only approaches waiting for the first step, in one batched transaction", async () => {
+    db.approach.findMany.mockResolvedValue([
+      approach({ id: "a1", touches: [] }), approach({ id: "a2" }), approach({ id: "a3", touches: [], companyProspectionId: "p1" }),
+    ]);
+    expect(await markFirstTouchSent(["a1", "a2", "a3"], me, NOW)).toEqual({ marked: ["a1", "a3"], skipped: 1, step: "LinkedIn 1" });
+    expect(db.touch.create).not.toHaveBeenCalled();
+    expect(db.touch.createMany).toHaveBeenCalledTimes(1);
+    const { data, skipDuplicates } = db.touch.createMany.mock.calls[0][0];
+    expect(skipDuplicates).toBe(true);
+    expect(data.map((d: { approachId: string }) => d.approachId)).toEqual(["a1", "a3"]);
+    expect(data[0]).toMatchObject({ step: 1, plannedOn: D("2026-10-09"), isLate: true });
+    // the shared prospection is extended once
+    expect(db.companyProspection.updateMany).toHaveBeenCalledWith({ where: { id: { in: ["p1"] } }, data: { lastActivityAt: NOW } });
+    expect(db.approach.updateMany).not.toHaveBeenCalled();
   });
   it("404 for an unknown id, 403 for someone else's", async () => {
     db.approach.findMany.mockResolvedValue([]);
@@ -142,5 +151,28 @@ describe("getQueue", () => {
   });
   it("400 without a person record", async () => {
     await expect(getQueue(null, undefined, NOW)).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("reconcileCadence (sem WhatsApp toggled)", () => {
+  it("closes an in-cadence approach left with only WhatsApp steps, reopens the edited one when they apply again", async () => {
+    const ctx = await loadCadenceContext(new Date("2026-10-15T15:00:00.000Z"));
+    // LinkedIn 1, 2 and 3 sent; only WhatsApp 1 and 2 left
+    const linkedinDone = [touch(1, "2026-10-09"), touch(3, "2026-10-13"), touch(5, "2026-10-15")];
+    db.approach.findMany.mockResolvedValueOnce([approach({ touches: linkedinDone }, { noWhatsapp: true })]);
+    await reconcileCadence(db as never, "c1", "a1", ctx, NOW);
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "DONE", closedAt: NOW, closeReason: "CADENCE_FINISHED" } });
+    expect(db.approach.findMany.mock.calls[0][0].where).toEqual({ contactId: "c1", OR: [{ status: "IN_CADENCE" }, { id: "a1", status: "DONE", closeReason: "CADENCE_FINISHED" }] });
+
+    db.approach.update.mockClear();
+    db.approach.findMany.mockResolvedValueOnce([approach({ status: "DONE", closeReason: "CADENCE_FINISHED", touches: linkedinDone }, { noWhatsapp: false })]);
+    await reconcileCadence(db as never, "c1", "a1", ctx, NOW);
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "IN_CADENCE", closedAt: null, closeReason: null } });
+  });
+  it("leaves an approach with steps still to do alone", async () => {
+    const ctx = await loadCadenceContext(NOW);
+    db.approach.findMany.mockResolvedValueOnce([approach({}, { noWhatsapp: true })]);
+    await reconcileCadence(db as never, "c1", "a1", ctx, NOW);
+    expect(db.approach.update).not.toHaveBeenCalled();
   });
 });

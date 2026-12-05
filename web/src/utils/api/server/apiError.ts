@@ -59,3 +59,10 @@ export function dbErrorResponse(error: unknown): NextResponse | null {
       return null;
   }
 }
+
+/** A unique-key violation, whether Prisma reports it as P2002 or as the raw 23505 behind P2039/P2010. */
+export function isUniqueViolation(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as MaybePrismaError;
+  return e.code === "P2002" || pgCode(e) === "23505";
+}

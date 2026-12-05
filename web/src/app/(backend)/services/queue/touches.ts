@@ -1,6 +1,6 @@
 import prisma from "@/backend/services/db";
 import type { MarkSentInput } from "@/backend/schemas";
-import { ApiError, notFound } from "@/utils/api/server/apiError";
+import { ApiError, isUniqueViolation, notFound } from "@/utils/api/server/apiError";
 import { resolveTemplate } from "@/lib/outbound/templates";
 import { ymdDate } from "@/lib/outbound/dates";
 import { loadCadenceContext, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
@@ -35,61 +35,70 @@ export async function templatePicker(memberId: string, today: string) {
 }
 type TemplatePick = Awaited<ReturnType<typeof templatePicker>>;
 
-/** Writes the approach's next touch, sent today. Throws 409 when it isn't the next step. */
-async function send(a: PlanApproach, step: number, ctx: CadenceContext, pick: TemplatePick, now: Date) {
+/**
+ * The touch row for the approach's next step, sent today, and whether it finishes the round.
+ * Throws 409 when the approach isn't in cadence or `step` isn't its next step.
+ */
+function buildTouch(a: PlanApproach, step: number, ctx: CadenceContext, pick: TemplatePick, now: Date) {
   if (a.status !== "IN_CADENCE") throw new ApiError(409, "Este contato não está em cadência");
-  const plan = planOf(a, ctx);
-  if (!plan?.next) throw new ApiError(409, "Este contato não tem toque pendente");
-  if (plan.next.step !== step) throw new ApiError(409, `O próximo toque deste contato é ${plan.next.label}`);
-  const next = plan.next;
-  const template = pick(a, step);
+  const next = planOf(a, ctx)?.next;
+  if (!next) throw new ApiError(409, "Este contato não tem toque pendente");
+  if (next.step !== step) throw new ApiError(409, `O próximo toque deste contato é ${next.label}`);
   const after = planOf({ ...a, touches: [...a.touches, { id: "", step, round: a.currentRound, sentOn: ymdDate(ctx.today), skipped: false, createdAt: now }] }, ctx);
-  const finished = !!after?.finished;
-  try {
-    const touch = await prisma.$transaction(async (tx) => {
-      const t = await tx.touch.create({
-        data: {
-          approachId: a.id, round: a.currentRound, step, channel: next.channel, plannedOn: ymdDate(next.plannedOn),
-          sentAt: now, sentOn: ymdDate(ctx.today), isLate: ctx.today > next.plannedOn, templateId: template?.id ?? null,
-        },
-        select: { id: true, step: true, round: true, plannedOn: true, sentOn: true, isLate: true, templateId: true },
-      });
-      if (a.companyProspectionId) await tx.companyProspection.update({ where: { id: a.companyProspectionId }, data: { lastActivityAt: now } });
-      if (finished) await tx.approach.update({ where: { id: a.id }, data: { status: "DONE", closedAt: now, closeReason: "CADENCE_FINISHED" } });
-      return t;
-    });
-    return { touch, finished, next: after?.next ?? null };
-  } catch (e) {
-    // double click: the (approach, round, step) unique key
-    if ((e as { code?: string }).code === "P2002") throw new ApiError(409, "Este toque já foi registrado");
-    throw e;
-  }
+  const data = {
+    approachId: a.id, round: a.currentRound, step, channel: next.channel, plannedOn: ymdDate(next.plannedOn),
+    sentAt: now, sentOn: ymdDate(ctx.today), isLate: ctx.today > next.plannedOn, templateId: pick(a, step)?.id ?? null,
+  };
+  return { data, finished: !!after?.finished, nextAfter: after?.next ?? null };
 }
+
+const CLOSE = (now: Date) => ({ status: "DONE" as const, closedAt: now, closeReason: "CADENCE_FINISHED" as const });
 
 /** "Marcar como enviado". */
 export async function markSent({ approachId, step }: MarkSentInput, actor: Actor, now = new Date()) {
   const a = await prisma.approach.findUnique({ where: { id: approachId }, select: planSelect });
   ownerOnly(a, actor);
   const ctx = await loadCadenceContext(now);
-  return send(a!, step, ctx, await templatePicker(a!.memberId, ctx.today), now);
+  const { data, finished, nextAfter } = buildTouch(a!, step, ctx, await templatePicker(a!.memberId, ctx.today), now);
+  try {
+    const touch = await prisma.$transaction(async (tx) => {
+      const t = await tx.touch.create({ data, select: { id: true, step: true, round: true, plannedOn: true, sentOn: true, isLate: true, templateId: true } });
+      if (a!.companyProspectionId) await tx.companyProspection.update({ where: { id: a!.companyProspectionId }, data: { lastActivityAt: now } });
+      if (finished) await tx.approach.update({ where: { id: a!.id }, data: CLOSE(now) });
+      return t;
+    });
+    return { touch, finished, next: nextAfter };
+  } catch (e) {
+    // double click: the (approach, round, step) unique key
+    if (isUniqueViolation(e)) throw new ApiError(409, "Este toque já foi registrado");
+    throw e;
+  }
 }
 
-/** Bulk "Marcar LinkedIn 1 como enviado hoje": only approaches still waiting for the first step; the rest are skipped. */
+/**
+ * Bulk "Marcar LinkedIn 1 como enviado hoje": only approaches still waiting for the first step; the
+ * rest are skipped. One transaction with batched writes (up to 1000 contacts, the prototype's
+ * "lote grande"); a touch already there (double click) is left as is.
+ */
 export async function markFirstTouchSent(approachIds: string[], actor: Actor, now = new Date()) {
   const rows = await prisma.approach.findMany({ where: { id: { in: approachIds } }, select: planSelect });
   if (rows.length !== approachIds.length) throw notFound("Contato");
   rows.forEach((r) => ownerOnly(r, actor));
   const ctx = await loadCadenceContext(now);
   const first = ctx.steps.filter((s) => s.active).sort((x, y) => x.step - y.step)[0];
+  if (!first) return { marked: [], skipped: rows.length, step: null };
   const pick = await templatePicker(actor.memberId!, ctx.today);
-  const marked: string[] = [];
-  for (const a of rows) {
-    const plan = a.status === "IN_CADENCE" ? planOf(a, ctx) : null;
-    if (!first || plan?.next?.step !== first.step) continue;
-    await send(a, first.step, ctx, pick, now);
-    marked.push(a.id);
+  const todo = rows.filter((a) => a.status === "IN_CADENCE" && planOf(a, ctx)?.next?.step === first.step).map((a) => ({ a, ...buildTouch(a, first.step, ctx, pick, now) }));
+  const prospections = [...new Set(todo.map((x) => x.a.companyProspectionId).filter((id): id is string => !!id))];
+  const finished = todo.filter((x) => x.finished).map((x) => x.a.id);
+  if (todo.length) {
+    await prisma.$transaction(async (tx) => {
+      await tx.touch.createMany({ data: todo.map((x) => x.data), skipDuplicates: true });
+      if (prospections.length) await tx.companyProspection.updateMany({ where: { id: { in: prospections } }, data: { lastActivityAt: now } });
+      if (finished.length) await tx.approach.updateMany({ where: { id: { in: finished } }, data: CLOSE(now) });
+    });
   }
-  return { marked, skipped: rows.length - marked.length, step: first?.label ?? null };
+  return { marked: todo.map((x) => x.a.id), skipped: rows.length - todo.length, step: first.label };
 }
 
 /**
