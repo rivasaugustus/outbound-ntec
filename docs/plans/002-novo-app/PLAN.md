@@ -77,10 +77,10 @@ Pattern for each slice:
 - [x] **B2** Config screens (LO/GC): Ciclos e semanas ✅ B2a 2026-11-30, Alocações ✅ B2b, Cadência e mensagens ✅ B2d (no step reorder arrows: decided 2026-11-30), Personas ✅ B2c, Setores e portes ✅ B2c, Bloqueios ✅ B2d, Pessoas e papéis ✅ B2b.
 - [x] **B3** Empresas + Importar + Contatos (+ contact detail). Split: **B3a** Empresas + Importar ✅ 2026-11-30; **B3b** Contatos + DataTable + drawer ✅ 2026-12-05.
 - [x] **B4** Envios de hoje + Retomadas (own page, decided 2026-11-30) + Conversas + response dialog. Split: **B4a** Envios de hoje (queue by step, message + [RAPPORT]/[DIA_SUGERIDO] fields, copy/WhatsApp, mark sent/undo, reply dialog, retomar depois, more actions, Feitos hoje, past/future day) ✅ 2026-12-05; **B4b** Retomadas page + the Envios "Quadro" view (deferred from B4a) ✅ 2026-12-05; **B4c** Conversas + follow-ups, and "Registrar resposta" in the contact drawer ✅ 2026-12-05.
-- [ ] **B5** ATs + Conciliação + Modelos (Modelos ✅ done early in B2d). Split like B4:
+- [x] **B5** ATs + Conciliação + Modelos (Modelos ✅ done early in B2d). Split like B4:
   - **B5a** ATs screen ✅ 2026-12-05: numbers strip, table (era dd/mm, etapa, "Na fila de conciliação"), drawer with the event log and the Pipedrive lock; week/cycle of the active cycle by São Paulo day. No "Registrar AT" (user decision): the empty state points to the criar-card skill.
   - **B5b** Conciliação screen ✅ 2026-12-05: suggestions with the alta/média/baixa level (the score isn't a percentage), link after a confirm (no unlink yet, so no undo toast), "Escolher outra" (search), "Definir hunter"; queue count next to Conciliação (header tab) and on the ATs icon in the rail (`GET /api/ats/reconciliation/count`, `NavRoute.count`).
-  - **B5c** Conversas "AT marcada" column (`listConversations` only returns CONVERSATION).
+  - **B5c** Conversas "AT marcada" column ✅ 2026-12-05: `listConversations` also returns `booked` (AT still scheduled or met in the last 14 days); the Quadro footer points to the skill and to ATs.
   - App AT events (realizada / no-show / cancelada / remarcar) only matter for ATs without a card, which only C2 (imported history) can create: moved to C2.
 - [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B.
 - [ ] **B7** New tab "Calendário" (added 2026-12-05, with A6): the crossed calendars of the hunter and the active cycle's CNs, the available slots and "copiar horários disponíveis" (also offered as [DIA_SUGERIDO] in Envios, editable).

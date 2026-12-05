@@ -185,12 +185,25 @@ describe("conversations and follow-ups", () => {
     contact: { id: "c", name, jobTitle: "", headline: "", phone: null, company: null, persona: null, personaSuggested: { id: "p", label: "Owner" } },
   });
   it("list: without follow-up first, then by due date; late flagged; reply 'via' the step", async () => {
-    db.approach.findMany.mockResolvedValue([conv("a", "Ana", [task("f1", "2026-10-15")]), conv("b", "Bruno", []), conv("c", "Carla", [task("f2", "2026-10-12")])]);
+    db.approach.findMany.mockImplementation(async ({ where }: { where: { status: string } }) =>
+      where.status === "CONVERSATION" ? [conv("a", "Ana", [task("f1", "2026-10-15")]), conv("b", "Bruno", []), conv("c", "Carla", [task("f2", "2026-10-12")])] : []);
     const r = await listConversations("ana", NOW);
     expect(r.items.map((i) => i.approachId)).toEqual(["b", "c", "a"]);
     expect(r.items[1].nextFollowUp).toMatchObject({ dueOn: "2026-10-12", late: true });
     expect(r.items[0].response).toEqual({ respondedOn: "2026-10-12", originStep: 2, via: "WhatsApp 1" });
     expect(r.lateFollowUps).toBe(1);
+  });
+  it("AT marcada column: scheduled or met in the last 14 days, next meeting first", async () => {
+    const at = (id: string, when: string, status = "SCHEDULED") => ({ id, status, scheduledCurrent: new Date(when) });
+    db.approach.findMany.mockImplementation(async ({ where }: { where: { status: string } }) => where.status === "CONVERSATION" ? [] : [
+      { id: "x", contact: { name: "Xavier", company: { name: "Acme" } }, ats: [at("at2", "2026-10-20T13:00:00Z")] },
+      { id: "y", contact: { name: "Yara", company: null }, ats: [at("at1", "2026-10-10T13:00:00Z", "DONE")] },
+    ]);
+    const r = await listConversations("ana", NOW);
+    const call = db.approach.findMany.mock.calls.find((c) => c[0].where.status === "AT_BOOKED")![0];
+    expect(call.where).toMatchObject({ memberId: "ana", ats: { some: { OR: [{ status: "SCHEDULED" }, { scheduledCurrent: { gte: new Date(NOW.getTime() - 14 * 86_400_000) } }] } } });
+    expect(r.booked.map((b) => [b.approachId, b.company, b.at.status])).toEqual([["y", null, "DONE"], ["x", "Acme", "SCHEDULED"]]);
+    expect(r.items).toEqual([]);
   });
   it("close: only from CONVERSATION", async () => {
     db.approach.findUnique.mockResolvedValue({ id: "a1", memberId: "ana", status: "CONVERSATION" });

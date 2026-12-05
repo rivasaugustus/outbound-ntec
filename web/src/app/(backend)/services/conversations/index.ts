@@ -52,7 +52,29 @@ export async function listConversations(memberId: string | null, now = new Date(
   items.sort((x, y) => Number(!!x.nextFollowUp) - Number(!!y.nextFollowUp)
     || (x.nextFollowUp?.dueOn ?? "").localeCompare(y.nextFollowUp?.dueOn ?? "")
     || x.contact.name.localeCompare(y.contact.name, "pt-BR"));
-  return { today: ctx.today, items, lateFollowUps: items.filter((i) => i.nextFollowUp?.late).length };
+  return { today: ctx.today, items, lateFollowUps: items.filter((i) => i.nextFollowUp?.late).length, booked: await bookedOf(me, now) };
+}
+
+const BOOKED_DAYS = 14;
+
+/**
+ * The board's "AT marcada" column (B5c): the hunter's approaches with an AT still scheduled, or with
+ * the meeting in the last 14 days (older ones live in ATs), next meeting first.
+ */
+async function bookedOf(memberId: string, now: Date) {
+  const since = new Date(now.getTime() - BOOKED_DAYS * 86_400_000);
+  const recent = { OR: [{ status: "SCHEDULED" as const }, { scheduledCurrent: { gte: since } }] };
+  const rows = await prisma.approach.findMany({
+    where: { memberId, status: "AT_BOOKED", ats: { some: recent } },
+    select: {
+      id: true,
+      contact: { select: { name: true, company: { select: { name: true } } } },
+      ats: { where: recent, orderBy: { bookedAt: "desc" }, take: 1, select: { id: true, status: true, scheduledCurrent: true } },
+    },
+  });
+  return rows.filter((r) => r.ats[0])
+    .map((r) => ({ approachId: r.id, name: r.contact.name, company: r.contact.company?.name ?? null, at: r.ats[0] }))
+    .sort((a, b) => a.at.scheduledCurrent.getTime() - b.at.scheduledCurrent.getTime());
 }
 
 /** "Encerrar conversa": the hunter gives up on booking the AT. */

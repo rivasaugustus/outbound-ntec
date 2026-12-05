@@ -31,11 +31,14 @@ test('follow-up dialog: new task defaults to tomorrow; edit keeps the task', asy
   await expect(page.getByRole('dialog', { name: 'Editar tarefa de follow-up' }).getByLabel('Título')).toHaveValue('Ligar para alinhar a pauta')
 })
 
-test('conversas quadro: Respondeu and Follow-up columns', async ({ page }) => {
+test('conversas quadro: Respondeu, Follow-up and AT marcada columns', async ({ page }) => {
   await page.goto('/componentes')
   const board = page.getByRole('list', { name: 'Quadro de conversas' })
   await expect(board.getByRole('listitem', { name: 'Respondeu: 1' })).toBeVisible()
   await expect(board.getByRole('listitem', { name: 'Follow-up: 3' })).toBeVisible()
+  const booked = board.getByRole('listitem', { name: 'AT marcada: 1' })
+  await expect(booked.getByText('Otávio Rangel')).toBeVisible()
+  await expect(booked.getByText('AT 01/12 às 10:00')).toBeVisible()
 })
 
 test('contact drawer: "Registrar resposta" offers the touches sent this round', async ({ page }) => {

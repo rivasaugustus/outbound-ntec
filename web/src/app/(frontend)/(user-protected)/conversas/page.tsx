@@ -19,8 +19,8 @@ import { ConversationBoard, ConversationCard, FollowUpDialog, type ConversationH
 const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
 type Editing = { c: Conversation; edit: boolean };
 
-// Conversas (B4c): who replied positively and has no AT yet. Follow-up tasks until the AT (A4) or
-// "Encerrar". Every action has an undo toast; "today" comes from the server.
+// Conversas (B4c): who replied positively and has no AT yet. Follow-up tasks until the AT (from the
+// criar-card skill) or "Encerrar"; the Quadro shows the recent ATs in "AT marcada" (B5c). Every action has an undo toast; "today" comes from the server.
 export default function ConversasPage() {
   const list = useConversations();
   const [view, setView] = useState<ConversationView>("todas");
@@ -92,7 +92,7 @@ export default function ConversasPage() {
               ) : <span />}
               <Segmented label="Visualização" value={layout} onChange={setLayout} options={[{ value: "lista", label: "Lista" }, { value: "quadro", label: "Quadro" }]} />
             </div>
-            {layout === "quadro" ? <ConversationBoard items={items} today={today} />
+            {layout === "quadro" ? <ConversationBoard items={items} today={today} booked={list.data.booked ?? []} />
               : shown.length === 0 ? <EmptyState icon={CircleCheck} celebrate title="Nada por aqui" text="Nenhum follow-up nesta visão." />
               : (
                 <section className="panel flex flex-col gap-3.5">
