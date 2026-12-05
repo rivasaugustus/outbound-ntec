@@ -19,8 +19,11 @@ async function marcar(p: PedidoMarcar, now: Date): Promise<SkillAnswer> {
   const candidates = hunter
     ? (await prisma.approach.findMany({
         where: { memberId: hunter.id, status: { not: "DISCARDED" } },
-        select: { id: true, memberId: true, cycleId: true, contact: { select: { name: true, company: { select: { name: true } } } } },
-      })).map((a) => ({ approachId: a.id, memberId: a.memberId, cycleId: a.cycleId, contactName: a.contact.name, companyName: a.contact.company?.name ?? null }))
+        select: { id: true, memberId: true, cycleId: true, status: true, importedAt: true, contactId: true, contact: { select: { name: true, company: { select: { name: true } } } } },
+      })).map((a) => ({
+        approachId: a.id, memberId: a.memberId, cycleId: a.cycleId, contactName: a.contact.name, companyName: a.contact.company?.name ?? null,
+        contactId: a.contactId, open: a.status !== "DONE", importedAt: a.importedAt,
+      }))
     : [];
   const approachId = approachForAt({ prospect: p.prospect, company: p.empresa }, candidates);
   const cycleId = (await cycleOn(todayYmd(timezone, now))) ?? candidates.find((c) => c.approachId === approachId)?.cycleId ?? null;
@@ -43,7 +46,9 @@ async function marcar(p: PedidoMarcar, now: Date): Promise<SkillAnswer> {
       if (approachId) await linkAt(tx, at.id, approachId, now, timezone);
     });
   } catch (e) {
-    if (isUniqueViolation(e)) return ja;
+    // only the card itself means "already there": another unique clash (a task id, a reply recorded
+    // at the same moment) rolled the AT back, and the skill must see the error to retry
+    if (isUniqueViolation(e) && (await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true } }))) return ja;
     throw e;
   }
   return { status: 201, corpo: { ok: true, ja_existia: false, card: p.card, hunter_com_conta: !!hunter, contato_ligado: !!approachId } };
@@ -69,7 +74,10 @@ async function remarcar(p: PedidoRemarcar, now: Date): Promise<SkillAnswer> {
       await refreshSummary(tx, at.id);
     });
   } catch (e) {
-    if (!isUniqueViolation(e)) throw e; // same reference = already logged
+    if (!isUniqueViolation(e)) throw e; // same reference = already logged; answer from what the DB holds
+    const now2 = await prisma.at.findUnique({ where: { id: at.id }, select: { scheduledCurrent: true } });
+    if (now2?.scheduledCurrent.getTime() !== nova.getTime()) throw e;
+    return { status: 200, corpo: { ok: true, ja_registrada: true, card: p.card, horario: paraSkill(nova) } };
   }
   // Already at that time (repeated request, or the Pipedrive webhook got there first): no new event.
   // The old app then replaced the webhook event's generic reason; at_event is append-only now (A4b).

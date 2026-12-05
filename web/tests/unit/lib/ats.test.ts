@@ -32,6 +32,14 @@ describe("matching an AT to an approach (B16)", () => {
     expect(approachForAt({ prospect: "Lucas Verdolini", company: "Perplan" }, [c("a1", "Lucas Verdolini", null), c("a2", "Lucas Verdolini", "Perplan")])).toBeNull();
     expect(approachForAt({ prospect: "Lucas", company: "Perplan" }, [c("a1", "Lucas Verdolini", "Perplan")])).toBeNull();
   });
+  it("the same contact in several cycles: the open approach, else the most recent; two open → null", () => {
+    const m = (id: string, open: boolean, imported: string, contactId = "c1") => ({ ...c(id, "Lucas Verdolini", "Perplan"), contactId, open, importedAt: new Date(imported) });
+    const at = { prospect: "Lucas Verdolini", company: "Perplan" };
+    expect(approachForAt(at, [m("old", false, "2026-03-01"), m("new", true, "2026-09-01")])).toBe("new");
+    expect(approachForAt(at, [m("old", false, "2026-03-01"), m("new", false, "2026-09-01")])).toBe("new");
+    expect(approachForAt(at, [m("a", true, "2026-03-01"), m("b", true, "2026-09-01")])).toBeNull();
+    expect(approachForAt(at, [m("a", true, "2026-03-01"), m("b", false, "2026-09-01", "c2")])).toBeNull();
+  });
   it("suggestions: best first with a level; unrelated names left out", () => {
     const s = suggestionsFor({ prospect: "Pedro Henrique Lima", company: "Grupo Ferraz" }, [
       c("a1", "Pedro Henrique Lima", "Grupo Ferraz Alimentos"), c("a2", "Pedro Lima", null), c("a3", "Pedro Antunes", "Mercadão"), c("a4", "Joana Dias", "Grupo Ferraz"),

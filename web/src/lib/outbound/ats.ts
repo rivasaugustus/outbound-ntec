@@ -34,16 +34,24 @@ export function sameCompany(a: string, b: string): boolean {
 }
 
 export type ApproachCandidate = { approachId: string; memberId: string; contactName: string; companyName: string | null };
+/** With the contact, status and import time, approaches of one contact in several cycles can be told apart. */
+export type MatchCandidate = ApproachCandidate & { contactId?: string; open?: boolean; importedAt?: Date };
 
 /**
- * The approach an AT belongs to: same person name and a compatible company (or none on the contact),
- * exactly one; any doubt → null (the AT goes to the LO's reconciliation queue, B16).
+ * The approach an AT belongs to: same person name and a compatible company (or none on the contact).
+ * One match links. Several approaches of the same contact (the hunter met them again in another
+ * cycle) → the open one, else the most recent. Any other doubt → null (reconciliation queue, B16).
  */
-export function approachForAt(at: { prospect: string; company: string }, candidates: readonly ApproachCandidate[]): string | null {
+export function approachForAt(at: { prospect: string; company: string }, candidates: readonly MatchCandidate[]): string | null {
   const name = personNameKey(at.prospect);
   if (!name) return null;
   const fit = candidates.filter((c) => personNameKey(c.contactName) === name && (!c.companyName?.trim() || sameCompany(c.companyName, at.company)));
-  return fit.length === 1 ? fit[0].approachId : null;
+  if (fit.length === 1) return fit[0].approachId;
+  if (!fit.length || !fit[0].contactId || fit.some((c) => c.contactId !== fit[0].contactId)) return null;
+  const open = fit.filter((c) => c.open);
+  const pool = open.length ? open : fit;
+  if (open.length > 1) return null;
+  return [...pool].sort((a, b) => (b.importedAt?.getTime() ?? 0) - (a.importedAt?.getTime() ?? 0))[0].approachId;
 }
 
 const words = (s: string) => new Set(personNameKey(s).split(" ").filter((w) => w.length > 1));

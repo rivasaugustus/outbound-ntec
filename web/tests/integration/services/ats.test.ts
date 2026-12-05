@@ -77,7 +77,12 @@ describe("skill: marcar", () => {
     expect(await handleSkill(pedido(MARCAR), NOW)).toEqual({ status: 200, corpo: { ok: true, ja_existia: true, card: 94413 } });
     expect(db.at.create).not.toHaveBeenCalled();
     db.at.create.mockRejectedValueOnce(Object.assign(new Error("dup"), { code: "P2002" }));
+    db.at.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: "at1" });
     expect((await handleSkill(pedido(MARCAR), NOW)).status).toBe(200);
+  });
+  it("another unique clash (a reply recorded at the same moment) is an error, not ja_existia", async () => {
+    db.contactResponse.create.mockRejectedValueOnce(Object.assign(new Error("dup"), { code: "P2002" }));
+    await expect(handleSkill(pedido(MARCAR), NOW)).rejects.toThrow("dup");
   });
 });
 
