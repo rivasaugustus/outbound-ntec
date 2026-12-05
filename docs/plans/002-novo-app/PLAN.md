@@ -82,7 +82,7 @@ Pattern for each slice:
   - App AT events (realizada / no-show / cancelada / remarcar) only matter for ATs without a card, which only C2 (imported history) can create: moved to C2.
 - [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B. Split like B5:
   - [x] **B6a**: Painel semanal (`/painel`) on `GET /api/metrics/week`: pace gauge, KPI cards (advanced, retomadas, conciliação, Hunter da Semana), sectors + cycle highlights, ATs per hunter vs share, late hunters, prospection, reply rates by step/channel/template, conversion by sector/persona.
-  - [ ] **B6b**: Evolução (`/evolucao`) on `GET /api/metrics/evolution` (team charts + per hunter).
+  - [x] **B6b**: Evolução (`/evolucao`) on `GET /api/metrics/evolution`: AT columns vs target, six small team charts with deltas, table view, per-hunter small multiples on one scale. Reusable `WeekChart` (`src/components/app/charts`, dataviz rules: one neutral series, goal steps, crosshair tooltip, keyboard).
   - [ ] **B6c**: Início per role on `GET /api/metrics/home` + the existing lists.
   - [ ] **B6d**: Hunters (+ Hunter da Semana ranking table); Competição and Testes A/B after A5c.
 - [ ] **B7** New tab "Calendário" (added 2026-12-05, with A6): the crossed calendars of the hunter and the active cycle's CNs, the available slots and "copiar horários disponíveis" (also offered as [DIA_SUGERIDO] in Envios, editable).

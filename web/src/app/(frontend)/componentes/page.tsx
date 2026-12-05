@@ -10,6 +10,7 @@ import { GalleryConversas } from "./_components/GalleryConversas";
 import { GalleryAts } from "./_components/GalleryAts";
 import { GalleryConciliacao } from "./_components/GalleryConciliacao";
 import { GalleryPainel } from "./_components/GalleryPainel";
+import { GalleryEvolucao } from "./_components/GalleryEvolucao";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
@@ -29,6 +30,7 @@ export default function ComponentesPage() {
       <GalleryAts />
       <GalleryConciliacao />
       <GalleryPainel />
+      <GalleryEvolucao />
       <GalleryContatos />
       <GalleryProspeccao />
       <GalleryCadencia />
