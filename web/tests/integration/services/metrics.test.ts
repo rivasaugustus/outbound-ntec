@@ -1,0 +1,100 @@
+import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
+
+vi.mock("@/backend/services/db", () => {
+  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) });
+  const names = ["cadenceStep", "holiday", "orgConfig", "week", "cycleMember", "allocation", "at", "companyProspection", "resumption", "approach", "pdDealStage", "pdDeal", "pipedriveStage", "messageTemplate", "sector", "persona"];
+  return { default: Object.fromEntries(names.map((n) => [n, m()])) };
+});
+vi.mock("@/backend/services/cycles", () => ({ getCurrentPeriod: vi.fn() }));
+vi.mock("@/backend/services/ats", () => ({ countReconciliation: vi.fn().mockResolvedValue({ total: 2 }) }));
+vi.mock("@/backend/services/metrics/queries", () => ({ touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn() }));
+
+import prisma from "@/backend/services/db";
+import * as cycles from "@/backend/services/cycles";
+import * as q from "@/backend/services/metrics/queries";
+import { getWeekPanel } from "@/backend/services/metrics";
+
+const db = prisma as unknown as Record<string, Record<string, Mock>>;
+const NOW = new Date("2026-12-09T15:00:00Z"); // Wednesday, São Paulo
+const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
+const WEEK = { id: "w1", number: 2, startsOn: d("2026-12-07"), endsOn: d("2026-12-11"), atTarget: 6, companyTarget: 10, cycle: { id: "c1", code: "26.2", name: "Ciclo 26.2" } };
+const sector = (id: string, name: string) => ({ company: { sector: { id, name } } });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
+  db.cadenceStep.findMany.mockResolvedValue([{ step: 1, label: "Conexão", channel: "LINKEDIN", offsetBusinessDays: 0, active: true }, { step: 2, label: "WhatsApp", channel: "WHATSAPP", offsetBusinessDays: 2, active: true }]);
+  db.week.findUnique.mockResolvedValue(WEEK);
+  db.cycleMember.findMany.mockResolvedValue([{ member: { id: "h2", displayName: "Bruno", login: "bruno" } }, { member: { id: "h1", displayName: "Ana", login: "ana" } }]);
+  db.allocation.findMany.mockResolvedValue([{ memberId: "h1", sector: { name: "Saúde" } }]);
+  db.at.findMany.mockResolvedValue([
+    { id: "a1", hunterId: "h1", status: "DONE", pipedriveDealId: 10, pipedriveStageId: 31, contact: sector("s1", "Saúde"), approach: null },
+    { id: "a2", hunterId: "h1", status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: 34, contact: null, approach: { contact: sector("s1", "Saúde") } },
+    { id: "a3", hunterId: "h2", status: "SCHEDULED", pipedriveDealId: 11, pipedriveStageId: 33, contact: sector("s2", "Varejo"), approach: null },
+    { id: "a4", hunterId: null, status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: null, contact: null, approach: null },
+  ]);
+  db.pdDeal.findMany.mockResolvedValue([{ dealId: 10, status: "OPEN" }, { dealId: 11, status: "OPEN" }]);
+  db.pdDealStage.findMany.mockResolvedValue([{ dealId: 10, stageId: 108 }, { dealId: 10, stageId: 33 }, { dealId: 11, stageId: 108 }]);
+  db.pipedriveStage.findMany.mockResolvedValue([{ stageId: 33 }, { stageId: 34 }]);
+  db.companyProspection.groupBy.mockResolvedValue([{ memberId: "h1", _count: { _all: 10 } }, { memberId: "h2", _count: { _all: 6 } }]);
+  db.resumption.count.mockResolvedValueOnce(3).mockResolvedValueOnce(1);
+  // Bruno has one approach whose first touch was due Monday and wasn't sent
+  db.approach.findMany.mockResolvedValue([{ id: "p1", memberId: "h2", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: d("2026-12-07"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false, personaId: null, personaSuggestedId: null, company: null }, touches: [], resumptions: [] }]);
+  (q.weekTouchesByMember as Mock).mockResolvedValue([{ memberId: "h1", sent: 20, late: 5 }]);
+  (q.touchCounts as Mock).mockResolvedValue([{ step: 1, channel: "LINKEDIN", templateId: "t1", sent: 40 }, { step: 2, channel: "WHATSAPP", templateId: null, sent: 10 }]);
+  (q.replyCounts as Mock).mockResolvedValue([
+    { step: 1, channel: "LINKEDIN", templateId: "t1", replies: 4, positive: 2 },
+    { step: 0, channel: null, templateId: null, replies: 1, positive: 1 },
+    { step: null, channel: null, templateId: null, replies: 2, positive: 0 },
+  ]);
+  db.messageTemplate.findMany.mockResolvedValue([{ id: "t1", code: "IN01", version: 2, step: 1 }]);
+  (q.conversionCounts as Mock).mockResolvedValue([
+    { sectorId: "s1", personaId: "p1", prospects: 30, positive: 6, ats: 3, atsFromPositive: 3 },
+    { sectorId: "s2", personaId: null, prospects: 20, positive: 4, ats: 1, atsFromPositive: 1 },
+  ]);
+  db.sector.findMany.mockResolvedValue([{ id: "s1", name: "Saúde" }, { id: "s2", name: "Varejo" }]);
+  db.persona.findMany.mockResolvedValue([{ id: "p1", label: "Dono" }]);
+});
+
+describe("getWeekPanel", () => {
+  it("no week (no cycle yet): just today", async () => {
+    (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: null, week: null });
+    expect(await getWeekPanel({}, NOW)).toEqual({ today: "2026-12-09", week: null });
+  });
+
+  it("answers the week questions", async () => {
+    const p = await getWeekPanel({ weekId: "w1" }, NOW);
+    expect(p.week).toMatchObject({ number: 2, startsOn: "2026-12-07", endsOn: "2026-12-11", partial: true });
+    // Q3: 4 ATs in 2 elapsed days → 2/day, 3 days left → 10 ≥ 6
+    expect(p.pace).toMatchObject({ done: 4, target: 6, missing: 2, elapsed: 2, left: 3, signal: "ok" });
+    // Q1: sector of the AT's contact, else of its approach's contact
+    expect(p.sectors).toEqual([{ sectorId: "s1", name: "Saúde", ats: 2 }, { sectorId: "s2", name: "Varejo", ats: 1 }, { sectorId: null, name: "Sem setor", ats: 1 }]);
+    // Q7/Q5/Q6 per hunter, sorted by name
+    const [ana, bruno] = p.hunters!;
+    expect(ana).toMatchObject({ name: "Ana", sector: "Saúde", ats: 2, advanced: 2, share: 3, companies: 10, prospection: "ok", touches: 20, lateTouches: 5, onTime: { pct: 75 }, lateToday: 0, severity: null });
+    expect(bruno).toMatchObject({ name: "Bruno", sector: null, ats: 1, advanced: 0, companies: 6, prospection: "low", touches: 0, onTime: { pct: null }, lateToday: 1, severity: "low" });
+    expect(p.noHunter).toBe(1);
+    // Q2 provisional, Q10 (card history for a1 and a3; a2 by its own stage), Q11, Q12
+    expect(p.hunterOfWeek).toEqual({ hunters: [{ memberId: "h1", name: "Ana", ats: 2 }], provisional: true });
+    expect(p.advanced).toEqual({ count: 2, of: 4 });
+    expect(p.resumptions).toEqual({ dueThisWeek: 3, overdue: 1 });
+    expect(p.reconciliation).toBe(2);
+    // ATs scoped to the cycle (or the queue)
+    expect(db.at.findMany.mock.calls[0][0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]);
+  });
+
+  it("rates (Q8) and conversion (Q4, Q9) are cycle-to-date", async () => {
+    const p = await getWeekPanel({ weekId: "w1" }, NOW);
+    expect(p.rates!.byStep.map((r) => [r.step, r.label, r.sent, r.replies.n, r.positive.pct])).toEqual([[0, "Antes do 1º toque", 0, 1, null], [1, "Conexão", 40, 4, 5], [2, "WhatsApp", 10, 0, 0]]);
+    expect(p.rates!.byChannel.map((r) => [r.channel, r.sent, r.replies.pct])).toEqual([["LINKEDIN", 40, 10], ["WHATSAPP", 10, 0]]);
+    expect(p.rates!.byTemplate).toEqual([expect.objectContaining({ templateId: "t1", code: "IN01", version: 2, sent: 40 })]);
+    expect(p.rates!.unknownOrigin).toBe(2);
+    const c = p.conversion!;
+    expect(c.bySector.map((r) => [r.label, r.positive, r.ats, r.positiveToAt.pct])).toEqual([["Saúde", 6, 3, 50], ["Varejo", 4, 1, 25]]);
+    expect(c.byPersona.map((r) => r.label)).toEqual(["Dono", "Sem persona confirmada"]);
+    expect(c.prospectToAt).toEqual({ n: 4, d: 50, pct: 8 });
+    expect(c.positiveToAt).toEqual({ n: 4, d: 10, pct: 40 });
+    expect(c.top.sector).toMatchObject({ label: "Saúde" });
+    expect(c.top.persona).toMatchObject({ label: "Dono" });
+  });
+});

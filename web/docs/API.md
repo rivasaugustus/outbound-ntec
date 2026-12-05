@@ -246,3 +246,18 @@ A cópia acontece em três momentos:
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/pipedrive/sync` | Liderança. "Sincronizar agora": até 100 cards por chamada → `{ copied, remaining, errors: [{ deal, error }] }` |
+
+### Painel semanal (A5a)
+
+As 12 perguntas aprovadas (context.md §16) para uma semana. Sem `weekId`, vale a semana atual do ciclo do cabeçalho (`cycleId`) ou do ciclo ativo. Sem semana (nenhum ciclo), a resposta é só `{ today, week: null }`.
+
+- **Números da semana** (pelas datas da semana, fuso da org): ATs por `bookedAt` (do ciclo da semana ou ainda na fila), toques por `sentOn`, prospecção por `prospectedOn`, retomadas pendentes por `resumeOn`.
+- **Hunters:** membros do ciclo da semana com HUNTER ou INGRESSANTE. ATs sem hunter desse ciclo contam em `noHunter`.
+- **Taxas e conversão** (Q4, Q8, Q9): do ciclo até hoje. Resposta pelo toque de origem (`originStep`; 0 = antes do 1º toque); canal e modelo vêm desse toque. Persona = a confirmada no contato.
+- **Avançou** (Q10): o card chegou a uma etapa `countsAsAdvance` ou foi ganho (histórico em `pd_deal_stage`); sem card copiado, vale a etapa da AT.
+- **Hunter da semana** (Q2): enquanto a pontuação não existe (P2), quem marcou mais ATs, com `provisional: true`.
+- **Ritmo** (Q3): ATs por dia útil já passado, projetado nos dias úteis restantes (hoje conta como restante); sinal `ok`/`near`/`low` pela projeção (`goalSignal`).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/metrics/week?weekId=&cycleId=` | Liderança → `{ today, week, pace, sectors, hunters: [{ memberId, name, sector, ats, advanced, share, companies, prospection, touches, lateTouches, onTime, lateToday, severity }], noHunter, hunterOfWeek, advanced: { count, of }, resumptions: { dueThisWeek, overdue }, reconciliation, rates: { byStep, byChannel, byTemplate, unknownOrigin }, conversion: { bySector, byPersona, prospectToAt, positiveToAt, top } }` |
