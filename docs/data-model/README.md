@@ -114,7 +114,7 @@ erDiagram
 ### 5. ATs (B16–B18)
 | Tabela | O que é | Pontos-chave |
 |---|---|---|
-| `at` | **Fonte única** de ATs | `bookedAt` define a semana em que conta (B17) e `cycleId` o ciclo. `approachId` nulo = **fila de conciliação do LO** (B16). `hunterId` é obrigatório fora da fila (B17a); dentro dela, pode estar nulo se a skill mandou um hunter desconhecido. Os campos `*Raw` são a entrada da skill (nome + empresa), usados para conciliar; não são cópia do contato. `status` e `scheduledCurrent` são um resumo recalculado pelo service a partir dos eventos. |
+| `at` | **Fonte única** de ATs | `bookedAt` define a semana em que conta (B17) e `cycleId` o ciclo. `approachId` nulo = **fila de conciliação do LO** (B16). `hunterId` é obrigatório fora da fila (B17a); dentro dela, pode estar nulo se a skill mandou um hunter desconhecido. Os campos `*Raw` são a entrada da skill (nome + empresa, e os logins de hunter e CN em `hunterRaw`/`cnRaw`, desde A4a), usados para conciliar; não são cópia do contato. `status` e `scheduledCurrent` são um resumo recalculado pelo service a partir dos eventos. |
 | `at_event` | Log append-only | Marcada, remarcada, no-show, realizada, cancelada, reaberta e etapa do Pipedrive. Um trigger impede UPDATE e DELETE. Remarcação **não cria AT nova**, então não conta de novo (B17). |
 | `at_pipedrive_activity` | Atividades do Pipedrive da AT | Antes eram 4 colunas fixas. |
 

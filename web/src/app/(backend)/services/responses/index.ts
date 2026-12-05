@@ -63,6 +63,7 @@ export async function undoResponse(id: string, actor: Actor, now = new Date()) {
   const a = r.approach;
   const ctx = await loadCadenceContext(now);
   if (todayYmd(ctx.timezone, r.registeredAt) !== ctx.today) throw new ApiError(409, "Só dá para desfazer uma resposta no mesmo dia");
+  if (a.status === "AT_BOOKED") throw new ApiError(409, "Este contato já tem AT marcada: a resposta não pode ser desfeita");
   const untouched = r.round === a.currentRound && (r.kind === "POSITIVE" ? a.status === "CONVERSATION" : a.status === "DONE" && a.closeReason === "NEGATIVE_REPLY");
   if (!untouched) throw new ApiError(409, "Este contato já mudou depois da resposta");
   if (a._count.followUps > 0) throw new ApiError(409, "Apague os follow-ups antes de desfazer a resposta");

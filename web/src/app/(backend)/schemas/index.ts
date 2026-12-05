@@ -10,3 +10,4 @@ export * from "./imports.schema";
 export * from "./contacts.schema";
 export * from "./queue.schema";
 export * from "./responses.schema";
+export * from "./ats.schema";

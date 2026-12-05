@@ -1,0 +1,100 @@
+import prisma from "@/backend/services/db";
+import { isUniqueViolation } from "@/utils/api/server/apiError";
+import { approachForAt } from "@/lib/outbound/ats";
+import { conferir, paraSkill, refRemarcacao, tasksInformadas, type Pedido, type PedidoConferir, type PedidoMarcar, type PedidoRemarcar } from "@/lib/outbound/ats-skill";
+import { todayYmd } from "@/lib/date-only";
+import { cycleOn, linkAt, memberByLogin, refreshSummary } from "./shared";
+
+// POST /api/public/ats (the criar-card skill). Answers keep the old app's shape and status codes
+// (`{ ok, ... }` / `{ ok: false, erro }`), see lib/outbound/ats-skill.ts.
+
+export type SkillAnswer = { status: number; corpo: Record<string, unknown> };
+
+const timezoneOf = async () => (await prisma.orgConfig.findUnique({ where: { id: 1 }, select: { timezone: true } }))?.timezone ?? "America/Sao_Paulo";
+
+async function marcar(p: PedidoMarcar, now: Date): Promise<SkillAnswer> {
+  const ja = { status: 200, corpo: { ok: true, ja_existia: true, card: p.card } };
+  if (await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true } })) return ja;
+  const [hunter, cn, timezone] = await Promise.all([memberByLogin(p.hunter), memberByLogin(p.cn), timezoneOf()]);
+  const candidates = hunter
+    ? (await prisma.approach.findMany({
+        where: { memberId: hunter.id, status: { not: "DISCARDED" } },
+        select: { id: true, memberId: true, cycleId: true, contact: { select: { name: true, company: { select: { name: true } } } } },
+      })).map((a) => ({ approachId: a.id, memberId: a.memberId, cycleId: a.cycleId, contactName: a.contact.name, companyName: a.contact.company?.name ?? null }))
+    : [];
+  const approachId = approachForAt({ prospect: p.prospect, company: p.empresa }, candidates);
+  const cycleId = (await cycleOn(todayYmd(timezone, now))) ?? candidates.find((c) => c.approachId === approachId)?.cycleId ?? null;
+  const when = new Date(p.agendada);
+  try {
+    await prisma.$transaction(async (tx) => {
+      const at = await tx.at.create({
+        data: {
+          type: "DIAGNOSTICO", status: "SCHEDULED", bookedAt: now, scheduledOriginal: when, scheduledCurrent: when, origin: "SKILL",
+          hunterId: hunter?.id ?? null, cnId: cn?.id ?? null, hunterRaw: p.hunter, cnRaw: p.cn, cycleId,
+          prospectNameRaw: p.prospect, companyNameRaw: p.empresa, jobTitleRaw: p.cargo, linkedinRaw: p.linkedin, channelRaw: p.canal,
+          prospectingReason: p.motivo, fichaRaw: p.ficha, fichaMessage: p.mensagem,
+          pipedriveDealId: p.card, pipedrivePersonId: p.pessoa, pipedriveOrgId: p.organizacao,
+        },
+        select: { id: true },
+      });
+      await tx.atEvent.create({ data: { atId: at.id, type: "BOOKED", occurredAt: now, newScheduledFor: when, origin: "SKILL", author: p.hunter } });
+      const tasks = tasksInformadas(p.tasks);
+      if (tasks.length) await tx.atPipedriveActivity.createMany({ data: tasks.map((t) => ({ atId: at.id, ...t })) });
+      if (approachId) await linkAt(tx, at.id, approachId, now, timezone);
+    });
+  } catch (e) {
+    if (isUniqueViolation(e)) return ja;
+    throw e;
+  }
+  return { status: 201, corpo: { ok: true, ja_existia: false, card: p.card, hunter_com_conta: !!hunter, contato_ligado: !!approachId } };
+}
+
+async function remarcar(p: PedidoRemarcar, now: Date): Promise<SkillAnswer> {
+  const at = await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true, scheduledCurrent: true } });
+  if (!at) return { status: 404, corpo: { ok: false, erro: `Nenhuma AT com o card ${p.card} na plataforma. Registre com acao "marcar".` } };
+  const nova = new Date(p.nova);
+  const tasks = tasksInformadas(p.tasks);
+  const same = at.scheduledCurrent.getTime() === nova.getTime();
+  try {
+    await prisma.$transaction(async (tx) => {
+      // a reschedule recreates the tasks: the informed kinds point to the new activities
+      for (const t of tasks) {
+        await tx.atPipedriveActivity.deleteMany({ where: { OR: [{ atId: at.id, kind: t.kind }, { activityId: t.activityId }] } });
+        await tx.atPipedriveActivity.create({ data: { atId: at.id, ...t } });
+      }
+      if (same) return;
+      await tx.atEvent.create({
+        data: { atId: at.id, type: "RESCHEDULED", occurredAt: now, previousScheduledFor: at.scheduledCurrent, newScheduledFor: nova, reason: p.motivo ?? "Ficha de Remarcação", origin: "SKILL", pipedriveRef: refRemarcacao(p.card, p.nova) },
+      });
+      await refreshSummary(tx, at.id);
+    });
+  } catch (e) {
+    if (!isUniqueViolation(e)) throw e; // same reference = already logged
+  }
+  // Already at that time (repeated request, or the Pipedrive webhook got there first): no new event.
+  // The old app then replaced the webhook event's generic reason; at_event is append-only now (A4b).
+  if (same) return { status: 200, corpo: { ok: true, ja_registrada: true, card: p.card, horario: paraSkill(nova) } };
+  return { status: 200, corpo: { ok: true, ja_registrada: false, card: p.card, horario_anterior: paraSkill(at.scheduledCurrent), horario_novo: paraSkill(nova) } };
+}
+
+async function conferirAts(p: PedidoConferir): Promise<SkillAnswer> {
+  const rows = await prisma.at.findMany({
+    orderBy: { bookedAt: "asc" },
+    select: {
+      pipedriveDealId: true, companyNameRaw: true, prospectNameRaw: true, hunterRaw: true, cnRaw: true, channelRaw: true, status: true, scheduledCurrent: true,
+      hunter: { select: { login: true } }, cn: { select: { login: true } }, pipedriveActivities: { select: { kind: true, activityId: true } },
+    },
+  });
+  const ats = rows.map((a) => ({
+    card: a.pipedriveDealId, empresa: a.companyNameRaw, prospect: a.prospectNameRaw, hunter: a.hunter?.login ?? a.hunterRaw, cn: a.cn?.login ?? a.cnRaw,
+    canal: a.channelRaw, status: a.status, agendadaAtual: a.scheduledCurrent,
+    tasks: Object.fromEntries(a.pipedriveActivities.map((t) => [t.kind, t.activityId])),
+  }));
+  return { status: 200, corpo: { ok: true, ats: conferir(ats, p) } };
+}
+
+export async function handleSkill(p: Pedido, now = new Date()): Promise<SkillAnswer> {
+  if (p.acao === "marcar") return marcar(p, now);
+  if (p.acao === "remarcar") return remarcar(p, now);
+  return conferirAts(p);
+}
