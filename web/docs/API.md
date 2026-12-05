@@ -187,8 +187,8 @@ A AT chega **só pela skill criar-card** (decisão de 2026-12-05). Ao ser ligada
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/ats?cycleId=&memberId=&status=&queue=true` | Mais recentes primeiro. O hunter vê as próprias (outro hunter → 403); a liderança vê todas. Cada item traz hunter, CN, contato, `reschedules`, `inQueue` e a etapa do Pipedrive |
-| GET | `/api/ats/:id` | Detalhe com o log de eventos (mais antigo primeiro) e as atividades do Pipedrive |
+| GET | `/api/ats?period=week\|cycle&cycleId=&memberId=&status=&queue=true` | Mais recentes primeiro. O hunter vê as próprias (outro hunter → 403); a liderança vê todas. `period` (B5a): `week` = semana do ciclo ativo que contém hoje, pelo dia em São Paulo em que a AT foi marcada (sem semana → ciclo inteiro); `cycle` = o ciclo ativo. Resposta `{ today, period: { kind, cycle: { id, code, name }, week: { number, startsOn, endsOn } \| null } \| null, counts: { booked, done, noShow, canceled, rescheduled, inQueue }, items }`. `rescheduled` = ATs movidas ao menos uma vez (não há status remarcada). Cada item traz hunter, CN, contato, `reschedules`, `inQueue`, a etapa do Pipedrive e `stageName` (nome em `pipedrive_stage`; id desconhecido → "etapa N") |
+| GET | `/api/ats/:id` | Detalhe com o log de eventos (mais antigo primeiro, cada um com `stageName`) e as atividades do Pipedrive |
 | GET | `/api/ats/reconciliation` | Liderança. Fila de conciliação com até 3 sugestões por AT (abordagens com nome parecido, do hunter quando conhecido; nível alta/média/baixa) |
 | GET | `/api/ats/approaches?q=` | Liderança. "Escolher outra": abordagens por nome do contato ou da empresa (até 20) |
 | POST | `/api/ats/:id/reconcile` | Liderança. `{ approachId }`: vincula (409 se já vinculada ou se a abordagem foi descartada) |

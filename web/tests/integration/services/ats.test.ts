@@ -2,7 +2,7 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
   const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
-  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), approach: m(), member: m(), cycle: m(), orgConfig: m(), contactResponse: m(), resumption: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
+  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), approach: m(), member: m(), cycle: m(), orgConfig: m(), contactResponse: m(), resumption: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), pipedriveStage: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -29,6 +29,7 @@ beforeEach(() => {
   db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
   db.cadenceStep.findMany.mockResolvedValue([]);
   db.holiday.findMany.mockResolvedValue([]);
+  db.pipedriveStage.findMany.mockResolvedValue([{ stageId: 108, name: "AT Diag. Agendada" }]);
   db.cycle.findFirst.mockResolvedValue({ id: "c26" });
   db.member.findUnique.mockImplementation(async ({ where }: { where: { login?: string; id?: string } }) =>
     where.login === "mariana.altali" ? { id: "mari", login: "mariana.altali" } : where.login === "leonardo.blanco" ? { id: "leo", login: "leonardo.blanco" } : where.id ? { id: where.id } : null);
@@ -155,5 +156,31 @@ describe("list and detail scope", () => {
     expect(db.at.findMany.mock.calls[1][0].where).toEqual({ hunterId: "bia", approachId: null, status: "NO_SHOW" });
     db.at.findUnique.mockResolvedValue({ id: "at1", hunter: { id: "bia", displayName: "Bia" }, approachId: "x", _count: { events: 0 }, events: [], pipedriveActivities: [] });
     await expect(getAt("at1", { memberId: "mari", leader: false })).rejects.toMatchObject({ status: 403 });
+  });
+
+  const row = (o: object) => ({ id: "a", status: "SCHEDULED", approachId: "ap", pipedriveStageId: null, hunter: null, _count: { events: 0 }, ...o });
+  const CYCLE = { id: "c26", code: "26.2", name: "Ciclo 26.2", weeks: [{ number: 8, startsOn: D("2026-11-16"), endsOn: D("2026-11-22") }] };
+
+  it("week: bookings from 00:00 of the first day to 23:59 of the last day in São Paulo; counts and stage names", async () => {
+    db.cycle.findFirst.mockResolvedValue(CYCLE);
+    db.at.findMany.mockResolvedValue([
+      row({ id: "1", status: "DONE", pipedriveStageId: 108 }), row({ id: "2", status: "NO_SHOW", _count: { events: 2 } }),
+      row({ id: "3", approachId: null, pipedriveStageId: 999 }), row({ id: "4", status: "CANCELED" }),
+    ]);
+    const r = await listAts({ period: "week" }, { memberId: "lo", leader: true }, NOW);
+    expect(db.at.findMany.mock.calls[0][0].where).toEqual({ bookedAt: { gte: new Date("2026-11-16T03:00:00Z"), lt: new Date("2026-11-23T03:00:00Z") } });
+    expect(r.period).toMatchObject({ kind: "week", cycle: { code: "26.2" }, week: { number: 8 } });
+    expect(r.today).toBe("2026-11-18");
+    expect(r.counts).toEqual({ booked: 4, done: 1, noShow: 1, canceled: 1, rescheduled: 1, inQueue: 1 });
+    expect(r.items.map((a) => a.stageName)).toEqual(["AT Diag. Agendada", null, "etapa 999", null]);
+  });
+  it("cycle, or week with no week containing today → the whole active cycle; no active cycle → nothing", async () => {
+    db.at.findMany.mockResolvedValue([]);
+    db.cycle.findFirst.mockResolvedValue({ ...CYCLE, weeks: [] });
+    expect((await listAts({ period: "week" }, { memberId: "lo", leader: true }, NOW)).period).toMatchObject({ kind: "cycle", week: null });
+    expect(db.at.findMany.mock.calls[0][0].where).toEqual({ cycleId: "c26" });
+    db.cycle.findFirst.mockResolvedValue(null);
+    expect((await listAts({ period: "cycle" }, { memberId: "mari", leader: false }, NOW)).period).toBeNull();
+    expect(db.at.findMany.mock.calls[1][0].where).toEqual({ hunterId: "mari", id: { in: [] } });
   });
 });
