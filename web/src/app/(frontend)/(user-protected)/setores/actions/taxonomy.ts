@@ -1,7 +1,7 @@
 import useSWR from "swr";
 import { api, fetcher } from "@/lib/api-client";
 
-export type Subsector = { id: string; name: string; sort: number; active: boolean; companies: number };
+export type Subsector = { id: string; name: string; sort: number; active: boolean; companies: number; pain: string | null };
 export type Sector = Subsector & { subsectors: Subsector[] };
 export type CompanySize = { id: string; code: string; label: string; sort: number; active: boolean; companies: number };
 
@@ -9,7 +9,7 @@ export const useSectorTree = () => useSWR<Sector[]>("/api/sectors", fetcher);
 export const useCompanySizes = () => useSWR<CompanySize[]>("/api/company-sizes", fetcher);
 
 export const createSector = (name: string, parentId: string | null, sort: number) => api.post("/api/sectors", { name, parentId, sort });
-export const updateSector = (id: string, data: Partial<{ name: string; sort: number; active: boolean }>) => api.patch(`/api/sectors/${id}`, data);
+export const updateSector = (id: string, data: Partial<{ name: string; sort: number; active: boolean; pain: string | null }>) => api.patch(`/api/sectors/${id}`, data);
 export const deleteSector = (id: string) => api.delete(`/api/sectors/${id}`);
 
 export const createSize = (code: string, label: string, sort: number) => api.post("/api/company-sizes", { code, label, sort });

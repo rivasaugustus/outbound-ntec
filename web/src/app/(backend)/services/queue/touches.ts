@@ -25,7 +25,7 @@ export async function templatePicker(memberId: string, today: string) {
   const week = await prisma.week.findFirst({ where: { startsOn: { lte: ymdDate(today) }, endsOn: { gte: ymdDate(today) } }, select: { id: true } });
   const [allocation, templates] = await Promise.all([
     week ? prisma.allocation.findFirst({ where: { weekId: week.id, memberId }, select: { experimentVariantId: true } }) : null,
-    prisma.messageTemplate.findMany({ where: { active: true }, select: { id: true, step: true, sectorId: true, personaId: true, experimentVariantId: true } }),
+    prisma.messageTemplate.findMany({ where: { active: true }, select: { id: true, code: true, version: true, body: true, step: true, sectorId: true, personaId: true, experimentVariantId: true } }),
   ]);
   const variant = allocation?.experimentVariantId ?? null;
   return (a: PlanApproach, step: number) => resolveTemplate(templates.filter((t) => t.step === step), {

@@ -373,6 +373,7 @@ model Sector {
   name      String
   parentId  String?  @db.Uuid
   parent    Sector?  @relation("SectorTree", fields: [parentId], references: [id], onDelete: Restrict)
+  pain      String? // [DOR_DO_SETOR] nas mensagens; o do subsetor vale sobre o do setor (A3b)
   children  Sector[] @relation("SectorTree")
   sort      Int      @default(0)
   active    Boolean  @default(true)

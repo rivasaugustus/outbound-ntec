@@ -10,7 +10,7 @@ import { move, sortPatches } from "@/lib/ui/reorder";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, ErrorState, LoadingState } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
-import { NameDialog, SectorsPanel, SizesPanel } from "./_components";
+import { NameDialog, PainDialog, SectorsPanel, SizesPanel } from "./_components";
 
 const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
 /** For dialogs: show the error and rethrow so the dialog stays open. */
@@ -21,6 +21,7 @@ export default function SetoresPage() {
   const sectors = useSectorTree();
   const sizes = useCompanySizes();
   const [naming, setNaming] = useState<{ parent: Sector | null } | null>(null);
+  const [paining, setPaining] = useState<{ target: Subsector; isSub: boolean } | null>(null);
   const [removing, setRemoving] = useState<{ kind: "sector" | "size"; id: string; name: string } | null>(null);
 
   const reorder = async <T extends { id: string; sort: number }>(list: T[], i: number, dir: -1 | 1, save: (id: string, sort: number) => Promise<unknown>, refresh: () => Promise<unknown>) => {
@@ -35,6 +36,9 @@ export default function SetoresPage() {
     const parent = naming?.parent ?? null;
     const siblings = parent ? parent.subsectors : sectors.data ?? [];
     try { await createSector(name, parent?.id ?? null, siblings.length * 10); toast.success(parent ? "Subsetor criado." : "Setor criado."); await sectors.mutate(); } catch (e) { fail(e); }
+  };
+  const onPain = async (pain: string) => {
+    try { await updateSector(paining!.target.id, { pain: pain || null }); toast.success("Dor salva."); await sectors.mutate(); } catch (e) { fail(e); }
   };
   const onAddSize = async (label: string) => {
     try { await createSize(sizeCode(label), label, (sizes.data?.length ?? 0) * 10); await sizes.mutate(); } catch (e) { fail(e); }
@@ -54,6 +58,7 @@ export default function SetoresPage() {
               onToggle={onToggleSector}
               onAddSub={(parent) => setNaming({ parent })}
               onDelete={(s) => setRemoving({ kind: "sector", id: s.id, name: s.name })}
+              onPain={(target, isSub) => setPaining({ target, isSub })}
             />
             <SizesPanel
               sizes={sizes.data}
@@ -67,6 +72,7 @@ export default function SetoresPage() {
 
       <NameDialog key={naming ? naming.parent?.id ?? "root" : "none"} title={naming ? (naming.parent ? `Novo subsetor de ${naming.parent.name}` : "Novo setor") : null}
         confirm={naming?.parent ? "Criar subsetor" : "Criar setor"} onOpenChange={(o) => !o && setNaming(null)} onSave={onNewName} />
+      <PainDialog key={paining?.target.id ?? "none"} target={paining?.target ?? null} isSub={!!paining?.isSub} onOpenChange={(o) => !o && setPaining(null)} onSave={onPain} />
       <ConfirmDialog
         open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} word="EXCLUIR" confirmLabel="Excluir"
         title={`Excluir ${removing?.name ?? ""}?`} text="Não tem empresas ligadas. Essa ação não pode ser desfeita."

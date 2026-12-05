@@ -105,6 +105,7 @@ criado: 2026-11-29
 | `contacts.company_id` | `contact.companyId` (empresa da prospecção) + `approach.companyProspectionId` | |
 | `contacts.company` (texto), `company_gender` | ✂ ou ⚠ | Se `company_id` for nulo, cria-se `company` + `company_prospection` a partir do texto (setor "Não classificado", ⚠ lista para o LO). |
 | `contacts.sector` (texto livre antigo) | ✂ | Fica no dump. O setor vem da empresa (B19). |
+| `SECTOR_PAIN` (código, dor por área do contato: TI, RH…) | ✂ | Não migra: a dor agora é por setor da empresa (`sector.pain`, A3b) e começa vazia; o LO preenche em Setores e portes. |
 | `contacts.job_title`, `headline`, `phone` | `contact.jobTitle`, `headline`, `phone` | |
 | `contacts.persona` | `contact.personaId` e `personaSuggestedId` (= mesma persona) | |
 | `contacts.sem_whatsapp` | `contact.noWhatsapp` | |
