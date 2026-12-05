@@ -78,4 +78,4 @@
 | 2026-12-05 | B4b | Retomadas page + Envios Quadro view + shared Board; /api/resumptions returns today (+3 tests, +3 e2e) | (this commit) |
 | 2026-12-05 | B4c | Registrar resposta in the contact drawer (detail returns today + canReply); undoing a reply restores its retomada; /conversas (follow-ups tick/edit/delete, encerrar, tabs, Quadro) (+10 tests, +5 e2e) | (this commit) |
 | 2026-12-05 | A4a | Skill endpoint (old contract), AT linking (AT_BOOKED + auto positive reply), summary from the log, AT list/detail, reconciliation queue + link + set hunter; migration at.hunterRaw/cnRaw (+33 tests) | (this commit) |
-| 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | (this commit) |
+| 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | ca815c2, PR #28 |
