@@ -1,15 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #30 merged; B5b PR open).
-- **Current step:** B5b done (PR `feat/b5b-conciliacao` → `dev`); next B5c.
-- **Last completed:** B5b (Conciliação screen, `/conciliacao`, leadership):
-  - One card per AT in the queue: what the skill sent, booking day, meeting, card, hunter (or "não identificado pela skill (@login)" + "Definir hunter" with the cycle's active hunters/ingressantes; stays as "Trocar hunter" while in the queue), up to 3 similar approaches with the level badge and status, "Vincular a esta abordagem", "Escolher outra abordagem" (search dialog, 2+ letters).
-  - Linking asks for confirmation (says what changes and that it can't be undone); no undo toast because unlink isn't built. The dialog stays open on failure.
-  - Queue count: `GET /api/ats/reconciliation/count` (leadership), `NavRoute.count = "reconciliation"`, `useNavCounts` (fetched only when the nav has the route, refreshed every minute); shown on the ATs icon in the rail and next to the Conciliação tab. Linking or setting a hunter refreshes queue and count.
+- **Updated:** 2026-12-05 (PR #31 merged; B5c PR open).
+- **Current step:** B5c done (PR `feat/b5c-conversas-at` → `dev`); B5 complete. Next per PLAN: B6 (Início + Painel semanal + Evolução + Hunters + Competição + Testes A/B), plus A5 / B1c / A6+B7 as listed.
+- **Last completed:** B5c: Conversas Quadro gets the "AT marcada" column. `GET /api/conversations` also returns `booked` (the hunter's AT_BOOKED approaches whose AT is still scheduled or met in the last 14 days, next meeting first); each card shows the meeting time and AT status. The footer points to the criar-card skill and to ATs. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the B5b PR (no migration).
-  2. Agent: B5c Conversas "AT marcada" column (`listConversations` only returns CONVERSATION). Then B6 (Início + Painel semanal + Evolução + Hunters + Competição + Testes A/B), or B1c / A5 per PLAN.
+  1. User: review/merge the B5c PR (no migration).
+  2. Agent: read PLAN for the next step (B6 is the big one: dashboards that read `pd_*`, `at`, `touch`, weekly targets; check what A5 holds first, since B6 may depend on it).
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -80,3 +77,4 @@
 | 2026-12-05 | A4c | pd_* mirror: pure rules (golden tests), syncCards (outbound + AT cards, changed only, stages from /flow, tasks, hunter → member, re-resolved later from pd_deal.hunterRaw/hunterOptionId), wired into webhook + cron, POST /api/pipedrive/sync; migration pd_deal hunter raw (+17 tests); A4 complete | 54476b1, PR #29 |
 | 2026-12-05 | B5a | ATs screen: /api/ats period (week/cycle by São Paulo day) + counts + stage names; table, strip, drawer with event log and Pipedrive lock; no Registrar AT (skill hint) (+10 tests, +3 e2e) | 4531775, PR #30 |
 | 2026-12-05 | B5b | Conciliação screen (level badges, link after confirm, search, set hunter) + queue count in the rail and header tab (/api/ats/reconciliation/count) (+5 tests, +3 e2e) | 66d9648, PR #31 |
+| 2026-12-05 | B5c | Conversas Quadro "AT marcada" column (booked: scheduled or met in the last 14 days); B5 complete (+1 test, e2e updated) | (this commit) |

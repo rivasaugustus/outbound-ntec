@@ -1,5 +1,6 @@
 import useSWR from "swr";
 import { api, fetcher } from "@/lib/api-client";
+import type { AtStatus } from "@/generated/prisma/enums";
 
 // Shapes returned by /api/conversations and /api/follow-ups (services/conversations). Dates are "YYYY-MM-DD".
 
@@ -14,7 +15,9 @@ export type Conversation = {
     persona: { id: string; label: string } | null; personaConfirmed: boolean;
   };
 };
-export type ConversationList = { today: string; items: Conversation[]; lateFollowUps: number };
+/** Board column "AT marcada": AT still scheduled or met in the last 14 days. `scheduledCurrent` is ISO. */
+export type BookedItem = { approachId: string; name: string; company: string | null; at: { id: string; status: AtStatus; scheduledCurrent: string } };
+export type ConversationList = { today: string; items: Conversation[]; lateFollowUps: number; booked: BookedItem[] };
 
 export const useConversations = () => useSWR<ConversationList>("/api/conversations", fetcher);
 

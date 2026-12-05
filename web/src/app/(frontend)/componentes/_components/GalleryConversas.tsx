@@ -40,10 +40,10 @@ export function GalleryConversas() {
     onEdit: (c) => setDialog({ name: c.contact.name, task: c.nextFollowUp ? { title: c.nextFollowUp.title, dueOn: c.nextFollowUp.dueOn } : undefined }),
   };
   return (
-    <Panel title="Conversas" description="Conversas abertas com o próximo follow-up, o Quadro (Respondeu / Follow-up) e “Registrar resposta” na ficha do contato.">
+    <Panel title="Conversas" description="Conversas abertas com o próximo follow-up, o Quadro (Respondeu / Follow-up / AT marcada) e “Registrar resposta” na ficha do contato.">
       <div className="flex flex-col gap-3.5">
         {items.map((c) => <ConversationCard key={c.approachId} c={c} today={TODAY} busy={false} handlers={handlers} />)}
-        <ConversationBoard items={items} today={TODAY} />
+        <ConversationBoard items={items} today={TODAY} booked={[{ approachId: "b1", name: "Otávio Rangel", company: "Rangel Transportes", at: { id: "at1", status: "SCHEDULED", scheduledCurrent: "2026-12-01T13:00:00.000Z" } }]} />
         <section className="panel" aria-label="Ficha: Registrar resposta"><ReplyAction detail={replyDetail} steps={[{ step: 1, label: "LinkedIn 1" }, { step: 2, label: "WhatsApp 1" }]} onChanged={say("Atualizar")} /></section>
       </div>
       <FollowUpDialog key={dialog ? `${dialog.name}:${!!dialog.task}` : "none"} target={dialog} today={TODAY} onOpenChange={(o) => !o && setDialog(null)}
