@@ -96,6 +96,8 @@ describe("undoResponse", () => {
     await expect(undoResponse("resp", me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer uma resposta no mesmo dia" });
     db.contactResponse.findUnique.mockResolvedValue(resp({}, { status: "DONE", closeReason: "CONVERSATION_CLOSED" }));
     await expect(undoResponse("resp", me, NOW)).rejects.toMatchObject({ status: 409 });
+    db.contactResponse.findUnique.mockResolvedValue(resp({}, { status: "AT_BOOKED" }));
+    await expect(undoResponse("resp", me, NOW)).rejects.toMatchObject({ status: 409, message: "Este contato já tem AT marcada: a resposta não pode ser desfeita" });
     db.contactResponse.findUnique.mockResolvedValue({ ...resp(), approach: { ...resp().approach, _count: { followUps: 1 } } });
     await expect(undoResponse("resp", me, NOW)).rejects.toMatchObject({ status: 409, message: "Apague os follow-ups antes de desfazer a resposta" });
   });

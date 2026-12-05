@@ -51,9 +51,10 @@ Pattern for each slice:
   - `resolveTemplate`/`renderTemplate` + missing-data check;
   - WhatsApp link;
   - responses, retomadas (round 2), follow-up tasks (conversations).
-- [ ] **A4** ATs and Pipedrive:
-  - ATs: Ficha parse (`lerFicha`), at_event + summary in a transaction, reconciliation queue + suggestions;
-  - public contracts on the same paths: `/api/public/ats`, Pipedrive webhook, daily sync (`web/vercel.json` cron), `pd_*` mirror, tasks.
+- [ ] **A4** ATs and Pipedrive. Split: **A4a** ATs (skill endpoint, summary, reconciliation) ✅ 2026-12-05; **A4b** Pipedrive (webhook, daily sync, `pd_*` mirror, tasks, AT status from the card).
+  - **A4a**: `/api/public/ats` with the old app's contract (Bearer `ATS_INGEST_TOKEN`; `conferir` / `marcar` / `remarcar`, same field names and answers, idempotent by card); at_event + summary in one transaction; hunter by `member.login`/aliases; contact by name + company among the hunter's approaches, else the LO reconciliation queue (suggestions, link, set hunter); linking sets the approach to AT_BOOKED; AT list/detail; undoing a reply is blocked once an AT exists. (App events realizada/no-show/cancelada moved to A4b: every skill AT has a card, so its status comes from Pipedrive; only imported history (C2) could lack one.)
+  - **A4b**: Pipedrive webhook + daily sync (`web/vercel.json` cron, `CRON_SECRET`) on the old paths, `pd_*` mirror, stage events, tasks; AT status (realizada / no-show / cancelada / remarcada) from the card's activities, as the old app did (`eventosDoPipedrive`); app events only for ATs without a card.
+  - User decisions 2026-12-05: an AT linked to an approach with no positive reply in its round **records a positive reply** on the booking day (origin = last touch sent), so "respondeu" ≥ "AT marcada"; ATs come **only from the skill** (no in-app "Registrar AT"; Conversas points to the skill).
 - [ ] **A5** Metrics:
   - SQL for the 12 Painel semanal questions (context.md §16);
   - weekly series (team + per hunter) for Evolução;

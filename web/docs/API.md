@@ -172,3 +172,24 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 | GET | `/api/follow-ups?approachId=` | Follow-ups abertos das conversas abertas; com `approachId`, todos daquela abordagem |
 | POST | `/api/follow-ups` | `{ approachId, title, dueOn }` (só em conversa) |
 | PATCH/DELETE | `/api/follow-ups/:id` | `title`, `dueOn`, `done` / exclui |
+
+### ATs e conciliação (A4a)
+
+A AT chega **só pela skill criar-card** (decisão de 2026-12-05). Ao ser ligada a uma abordagem, ela vai para `AT_BOOKED`. Se a rodada não tinha resposta, ganha uma resposta positiva no dia da marcação (origem = último toque enviado; 0 se nenhum). A ligação também resolve a retomada pendente e estende o bloqueio da empresa (B5). O hunter da AT passa a ser o da abordagem (B17a). Uma resposta não pode ser desfeita depois da AT (409).
+
+**Rota pública da skill.** Fica fora do padrão `{ error: { message } }` de propósito: mantém o contrato do app antigo, porque a skill depende dele.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/public/ats` | `Authorization: Bearer <ATS_INGEST_TOKEN>`. Sem a variável na implantação → 503 dizendo qual falta; token errado → 401. Corpo `{ acao, ... }`, contrato em `lib/outbound/ats-skill.ts`. Erros: `{ ok: false, erro }` (400 validação, 500 interno). **marcar** `{ card, empresa, prospect, agendada: "AAAA-MM-DD HH:MM" (Brasília), hunter?, cn?, canal?, mensagem?, cargo?, setor?, linkedin?, motivo?, ficha?, pessoa?, organizacao?, tasks?: { at, tp1, tp3, tp4 } }` → 201 `{ ok, ja_existia: false, card, hunter_com_conta, contato_ligado }`, ou 200 `{ ok, ja_existia: true, card }` se o card já existe. O hunter é achado pelo `login`, depois pelos apelidos, depois pelo prefixo do e-mail. O contato é achado por nome + empresa entre as abordagens do hunter; sem um único candidato, a AT vai para a fila de conciliação. **remarcar** `{ card, nova, motivo?, ficha?, tasks? }` → 200 `{ ok, ja_registrada: false, card, horario_anterior, horario_novo }`, ou `{ ok, ja_registrada: true, card, horario }` se já está nesse horário; 404 se não há AT com o card. **conferir** `{ card? \| prospect, empresa? }` → `{ ok, ats: [{ card, empresa, prospect, mesma_empresa, hunter, cn, canal, status: agendada\|realizada\|no_show\|cancelada, agendada_atual, tasks }] }` |
+
+**Rotas do app.**
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/ats?cycleId=&memberId=&status=&queue=true` | Mais recentes primeiro. O hunter vê as próprias (outro hunter → 403); a liderança vê todas. Cada item traz hunter, CN, contato, `reschedules`, `inQueue` e a etapa do Pipedrive |
+| GET | `/api/ats/:id` | Detalhe com o log de eventos (mais antigo primeiro) e as atividades do Pipedrive |
+| GET | `/api/ats/reconciliation` | Liderança. Fila de conciliação com até 3 sugestões por AT (abordagens com nome parecido, do hunter quando conhecido; nível alta/média/baixa) |
+| GET | `/api/ats/approaches?q=` | Liderança. "Escolher outra": abordagens por nome do contato ou da empresa (até 20) |
+| POST | `/api/ats/:id/reconcile` | Liderança. `{ approachId }`: vincula (409 se já vinculada ou se a abordagem foi descartada) |
+| PATCH | `/api/ats/:id/hunter` | Liderança. `{ memberId }`: define o hunter de uma AT da fila |

@@ -1,17 +1,22 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #25 merged; B4c PR open).
-- **Current step:** B4c done (PR `feat/b4c-conversas` → `dev`); B4 complete. A4 next.
-- **Last completed:** B4c:
-  - "Registrar resposta" in the contact drawer (any page that opens it). The contact detail returns the server's `today` and `canReply` (its own hunter; WAITING, IN_CADENCE or DONE+CADENCE_FINISHED). It reuses Envios' `ResponseDialog`, "em qual toque" = touches sent in the current round, same undo.
-  - Undoing a reply now makes the retomada it resolved pending again (the reply's `registeredAt` = the retomada's `resumedAt`), so a paused contact stays paused. Before B4c that path was unreachable.
-  - `/conversas`: cards with the reply ("respondeu há N dias no <passo>") and the next open follow-up (tick done, edit, delete; "+N tarefas"). Tabs "Follow-ups de hoje / Atrasados / Todas". "Tarefa de follow-up" dialog (tomorrow by default, not before today). "Ver ficha", "Encerrar" with undo via `reopen`. Every action has an undo toast (tick → `done:false`, delete → recreate). Quadro with two columns, Respondeu / Follow-up.
+- **Updated:** 2026-12-05 (PR #26 merged; A4a PR open).
+- **Current step:** A4a done (PR `feat/a4-ats` → `dev`); A4b next.
+- **Last completed:** A4a (backend only):
+  - `POST /api/public/ats` with the old app's contract (Bearer `ATS_INGEST_TOKEN`; `conferir` / `marcar` / `remarcar`; same Portuguese fields, answers and status codes; idempotent by card; 503 when the variable is missing). Pure contract in `lib/outbound/ats-skill.ts` with the old golden tests.
+  - The hunter is found by `login`, then aliases/name, then e-mail prefix. The contact by name + company among the hunter's non-discarded approaches; otherwise the AT goes to the reconciliation queue. `cycleId` = the cycle whose dates contain the booking day.
+  - `linkAt` (shared by the skill and reconciliation): AT_BOOKED, a positive reply when the round had none (user decision), resolves the pending retomada, extends the company lock, AT gets the approach's hunter and contact. Every stamp uses the same `now`.
+  - AT summary recomputed from the log in the same transaction (`summaryOf`, port of `resumoAt`).
+  - `GET /api/ats`, `/api/ats/:id`, reconciliation queue with suggestions, approach search, link, set hunter (leadership).
+  - Undoing a reply on an AT_BOOKED approach → 409 with a clear message.
+  - Migration `20261205000200_at_raw_logins` (`at.hunterRaw`, `at.cnRaw`).
 - **Next action (resume checklist):**
-  1. User: review/merge the B4c PR. LO fills "Dor" on Setores e portes (still pending from A3b).
-  2. Agent: A4 (ATs and Pipedrive). An AT booked from a conversation sets AT_BOOKED. Add "Registrar AT" on the Conversas card and the Quadro's third column ("AT marcada", which needs the list to include AT_BOOKED or a separate source). Undoing a response must be blocked once an AT exists.
-  3. Then B5 (ATs + Conciliação screens).
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge the A4a PR. Set `ATS_INGEST_TOKEN` in Vercel. Agent applies the migration after merge (`pnpm exec prisma migrate deploy` from `web/`).
+  2. The skill still posts to the old app. Cutover later: point criar-card to the new URL with the new token (needs the user).
+  3. Agent: A4b (Pipedrive): port `pipedrive.ts`/`pipedrive.server.ts`/`espelhoPipedrive.ts` from the old app; webhook (Basic auth, `PIPEDRIVE_WEBHOOK_USER/PASSWORD`, helper `checkBasic` ready), daily sync (`web/vercel.json` cron + `CRON_SECRET`), `pd_*` mirror, stage events, AT status from the card's activities; config from `org_config.pipedrive*` + `pipedrive_stage`. Note: the old remarcar replaced the webhook event's generic reason; `at_event` is append-only now, so decide the reason when the webhook writes.
+  4. Then B5 (ATs + Conciliação screens). Undo of a reconciliation link isn't built: B5 should confirm before linking (or build an unlink that removes the reply the link created, found by `registeredAt` = `reconciledAt`). Conversas gets the "AT marcada" column there (`listConversations` only returns CONVERSATION) and a hint to use the skill instead of "Registrar AT".
+  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -75,3 +80,4 @@
 | 2026-12-05 | B4a | Envios de hoje screen (queue, message fields, copy/WhatsApp, sent/reply/retomar/discard with undo, Feitos hoje, other days); queue items carry track + sector (+8 tests, +3 e2e) | (this commit) |
 | 2026-12-05 | B4b | Retomadas page + Envios Quadro view + shared Board; /api/resumptions returns today (+3 tests, +3 e2e) | (this commit) |
 | 2026-12-05 | B4c | Registrar resposta in the contact drawer (detail returns today + canReply); undoing a reply restores its retomada; /conversas (follow-ups tick/edit/delete, encerrar, tabs, Quadro) (+10 tests, +5 e2e) | (this commit) |
+| 2026-12-05 | A4a | Skill endpoint (old contract), AT linking (AT_BOOKED + auto positive reply), summary from the log, AT list/detail, reconciliation queue + link + set hunter; migration at.hunterRaw/cnRaw (+33 tests) | (this commit) |

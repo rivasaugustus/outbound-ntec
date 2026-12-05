@@ -695,6 +695,8 @@ model At {
   // Entrada crua da skill: usada na conciliação por nome + empresa. Não é cópia do contato.
   prospectNameRaw    String
   companyNameRaw     String
+  hunterRaw          String? // login que a skill mandou (para "Definir hunter" quando não casou)
+  cnRaw              String?
   jobTitleRaw        String?
   linkedinRaw        String?
   channelRaw         String?
