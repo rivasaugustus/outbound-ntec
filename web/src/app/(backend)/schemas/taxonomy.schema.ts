@@ -7,7 +7,7 @@ const nothingToUpdate = (v: object) => Object.keys(v).length > 0;
 // ---------- Sectors: two levels (sector › subsector), B19 / §6 ----------
 export const createSectorSchema = z.object({ name, parentId: z.string().uuid().nullable().optional(), sort: sort.optional() }).strict();
 export const updateSectorSchema = z
-  .object({ name, sort, active: z.boolean() })
+  .object({ name, sort, active: z.boolean(), pain: z.string().trim().max(500).transform((v) => v || null).nullable() })
   .partial().strict().refine(nothingToUpdate, "Nada para atualizar");
 
 // ---------- Company sizes ----------

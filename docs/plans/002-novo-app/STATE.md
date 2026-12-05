@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #19 merged; A3a PR open).
-- **Current step:** A3a done (PR `feat/a3a-cadence-queue` → `dev`); A3b next.
-- **Last completed:** A3a: cadence engine `lib/outbound/cadence.ts` (business days + holidays, chained planned dates per round, lateness, queue order, day progress; old app cases ported), `services/queue` (context, queue today/history/forecast, mark sent with template stamp + company lock + close on last touch, bulk first step, undo same day). Routes `/api/touches` (POST), `/api/touches/queue` (GET), `/api/touches/first-step` (POST), `/api/touches/[id]` (DELETE), PROSPECTORS only. Contatos: "Próximo envio" column, red overdue dash, bulk "Marcar LinkedIn 1 como enviado hoje".
+- **Updated:** 2026-12-05 (PR #20 merged; A3b PR open).
+- **Current step:** A3b done (PR `feat/a3b-message-render` → `dev`); A3c next.
+- **Last completed:** A3b: `lib/outbound/message.ts` (pure, server + browser: computed values, agreeing company articles, job title without the company, greeting/[JANELA] in the cycle timezone, empty [RAPPORT] drops its line, `buildMessage` → text + missing, `whatsappLink`). `services/queue/messages.ts`: today's queue items carry `message` (same template as the stamp, values, manual fields, missing data) and `withMissingData`. `sector.pain` column (migration `20261205000000_sector_pain`) edited on Setores e portes ("Dor" per sector and subsector).
 - **Next action (resume checklist):**
-  1. User: review/merge the A3a PR.
-  2. Agent: A3b message render: real values for the variables (`render-template.ts`) with the template from `templatePicker` (same as the stamp), missing-data check (company always; [CARGO]/[DOR_DO_SETOR] only if the text uses them), WhatsApp link (`wa.me/55…`). Add it to the queue items.
-  3. Agent: A3c responses (positive → CONVERSATION, negative → DONE; a reply can arrive after CADENCE_FINISHED), retomadas (queue on the date, "retomei" / round 2 via `Resumption.startedRound`, which `roundStartOf` already reads), follow-up tasks.
+  1. User: review/merge the A3b PR. After merge, apply migration `20261205000000_sector_pain` to Supabase (`prisma migrate deploy`), as agreed.
+  2. Agent: A3c responses (positive → CONVERSATION, negative → DONE; a reply can arrive after CADENCE_FINISHED), retomadas (queue on the date, "retomei" / round 2 via `Resumption.startedRound`, which `roundStartOf` already reads), follow-up tasks.
+  3. Agent: B4 Envios screen uses `message` (`buildMessage(body, values, {[RAPPORT], [DIA_SUGERIDO]})` + `whatsappLink`) and the contact drawer.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -36,6 +36,7 @@
 - "Sem WhatsApp" is computed (WhatsApp steps don't apply), not stored as skipped touches, so the flag can be undone. Explicit skips (none in the UI yet) chain from the day they were recorded. Step 1 starts from `cadenceStartOn` (import day), not `connectedOn`.
 - Known gap (A3a): if the LO deactivates every step a contact still had left, its approach stays IN_CADENCE with no next touch (out of the queue). Close those in `saveCadence` (with `reconcileCadence`) or in A5. Toggling "sem WhatsApp" already reconciles (closes/reopens).
 - Queue = the hunter's IN_CADENCE approaches from every cycle (B20). Undo = only today's latest touch; reopens a CADENCE_FINISHED close.
+- Message variables (user decisions 2026-12-05, A3b): [DOR_DO_SETOR] = the company's subsector pain, else its sector's (LO edits on Setores e portes); [RAPPORT] optional (empty → its line is removed); [DIA_SUGERIDO] typed by the hunter. The server sends body + computed values + manual fields + missing; the browser composes the final text. No company is always "missing" (old app `missingForMessage`), even if the text doesn't use it. Old texts with "na/da/com a/entre a [EMPRESA]" are normalized to the agreeing variables.
 - Contact drawer: `contatos/_components/ContactDrawer` takes an approach id and fetches its own data, so Envios (B4) reuses it. Contatos has no column sorting (the API has no `sort`); the prototype's sort arrows were dropped.
 
 ## Log
@@ -65,3 +66,4 @@
 | 2026-11-30 | B3a | Empresas + Importar conexões screens (+5 tests) | (this commit) |
 | 2026-12-05 | A3a | Cadence engine, queue, mark sent/undo/bulk first step; Contatos Próximo envio + overdue dash + bulk LinkedIn 1 (+35 tests) | (this commit) |
 | 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+15 tests, +3 e2e); B3 complete | (this commit) |
+| 2026-12-05 | A3b | Message render (variables, missing data, WhatsApp link) on queue items; sector pain + Setores "Dor" (+15 tests, +1 e2e) | (this commit) |

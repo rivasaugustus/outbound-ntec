@@ -45,7 +45,7 @@ Pattern for each slice:
   - companies: name normalization + 90-day block in a transaction with `FOR UPDATE`, "similar name" hint;
   - LinkedIn import (`parseLinkedInConnections`, `buildImportRows`, `enriquecimento`);
   - contacts/approaches list + filters + contact timeline.
-- [ ] **A3** Daily cadence. Split: **A3a** engine + queue + mark sent/undo/bulk LinkedIn 1 ✅ 2026-12-05; **A3b** message render + missing data + WhatsApp link; **A3c** responses, retomadas (round 2), follow-ups.
+- [ ] **A3** Daily cadence. Split: **A3a** engine + queue + mark sent/undo/bulk LinkedIn 1 ✅ 2026-12-05; **A3b** message render + missing data + WhatsApp link ✅ 2026-12-05; **A3c** responses, retomadas (round 2), follow-ups.
   - queue (`buildQueues`/`plannedDates` on touches + rounds, business days + holidays, next touches move with a late one);
   - mark sent/skip/no-WhatsApp;
   - `resolveTemplate`/`renderTemplate` + missing-data check;

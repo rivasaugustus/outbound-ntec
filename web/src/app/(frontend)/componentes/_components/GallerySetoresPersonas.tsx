@@ -10,9 +10,9 @@ import type { Sector, CompanySize } from "@/frontend/(user-protected)/setores/ac
 import type { Persona } from "@/frontend/(user-protected)/personas/actions/personas";
 
 // Setores e portes + Personas (B2c) with sample data (persona rules = the NTec seed).
-const sub = (id: string, name: string, companies: number, active = true) => ({ id, name, sort: 0, active, companies });
+const sub = (id: string, name: string, companies: number, active = true, pain: string | null = null) => ({ id, name, sort: 0, active, companies, pain });
 const sectors: Sector[] = [
-  { ...sub("saude", "Saúde", 42), subsectors: [sub("hosp", "Hospitais", 18), sub("clin", "Clínicas", 9)] },
+  { ...sub("saude", "Saúde", 42, true, "a fila de atendimento sem previsibilidade"), subsectors: [sub("hosp", "Hospitais", 18, true, "a ocupação de leitos controlada em planilha"), sub("clin", "Clínicas", 9)] },
   { ...sub("varejo", "Varejo", 31), subsectors: [] },
   { ...sub("energia", "Energia", 0, false), subsectors: [] },
 ];
@@ -32,7 +32,7 @@ export function GallerySetoresPersonas() {
     <>
       <Panel title="Tela: Setores e portes (B2c)">
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <SectorsPanel sectors={sectors} onMove={() => toast("Ordem salva.")} onToggle={() => toast("Salvo.")} onAddSub={(p) => toast(`Novo subsetor de ${p.name}`)} onDelete={(s) => toast(`Excluir ${s.name}`)} />
+          <SectorsPanel sectors={sectors} onMove={() => toast("Ordem salva.")} onToggle={() => toast("Salvo.")} onAddSub={(p) => toast(`Novo subsetor de ${p.name}`)} onDelete={(s) => toast(`Excluir ${s.name}`)} onPain={(s) => toast(`Dor de ${s.name}`)} />
           <SizesPanel sizes={sizes} onMove={() => toast("Ordem salva.")} onToggle={() => toast("Salvo.")} onAdd={async () => { toast.success("Porte criado."); }} onDelete={(s) => toast(`Excluir ${s.label}`)} />
         </div>
       </Panel>

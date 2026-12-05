@@ -75,6 +75,16 @@ describe("validation", () => {
     expect((await personaRoute.PATCH(req("x", "PATCH", { isDefault: false }), ctx({ id: ID }))).status).toBe(400);
   });
 
+  it("sector pain ([DOR_DO_SETOR]): trimmed, empty clears it, max 500", async () => {
+    as(["LO"]);
+    (sectors.updateSector as Mock).mockResolvedValue({});
+    expect((await sectorRoute.PATCH(req("x", "PATCH", { pain: "  a fila sem previsibilidade " }), ctx({ id: ID }))).status).toBe(200);
+    expect((sectors.updateSector as Mock).mock.calls.at(-1)?.[1]).toEqual({ pain: "a fila sem previsibilidade" });
+    await sectorRoute.PATCH(req("x", "PATCH", { pain: "   " }), ctx({ id: ID }));
+    expect((sectors.updateSector as Mock).mock.calls.at(-1)?.[1]).toEqual({ pain: null });
+    expect((await sectorRoute.PATCH(req("x", "PATCH", { pain: "x".repeat(501) }), ctx({ id: ID }))).status).toBe(400);
+  });
+
   it("409 when the DB says the sector name already exists under that parent", async () => {
     as(["LO"]);
     (sectors.createSector as Mock).mockRejectedValue({ code: "P2002" });

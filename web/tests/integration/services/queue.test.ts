@@ -2,7 +2,7 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
   const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() });
-  const db = { approach: m(), touch: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), orgConfig: m(), week: m(), allocation: m(), messageTemplate: m(), $transaction: vi.fn() };
+  const db = { member: m(), approach: m(), touch: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), orgConfig: m(), week: m(), allocation: m(), messageTemplate: m(), $transaction: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -37,9 +37,10 @@ beforeEach(() => {
   db.week.findFirst.mockResolvedValue({ id: "w1" });
   db.allocation.findFirst.mockResolvedValue({ experimentVariantId: null });
   db.messageTemplate.findMany.mockResolvedValue([
-    { id: "default2", step: 2, sectorId: null, personaId: null, experimentVariantId: null },
-    { id: "saude2", step: 2, sectorId: "saude", personaId: null, experimentVariantId: null },
+    { id: "default2", code: "WT01", version: 1, body: "Oi [FIRST NAME]", step: 2, sectorId: null, personaId: null, experimentVariantId: null },
+    { id: "saude2", code: "WT01-saude", version: 2, body: "[SAUDACAO], [FIRST NAME]! Sobre [DOR_DO_SETOR] [NA_EMPRESA], na [DIA_SUGERIDO]?", step: 2, sectorId: "saude", personaId: null, experimentVariantId: null },
   ]);
+  db.member.findUniqueOrThrow.mockResolvedValue({ displayName: "Ana Ribeiro", messageName: null, gender: "FEMININO" });
   db.touch.create.mockImplementation(async ({ data }: { data: object }) => ({ id: "new", ...data }));
 });
 
@@ -124,7 +125,8 @@ describe("undoTouch", () => {
 });
 
 describe("getQueue", () => {
-  const row = (id: string, name: string, touches: object[]) => ({ ...approach({ id, touches }, { name, persona: null, personaSuggested: { id: "op", label: "Owner da Operação" } }) });
+  const company = { id: "h", name: "Hospital Santa Aurora", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: "a fila de atendimento" }, subsector: null };
+  const row = (id: string, name: string, touches: object[], co: object | null = company) => ({ ...approach({ id, touches }, { name, id: `c-${id}`, jobTitle: "Gerente", headline: "", phone: "11987651020", persona: null, personaSuggested: { id: "op", label: "Owner da Operação" }, company: co }) });
   beforeEach(() => {
     db.approach.findMany.mockResolvedValue([
       row("onTime", "Bruno", [touch(1, "2026-10-12")]), // WhatsApp 1 planned 13/10
@@ -140,7 +142,32 @@ describe("getQueue", () => {
     expect(q.items.map((i) => [i.approachId, i.late])).toEqual([["late", true], ["onTime", false]]);
     expect(q.items[0].contact).toMatchObject({ name: "Carla", persona: { label: "Owner da Operação" }, personaConfirmed: false });
     expect(q.progress).toEqual({ done: 1, pending: 2, late: 1, total: 3 });
+    expect(q.withMissingData).toBe(0);
+    // the card's company is trimmed to id + name
+    expect(q.items[0].contact.company).toEqual({ id: "h", name: "Hospital Santa Aurora" });
     expect(q.doneToday).toEqual([{ touchId: "t9", approachId: "later", name: "Ana", step: 1, round: 1, isLate: false }]);
+  });
+  it("today's items carry the message: same template as the stamp, computed values, manual fields, missing data", async () => {
+    db.approach.findMany.mockResolvedValue([row("late", "Carla", [touch(1, "2026-10-09")]), row("noCo", "Davi", [touch(1, "2026-10-09")], null)]);
+    const q = await getQueue("ana", undefined, NOW);
+    if (q.mode !== "today") throw new Error(q.mode);
+    const [withCo, noCo] = q.items;
+    expect(withCo.message).toMatchObject({ templateId: "saude2", code: "WT01-saude", manual: ["[DIA_SUGERIDO]"], missing: [] });
+    expect(withCo.message?.values).toMatchObject({ "[FIRST NAME]": "Carla", "[NA_EMPRESA]": "no Hospital Santa Aurora", "[DOR_DO_SETOR]": "a fila de atendimento", "[SAUDACAO]": "Boa tarde" }); // 12:00 in São Paulo
+    // no company: falls back to the default text (sector templates don't apply); the company is still missing (old app rule)
+    expect(noCo.message).toMatchObject({ templateId: "default2", missing: ["[EMPRESA]"] });
+    expect(q.withMissingData).toBe(1);
+  });
+  it("a subsector's pain overrides its sector's; a missing pain is reported", async () => {
+    db.approach.findMany.mockResolvedValue([
+      row("sub", "Carla", [touch(1, "2026-10-09")], { ...company, subsectorId: "hosp", subsector: { pain: "leitos sem controle" } }),
+      row("none", "Davi", [touch(1, "2026-10-09")], { ...company, sector: { pain: null } }),
+    ]);
+    const q = await getQueue("ana", undefined, NOW);
+    if (q.mode !== "today") throw new Error(q.mode);
+    expect(q.items.find((i) => i.approachId === "sub")?.message?.values["[DOR_DO_SETOR]"]).toBe("leitos sem controle");
+    expect(q.items.find((i) => i.approachId === "none")?.message?.missing).toEqual(["[DOR_DO_SETOR]"]);
+    expect(q.withMissingData).toBe(1);
   });
   it("a future day forecasts by step; a past day shows what was sent", async () => {
     const f = await getQueue("ana", "2026-10-14", NOW);
