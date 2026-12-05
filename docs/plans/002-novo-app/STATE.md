@@ -1,17 +1,18 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #28 merged, migration applied; A4c PR open).
-- **Current step:** A4c done (PR `feat/a4c-pd-mirror` → `dev`); A4 complete. Next B5.
-- **Last completed:** A4c (backend; migration `20261205000400_pd_deal_hunter_raw`):
-  - Pure rules `lib/outbound/pipedrive-mirror.ts` (port of `espelhoPipedrive.ts` + golden tests): which cards count (pipeline + label + Canal de Entrada Outbound, from `org_config`), `needsCopy` by `update_time`, `dealRow`, `stagesFromFlow`, `taskRow`, `hunterMember` (option id on the member, then login / alias / e-mail prefix; inactive members count). Raw field saved in `pd_deal.hunterOptionId` / `hunterRaw`; each run re-resolves cards without a member (no Pipedrive call), tasks follow.
-  - `services/pipedrive/mirror.ts` `syncCards({ limit, dealIds })`: outbound cards + every AT's card (even in another pipeline), only changed ones, 4 at a time, one transaction per card (upsert deal, replace stages and tasks). Client gained `pdV1All` (for `/deals/{id}/flow`) and `chunks`.
-  - Webhook also copies the card (failure doesn't change the answer); cron copies up to 150 after the AT sync (failure reported under `cards`); `POST /api/pipedrive/sync` ("Sincronizar agora", leadership, 100 per call).
+- **Updated:** 2026-12-05 (PR #29 merged, migration `20261205000400_pd_deal_hunter_raw` applied; B5a PR open).
+- **Current step:** B5a done (PR `feat/b5-ats-screens` → `dev`); next B5b.
+- **Last completed:** B5a (ATs screen, `/ats`):
+  - `GET /api/ats` now returns `{ today, period, counts, items }` with `period=week|cycle` + the header's `cycleId`/`weekId` from the app shell (fallback: active cycle and the week containing today), filtered by São Paulo day via `dayStartUtc` in `lib/date-only`; no week → cycle and `stageName` on items and events.
+  - Screen: Semana/Ciclo, KPI strip (no-show alert; "Remarcadas" = ATs moved at least once), table (Hunter column hidden for hunters; raw `@login` when the skill's login has no member), drawer (data, queue banner with "Conciliar" for leadership, Pipedrive lock banner, timeline of every event type with reason and origin). Card number shown without a link (no Pipedrive domain in config).
+  - No "Registrar AT": the empty state and the footer point to the criar-card skill.
 - **Next action (resume checklist):**
-  1. User: review/merge the A4c PR. Agent applies migration `20261205000400_pd_deal_hunter_raw` after merge. Vercel env from A4b still needed if not set yet (`PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`) and Root Directory = `web`. Optional: fill `member.pipedriveHunterOptionId` (Pessoas) for hunters whose Pipedrive option label isn't their login; already copied cards pick it up on the next run. Backfill is gradual: 150 changed cards per daily cron (+100 per `POST /api/pipedrive/sync`; the button comes with C1).
-  2. Cutover (needs the user, later): point the Pipedrive webhook and the criar-card skill to the new app.
-  3. Agent: B5 (ATs + Conciliação screens). Notes: undo of a reconciliation link isn't built (confirm before linking, or an unlink that removes the reply found by `registeredAt` = `reconciledAt`); Conversas "AT marcada" column (`listConversations` only returns CONVERSATION); hint to use the skill instead of "Registrar AT"; app AT events only for ATs without a card.
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge the B5a PR (no migration).
+  2. Agent: B5b Conciliação. Decide: link with a confirm dialog (no undo toast; unlink not built), similarity shown as the level (alta/média/baixa) unless `suggestionsFor` returns a score; sidebar count may need a small leadership-only count endpoint (check `NavRoute`/shell first).
+  3. Agent: B5c Conversas "AT marcada" column. App AT events moved to C2.
+  4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
+  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -78,3 +79,4 @@
 | 2026-12-05 | A4a | Skill endpoint (old contract), AT linking (AT_BOOKED + auto positive reply), summary from the log, AT list/detail, reconciliation queue + link + set hunter; migration at.hunterRaw/cnRaw (+33 tests) | (this commit) |
 | 2026-12-05 | A4b | AT status from Pipedrive: pure rules (golden tests), v2 client, per-AT sync with row lock (shared with remarcar), webhook (Basic, log, always 200) + daily cron (vercel.json, 90-day purge); outcome ids data migration (+31 tests) | ca815c2, PR #28 |
 | 2026-12-05 | A4c | pd_* mirror: pure rules (golden tests), syncCards (outbound + AT cards, changed only, stages from /flow, tasks, hunter → member, re-resolved later from pd_deal.hunterRaw/hunterOptionId), wired into webhook + cron, POST /api/pipedrive/sync; migration pd_deal hunter raw (+17 tests); A4 complete | 54476b1, PR #29 |
+| 2026-12-05 | B5a | ATs screen: /api/ats period (week/cycle by São Paulo day) + counts + stage names; table, strip, drawer with event log and Pipedrive lock; no Registrar AT (skill hint) (+10 tests, +3 e2e) | 4531775, PR #30 |

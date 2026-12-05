@@ -7,7 +7,7 @@ import { UnderConstruction } from "@/components/app/UnderConstruction";
 // Screens in the sidebar that don't have their own page yet. Each slice replaces these with a real
 // route folder (a static route wins over this catch-all). Unknown paths → 404.
 const SLICE_OF: Record<string, string> = {
-  "/ats": "B5", "/conciliacao": "B5",
+  "/conciliacao": "B5",
   "/painel": "B6", "/evolucao": "B6", "/hunters": "B6", "/competicao": "B6", "/testes-ab": "B6",
 };
 

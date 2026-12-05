@@ -24,3 +24,14 @@ export function todayYmd(timezone = "America/Sao_Paulo", now = new Date()): stri
 
 /** A timestamp (not a date-only value) shown as dd/mm in São Paulo time. */
 export const ddmmAt = (iso: string, timezone = "America/Sao_Paulo") => ddmm(todayYmd(timezone, new Date(iso)));
+
+/** The instant a local day starts (00:00 in `timezone`), for filtering timestamps by business day. */
+export function dayStartUtc(ymd: string, timezone = "America/Sao_Paulo"): Date {
+  const fmt = new Intl.DateTimeFormat("en-US", { timeZone: timezone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const offset = (t: number) => {
+    const p = Object.fromEntries(fmt.formatToParts(t).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - t;
+  };
+  const guess = Date.parse(`${ymd.slice(0, 10)}T00:00:00.000Z`);
+  return new Date(guess - offset(guess - offset(guess)));
+}

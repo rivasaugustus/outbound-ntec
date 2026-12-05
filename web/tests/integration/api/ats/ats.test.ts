@@ -66,6 +66,9 @@ describe("/api/ats", () => {
     expect((await list(req(`ats?queue=true&status=NO_SHOW&memberId=${ID}`))).status).toBe(200);
     expect(svc.listAts).toHaveBeenCalledWith({ queue: true, status: "NO_SHOW", memberId: ID }, { memberId: "m", leader: false });
     expect((await list(req("ats?status=x"))).status).toBe(400);
+    await list(req("ats?period=week"));
+    expect((svc.listAts as Mock).mock.calls.at(-1)?.[0]).toEqual({ queue: false, period: "week" });
+    expect((await list(req("ats?period=month"))).status).toBe(400);
     as(["LO"]);
     (svc.getAt as Mock).mockResolvedValue({ id: ID });
     expect((await detail(req("x"), ctx({ id: ID }))).status).toBe(200);

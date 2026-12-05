@@ -4,6 +4,8 @@ import type { AtStatus } from "@/generated/prisma/enums";
 import { ApiError, notFound } from "@/utils/api/server/apiError";
 import { suggestionsFor } from "@/lib/outbound/ats";
 import { personNameKey } from "@/lib/outbound/linkedin";
+import { addDays, dayStartUtc } from "@/lib/date-only";
+import { ymdOf } from "@/backend/services/queue";
 import { loadCadenceContext } from "@/backend/services/queue";
 import { linkAt } from "./shared";
 
@@ -13,7 +15,7 @@ export { handleSkill, type SkillAnswer } from "./skill";
 // reconciliation queue (B16): ATs from the skill that no approach matched.
 
 export type AtActor = { memberId: string | null; leader: boolean };
-export type ListAtsQuery = { cycleId?: string; memberId?: string; status?: AtStatus; queue?: boolean };
+export type ListAtsQuery = { cycleId?: string; weekId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle" };
 
 const atSelect = {
   id: true, type: true, status: true, bookedAt: true, scheduledOriginal: true, scheduledCurrent: true, statusAt: true, origin: true, cycleId: true,
@@ -36,13 +38,56 @@ function scope(q: Pick<ListAtsQuery, "memberId">, actor: AtActor): Prisma.AtWher
   return q.memberId ? { hunterId: q.memberId } : {};
 }
 
-/** ATs newest booked first. `queue` = only the reconciliation queue. */
-export async function listAts(q: ListAtsQuery, actor: AtActor) {
-  const where: Prisma.AtWhereInput = {
-    ...scope(q, actor), ...(q.cycleId && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
+/** Pipedrive stage names; an id the table doesn't know shows as "etapa N" (as the sync's reasons). */
+async function stageNames() {
+  const rows = await prisma.pipedriveStage.findMany({ select: { stageId: true, name: true } });
+  const names = new Map(rows.map((r) => [r.stageId, r.name]));
+  return (id: number | null) => (id === null ? null : names.get(id) ?? `etapa ${id}`);
+}
+
+type Period = { kind: "week" | "cycle"; cycle: { id: string; code: string; name: string }; week: { number: number; startsOn: Date; endsOn: Date } | null };
+
+/**
+ * The period of the screen: the cycle and week the header shows (`cycleId` / `weekId`, from the app
+ * shell), else the active cycle and its week that contains today. "week" without a week → the whole
+ * cycle. An AT counts in the week it was booked (B17), by São Paulo day.
+ */
+async function periodFilter(kind: "week" | "cycle", ids: Pick<ListAtsQuery, "cycleId" | "weekId">, today: string, timezone: string): Promise<{ period: Period | null; where: Prisma.AtWhereInput }> {
+  const select = { id: true, code: true, name: true, weeks: { orderBy: { number: "asc" }, select: { id: true, number: true, startsOn: true, endsOn: true } } } as const;
+  const cycle = ids.cycleId
+    ? await prisma.cycle.findUnique({ where: { id: ids.cycleId }, select })
+    : await prisma.cycle.findFirst({ where: { status: "ACTIVE" }, orderBy: { startsOn: "desc" }, select });
+  if (!cycle) return { period: null, where: { id: { in: [] } } };
+  const { weeks, ...c } = cycle;
+  const found = kind !== "week" ? null
+    : ids.weekId ? weeks.find((w) => w.id === ids.weekId) ?? null
+    : weeks.find((w) => ymdOf(w.startsOn) <= today && today <= ymdOf(w.endsOn)) ?? null;
+  if (!found) return { period: { kind: "cycle", cycle: c, week: null }, where: { cycleId: c.id } };
+  const { id: _id, ...week } = found;
+  return {
+    period: { kind: "week", cycle: c, week },
+    where: { bookedAt: { gte: dayStartUtc(ymdOf(week.startsOn), timezone), lt: dayStartUtc(addDays(ymdOf(week.endsOn), 1), timezone) } },
   };
-  const rows = await prisma.at.findMany({ where, orderBy: { bookedAt: "desc" }, select: atSelect, take: 1000 });
-  return rows.map(toItem);
+}
+
+/**
+ * ATs newest booked first. `queue` = only the reconciliation queue. `period` = the active cycle's
+ * current week or the whole cycle, with the numbers strip of the ATs screen (prototype 5.8).
+ */
+export async function listAts(q: ListAtsQuery, actor: AtActor, now = new Date()) {
+  const { today, timezone } = await loadCadenceContext(now);
+  const { period, where: inPeriod } = q.period ? await periodFilter(q.period, q, today, timezone) : { period: null, where: {} };
+  const where: Prisma.AtWhereInput = {
+    ...scope(q, actor), ...inPeriod, ...(q.cycleId && !q.period && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
+  };
+  const [rows, stageOf] = await Promise.all([prisma.at.findMany({ where, orderBy: { bookedAt: "desc" }, select: atSelect, take: 1000 }), stageNames()]);
+  const items = rows.map((r) => ({ ...toItem(r), stageName: stageOf(r.pipedriveStageId) }));
+  const of = (s: AtStatus) => items.filter((a) => a.status === s).length;
+  return {
+    today, period, items,
+    // "remarcadas" isn't a status: ATs moved at least once (a reschedule doesn't count the AT again)
+    counts: { booked: items.length, done: of("DONE"), noShow: of("NO_SHOW"), canceled: of("CANCELED"), rescheduled: items.filter((a) => a.reschedules > 0).length, inQueue: items.filter((a) => a.inQueue).length },
+  };
 }
 
 /** One AT with its log (oldest first). */
@@ -58,7 +103,8 @@ export async function getAt(id: string, actor: AtActor) {
   if (!a) throw notFound("AT");
   if (!actor.leader && a.hunter?.id !== actor.memberId) throw new ApiError(403, "Esta AT é de outro hunter");
   const { events, pipedriveActivities, ...rest } = a;
-  return { ...toItem(rest as AtRow), events, pipedriveActivities };
+  const stageOf = await stageNames();
+  return { ...toItem(rest as AtRow), stageName: stageOf(a.pipedriveStageId), events: events.map((e) => ({ ...e, stageName: stageOf(e.pipedriveStageId) })), pipedriveActivities };
 }
 
 const candidateSelect = { id: true, memberId: true, status: true, member: { select: { displayName: true } }, contact: { select: { name: true, company: { select: { name: true } } } } } as const;

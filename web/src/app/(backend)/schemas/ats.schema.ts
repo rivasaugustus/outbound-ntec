@@ -7,6 +7,8 @@ export const listAtsQuery = z.object({
   memberId: z.string().uuid().optional(), // leadership only
   status: z.enum(["SCHEDULED", "DONE", "NO_SHOW", "CANCELED"]).optional(),
   queue: z.enum(["true"]).optional(),
+  period: z.enum(["week", "cycle"]).optional(), // the header's week (weekId) or cycle (cycleId); default the active cycle
+  weekId: z.string().uuid().optional(),
 }).transform(({ queue, ...q }) => ({ ...q, queue: queue === "true" }));
 
 export const reconcileAtSchema = z.object({ approachId: z.string().uuid("ID inválido") }).strict();
