@@ -23,6 +23,8 @@ test('queue card: copy waits for [DIA_SUGERIDO]; missing data and no template ar
 
   await expect(panel.getByRole('article', { name: 'Davi Souza' }).getByText('A mensagem usa o cargo. Complete antes de copiar.')).toBeVisible()
   await expect(panel.getByRole('article', { name: 'Eva Lima' }).getByText(/Sem modelo de mensagem para WhatsApp 1/)).toBeVisible()
+  // just marked: a disabled "Enviado" until the card leaves
+  await expect(panel.getByRole('article', { name: 'Fábio Prado' }).getByRole('button', { name: 'Enviado' })).toBeDisabled()
 })
 
 test('reply dialog: positive by default, origin step preselected with the last sent', async ({ page }) => {

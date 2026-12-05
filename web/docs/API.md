@@ -157,7 +157,7 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/api/touches/queue?date=` | Hoje: fila (atrasados primeiro), `progress`, `withMissingData`, `doneToday`; cada item traz `message` (modelo, valores, campos manuais, `missing`). Dia passado: enviados por passo. Dia futuro: previsão por passo |
+| GET | `/api/touches/queue?date=` | Hoje: fila (atrasados primeiro), `progress`, `withMissingData`, `doneToday`; cada item traz `track` (os passos da rodada com estado), a empresa com setor/subsetor e `message` (modelo, valores, campos manuais, `missing`). Dia passado: enviados por passo. Dia futuro: previsão por passo |
 | POST | `/api/touches` | `{ approachId, step }`: grava o próximo toque, enviado hoje (outro passo, fora de cadência ou com retomada pendente → 409) |
 | POST | `/api/touches/first-step` | `{ approachIds }` (até 1000): "Marcar LinkedIn 1 como enviado hoje"; os que não estão no passo 1 são pulados |
 | DELETE | `/api/touches/:id` | Desfaz o envio de hoje (só o último toque do contato) |

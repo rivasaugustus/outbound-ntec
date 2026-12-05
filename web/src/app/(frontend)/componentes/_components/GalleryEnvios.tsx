@@ -33,6 +33,7 @@ const q: QueueToday = {
     item("carla", "Carla Nunes", 2, { late: true, plannedOn: "2026-11-25", track: track(2, true) }),
     item("davi", "Davi Souza", 2, { message: { ...item("x", "x", 2).message!, values: { ...values, "[FIRST NAME]": "Davi", "[CARGO]": null }, missing: ["[CARGO]"] } }, { jobTitle: "" }),
     item("eva", "Eva Lima", 2, { message: null }, { phone: null }),
+    item("fabio", "Fábio Prado", 2),
   ],
   doneToday: [{ touchId: "t1", approachId: "luana", name: "Luana Reis", step: 1, round: 1, isLate: false }, { touchId: "t2", approachId: "caio", name: "Caio Nogueira", step: 2, round: 2, isLate: true }],
 };
@@ -44,7 +45,7 @@ export function GalleryEnvios() {
   return (
     <Panel title="Envios de hoje" description="Fila do dia com a mensagem, os campos do hunter, feitos hoje, resposta e retomada.">
       <div className="flex flex-col gap-4">
-        <TodayQueue q={q} busy={new Set()} handlers={{ onCopy: say("Copiada."), onSent: say("Enviado."), onReplied: () => setReply(true), onMore: say("Mais ações"), onFix: say("Completar dados") }} />
+        <TodayQueue q={q} busy={new Set()} sent={new Set(["fabio"])} handlers={{ onCopy: say("Copiada."), onSent: say("Enviado."), onReplied: () => setReply(true), onMore: say("Mais ações"), onFix: say("Completar dados") }} />
         <DoneToday done={q.doneToday} steps={steps} onUndo={(t) => toast(`Desfazer ${t.name}`)} />
         <DaySummary q={{ mode: "forecast", date: "2026-11-28", today: "2026-11-27", steps, total: 4, byStep: [{ step: 1, label: "LinkedIn 1", count: 3, late: 0 }, { step: 2, label: "WhatsApp 1", count: 1, late: 0 }] }} onToday={say("Hoje")} />
         <div className="flex gap-2">

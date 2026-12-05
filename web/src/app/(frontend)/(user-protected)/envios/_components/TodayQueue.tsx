@@ -22,13 +22,14 @@ export type CardHandlers = {
 };
 
 /** Today: one tab per step (late ones open first), progress, the cards; 50 per tab with "Mostrar mais". */
-export function TodayQueue({ q, busy, handlers }: { q: QueueToday; busy: Set<string>; handlers: CardHandlers }) {
+export function TodayQueue({ q, busy, sent, handlers }: { q: QueueToday; busy: Set<string>; sent: Set<string>; handlers: CardHandlers }) {
   const tabs = stepTabs(q.steps, q.items);
-  const [tab, setTab] = useState<number | null>(null);
+  // the opening tab is fixed on mount: finishing a tab's late ones doesn't jump to another tab
+  const [tab, setTab] = useState<number | null>(() => defaultTab(tabs));
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [manual, setManual] = useState<Record<string, Values>>({});
-  const current = tab ?? defaultTab(tabs);
+  const current = tab;
   const list = q.items.filter((i) => i.step === current);
   const first = q.steps[0]?.step;
   const pct = q.progress.total ? Math.round((q.progress.done / q.progress.total) * 100) : 0;
@@ -54,7 +55,7 @@ export function TodayQueue({ q, busy, handlers }: { q: QueueToday; busy: Set<str
       {current === first && list.length > BIG_BATCH && (
         <div role="note" className="flex flex-wrap items-center gap-3 rounded-card bg-ntec-soft px-4 py-3 text-[13.5px]">
           <Info className="size-4" aria-hidden />
-          <span className="grow">{tabs.find((t) => t.step === first)?.label} tem {list.length} contatos esperando o primeiro toque. Para registrar em lote, use <b>Contatos › Marcar como enviado hoje</b>.</span>
+          <span className="grow">{tabs.find((t) => t.step === first)?.label} tem {list.length} contatos esperando o primeiro toque. Para registrar em lote, use <b>Contatos › Marcar {tabs.find((t) => t.step === first)?.label} como enviado hoje</b>.</span>
           <Button variant="light" size="sm" asChild><Link href="/contatos">Abrir Contatos</Link></Button>
         </div>
       )}
@@ -64,7 +65,7 @@ export function TodayQueue({ q, busy, handlers }: { q: QueueToday; busy: Set<str
           const key = manualKey(i);
           const composed = compose(i, manual[key]);
           return (
-            <QueueCard key={key} item={i} composed={composed} manual={manual[key] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)}
+            <QueueCard key={key} item={i} composed={composed} manual={manual[key] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)} sent={sent.has(i.approachId)}
               whatsapp={i.channel === "WHATSAPP" ? whatsappLink(i.contact.phone, composed?.text ?? "") : null}
               onManual={(v, value) => setManual((m) => ({ ...m, [key]: { ...m[key], [v]: value } }))}
               onToggle={() => toggle(key)} onCopy={() => composed && handlers.onCopy(i, composed.text)}

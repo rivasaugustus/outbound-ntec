@@ -12,6 +12,8 @@ import { MessageBox } from "./MessageBox";
 
 type Props = {
   item: QueueItem; composed: Composed; manual: Values; open: boolean; busy: boolean;
+  /** Just marked: the button shows "Enviado" and the card takes no clicks until it leaves (a quick second click can't hit the next lead). */
+  sent?: boolean;
   /** wa.me link (WhatsApp step with a valid phone), else null. */
   whatsapp: string | null;
   onManual: (variable: string, value: string) => void; onToggle: () => void; onCopy: () => void;
@@ -19,14 +21,14 @@ type Props = {
 };
 
 /** One contact due today (prototype `.qcard`). Copy needs every variable; "Marcar como enviado" doesn't. */
-export function QueueCard({ item, composed, manual, open, busy, whatsapp, onManual, onToggle, onCopy, onSent, onReplied, onMore, onFix }: Props) {
+export function QueueCard({ item, composed, manual, open, busy, sent = false, whatsapp, onManual, onToggle, onCopy, onSent, onReplied, onMore, onFix }: Props) {
   const c = item.contact;
   const ready = !!composed?.ready;
   const isWa = item.channel === "WHATSAPP";
   const fixData = !!composed && composed.data.length > 0;
   const firstLine = composed?.text.replace(/\s*\n\s*/g, " ");
   return (
-    <article aria-label={c.name}>
+    <article aria-label={c.name} inert={sent} className={sent ? "opacity-60 transition-opacity duration-300" : undefined}>
      <Card attention={item.late} className="grid gap-x-6 gap-y-3 md:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-center gap-2">
@@ -56,7 +58,9 @@ export function QueueCard({ item, composed, manual, open, busy, whatsapp, onManu
           <Button variant="secondary" size={isWa ? "icon" : "default"} disabled={!ready} onClick={onCopy} aria-label="Copiar mensagem" title={ready ? "Copiar mensagem" : "Complete a mensagem antes de copiar"}>
             <Copy />{!isWa && "Copiar mensagem"}
           </Button>
-          <Button disabled={busy} onClick={onSent}><Check />Marcar como enviado</Button>
+          {sent
+            ? <Button variant="done" disabled className="disabled:opacity-100"><Check />Enviado</Button>
+            : <Button disabled={busy} onClick={onSent}><Check />Marcar como enviado</Button>}
         </div>
         <div className="flex gap-1">
           {composed && <Button variant="ghost" size="sm" aria-expanded={open} onClick={onToggle}>{open ? <EyeOff /> : <Eye />}{open ? "Esconder" : "Ver mensagem"}</Button>}
