@@ -25,7 +25,7 @@ export function ContactFiltersBar({ value, onChange, weeks, hunters }: {
         <TextInput className="pl-9" placeholder="Buscar por nome ou empresa" aria-label="Buscar" value={value.q} onChange={(e) => set("q", e.target.value)} />
       </div>
       <Select className="w-auto" aria-label="Situação" value={value.status} onChange={(e) => set("status", e.target.value as ContactFilters["status"])}>
-        <option value="">Situação: ativas</option>
+        <option value="">Situação: todas (sem descartados)</option>
         {STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
       </Select>
       <Select className="w-auto" aria-label="Resposta" value={value.response} onChange={(e) => set("response", e.target.value as ContactFilters["response"])}>

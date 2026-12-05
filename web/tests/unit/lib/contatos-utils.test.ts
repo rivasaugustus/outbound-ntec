@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, formOf, selectionLabel, timelineEvents, trackSteps, type StepDef,
+  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, formOf, selectAllLabel, selectionLabel, timelineEvents, trackSteps, type StepDef,
 } from "@/frontend/(user-protected)/contatos/_utils/contacts";
 
 const steps: StepDef[] = [
@@ -83,5 +83,12 @@ describe("bulk labels", () => {
   it("discard toast mentions skipped", () => {
     expect(discardMessage(2, 0)).toBe("2 contatos descartados. Eles saem da fila.");
     expect(discardMessage(1, 1)).toBe("1 contato descartado. Eles saem da fila. 1 ignorado (em conversa, AT ou já fechados).");
+  });
+});
+
+describe("select-all link", () => {
+  it("is honest about the cap", () => {
+    expect(selectAllLabel(312, 1000)).toBe("Selecionar todos os 312 do filtro");
+    expect(selectAllLabel(1500, 1000)).toBe("Selecionar os primeiros 1000 de 1500 do filtro");
   });
 });

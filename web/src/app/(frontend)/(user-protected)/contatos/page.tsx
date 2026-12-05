@@ -8,7 +8,7 @@ import { discardContacts, fetchContactIds, restoreContacts, SELECT_ALL_CAP, useC
 import { useCadence } from "@/frontend/(user-protected)/cadencia/actions/cadence";
 import { useCycle } from "@/frontend/(user-protected)/ciclos/actions/cycles";
 import { usePeople } from "@/frontend/(user-protected)/pessoas/actions/people";
-import { discardMessage, EMPTY_FILTERS, selectionLabel, type ContactFilters } from "./_utils/contacts";
+import { discardMessage, EMPTY_FILTERS, selectAllLabel, selectionLabel, type ContactFilters } from "./_utils/contacts";
 import { LEADERSHIP, PROSPECTORS } from "@/lib/auth/access";
 
 import { Users } from "lucide-react";
@@ -63,7 +63,9 @@ export default function ContatosPage() {
       const ids = all ? await fetchContactIds(query) : [...selected];
       const { discarded, skipped } = await discardContacts(ids.slice(0, SELECT_ALL_CAP));
       clearSelection();
-      await list.mutate();
+      // the current page can now run past the end: go to the last one
+      const fresh = await list.mutate();
+      if (fresh) setPage((p) => Math.min(p, Math.max(1, Math.ceil(fresh.total / PAGE_SIZE))));
       if (!discarded.length) { toast.error(discardMessage(0, skipped)); return; }
       toastUndo(discardMessage(discarded.length, skipped), async () => {
         try { await restoreContacts(discarded); await list.mutate(); } catch (e) { report(e); }
@@ -79,12 +81,12 @@ export default function ContatosPage() {
       <PageHeader sub={leader ? "Todos os contatos do ciclo, de todos os hunters." : "Seus contatos e o andamento de cada abordagem. Contatos não são excluídos, só descartados."} />
       <ContactFiltersBar value={filters} onChange={onFilters} weeks={weeks} hunters={hunters} />
       {count > 0 && (
-        <BulkBar label={selectionLabel(selected.size, all, total, SELECT_ALL_CAP)} canSelectAll={!all && total > selected.size} total={Math.min(total, SELECT_ALL_CAP)} busy={busy}
+        <BulkBar label={selectionLabel(selected.size, all, total, SELECT_ALL_CAP)} selectAll={!all && total > selected.size ? selectAllLabel(total, SELECT_ALL_CAP) : null} busy={busy}
           onSelectAll={() => setAll(true)} onClear={clearSelection} onDiscard={onDiscard} />
       )}
       {list.error ? <ErrorState onRetry={() => list.mutate()} />
         : !list.data || !cadence.data ? <LoadingState rows={4} />
-        : !items.length ? (
+        : total === 0 ? (
             noFilters && !leader
               ? <EmptyState icon={Users} title="Nenhum contato ainda" text="Importe suas conexões do LinkedIn para começar." action={<Button asChild><Link href="/importar">Importar conexões</Link></Button>} />
               : <EmptyState icon={Users} title="Nenhum contato com estes filtros" text="Mude ou limpe os filtros para ver outros contatos." />

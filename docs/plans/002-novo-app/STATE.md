@@ -58,4 +58,4 @@
 | 2026-11-30 | A2b | Migration applied to Supabase (agent, as agreed) | — |
 | 2026-11-30 | A2c | Contacts API: list/filters/ids, detail, edit, discard/restore (+12 tests); A2 complete | (this commit) |
 | 2026-11-30 | B3a | Empresas + Importar conexões screens (+5 tests) | (this commit) |
-| 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+14 tests, +3 e2e); B3 complete | (this commit) |
+| 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+15 tests, +3 e2e); B3 complete | (this commit) |

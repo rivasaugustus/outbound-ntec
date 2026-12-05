@@ -52,7 +52,7 @@ export function ContactDrawer({ approachId, onClose, onSaved }: { approachId: st
         : <>
             <ContactForm
               key={d.id} detail={d} busy={busy} onSave={onSave} onCancel={onClose}
-              companies={(companies.data ?? []).map((p) => ({ id: p.company.id, name: p.company.name }))}
+              companies={[...new Map((companies.data ?? []).map((p) => [p.company.id, { id: p.company.id, name: p.company.name }])).values()]}
               personas={personas.data.filter((p) => p.active || p.id === d.contact.persona?.id).map((p) => ({ id: p.id, name: p.label }))}
             />
             <hr className="border-line" />

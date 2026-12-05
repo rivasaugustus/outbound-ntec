@@ -106,6 +106,10 @@ export function selectionLabel(count: number, all: boolean, total: number, cap: 
   return total > cap ? `${cap} selecionados (limite; o filtro tem ${total})` : `${total} selecionados · todos do filtro`;
 }
 
+/** Link that selects the whole filter, honest about the cap. */
+export const selectAllLabel = (total: number, cap: number) =>
+  total > cap ? `Selecionar os primeiros ${cap} de ${total} do filtro` : `Selecionar todos os ${total} do filtro`;
+
 /** Toast after discarding. */
 export function discardMessage(discarded: number, skipped: number): string {
   const base = discarded ? `${discarded} ${discarded === 1 ? "contato descartado" : "contatos descartados"}. Eles saem da fila.` : "Nenhum contato descartado.";

@@ -53,7 +53,7 @@ export function GalleryContatos() {
       <Panel title="Tela: Contatos (B3b, visão da liderança)">
         <div className="flex flex-col gap-[18px]">
           <ContactFiltersBar value={filters} onChange={setFilters} weeks={[{ id: "w7", number: 7 }, { id: "w8", number: 8 }]} hunters={[{ id: "ana", name: "Ana Ribeiro" }, { id: "bruno", name: "Bruno Lima" }]} />
-          {selected.size > 0 && <BulkBar label={selectionLabel(selected.size, false, 312, 1000)} canSelectAll total={312} busy={false} onSelectAll={() => toast("Todos do filtro")} onClear={() => setSelected(new Set())} onDiscard={() => toast.success("Descartados.")} />}
+          {selected.size > 0 && <BulkBar label={selectionLabel(selected.size, false, 312, 1000)} selectAll="Selecionar todos os 312 do filtro" busy={false} onSelectAll={() => toast("Todos do filtro")} onClear={() => setSelected(new Set())} onDiscard={() => toast.success("Descartados.")} />}
           <ContactsTable items={items} steps={steps} leader selected={selected} allSelected={false} onToggle={toggle} onTogglePage={() => setSelected(new Set(items.map((i) => i.id)))} onOpen={(r) => toast(`Abrir ${r.contact.name}`)} />
           <Pager page={1} pageSize={50} total={312} onPage={(p) => toast(`Página ${p}`)} />
           <CadenceLegend />
