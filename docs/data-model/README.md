@@ -90,7 +90,7 @@ erDiagram
 | Tabela | O que é |
 |---|---|
 | `org_config` | Linha única: fuso, dias de bloqueio (90), funil e etiqueta do Pipedrive, chaves de campos customizados. |
-| `sector` | Setores e subsetores (2 níveis, garantido por trigger). |
+| `sector` | Setores e subsetores (2 níveis, garantido por trigger). `pain` = texto de [DOR_DO_SETOR] nas mensagens; o do subsetor da empresa vale no lugar do do setor (decisão 2026-12-05, A3b). |
 | `company_size` | Portes. |
 | `persona`, `persona_rule` | Personas e regras: cada regra é uma regex JS completa, aplicada ao cargo e depois ao headline, por prioridade. Uma persona é a padrão. Lógica em `web/src/lib/outbound/persona.ts`, testada com os casos do app antigo. |
 | `cadence_step` | **Estrutura única** da cadência: passo, canal e intervalo em dias úteis. Hoje: LinkedIn 1, WhatsApp 1, LinkedIn 2, WhatsApp 2, LinkedIn 3. A cold call entra como linha nova. |

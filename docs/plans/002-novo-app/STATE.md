@@ -5,7 +5,7 @@
 - **Current step:** A3b done (PR `feat/a3b-message-render` → `dev`); A3c next.
 - **Last completed:** A3b: `lib/outbound/message.ts` (pure, server + browser: computed values, agreeing company articles, job title without the company, greeting/[JANELA] in the cycle timezone, empty [RAPPORT] drops its line, `buildMessage` → text + missing, `whatsappLink`). `services/queue/messages.ts`: today's queue items carry `message` (same template as the stamp, values, manual fields, missing data) and `withMissingData`. `sector.pain` column (migration `20261205000000_sector_pain`) edited on Setores e portes ("Dor" per sector and subsector).
 - **Next action (resume checklist):**
-  1. User: review/merge the A3b PR. After merge, apply migration `20261205000000_sector_pain` to Supabase (`prisma migrate deploy`), as agreed.
+  1. User: review/merge the A3b PR. After merge, apply migration `20261205000000_sector_pain` to Supabase (`prisma migrate deploy`), as agreed. Then the LO fills "Dor" on Setores e portes: `sector.pain` starts empty (the old app's pains were per contact area, not per sector, so nothing migrates), and until then every text with [DOR_DO_SETOR] shows as missing data.
   2. Agent: A3c responses (positive → CONVERSATION, negative → DONE; a reply can arrive after CADENCE_FINISHED), retomadas (queue on the date, "retomei" / round 2 via `Resumption.startedRound`, which `roundStartOf` already reads), follow-up tasks.
   3. Agent: B4 Envios screen uses `message` (`buildMessage(body, values, {[RAPPORT], [DIA_SUGERIDO]})` + `whatsappLink`) and the contact drawer.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
