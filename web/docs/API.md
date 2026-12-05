@@ -81,7 +81,7 @@ Leitura: qualquer pessoa logada (os formulários de empresa e contato usam). Esc
 |---|---|---|
 | GET | `/api/sectors` | Árvore setor › subsetor, com número de empresas |
 | POST | `/api/sectors` | `{ name, parentId?, sort? }`; só dois níveis; nome repetido no mesmo pai → 409 |
-| PATCH | `/api/sectors/:id` | `name`, `sort`, `active` |
+| PATCH | `/api/sectors/:id` | `name`, `sort`, `active`, `pain` (texto de [DOR_DO_SETOR]; vazio limpa; até 500) |
 | DELETE | `/api/sectors/:id` | Só setor sem subsetores e sem uso (empresas, alocações, modelos); senão 409 "desative" |
 | GET/POST | `/api/company-sizes` | Portes (`code`, `label`, `sort`) com número de empresas |
 | PATCH/DELETE | `/api/company-sizes/:id` | Edita / exclui se não estiver em uso |
@@ -151,3 +151,24 @@ Uma linha por abordagem (contato × hunter × ciclo). Hunter vê só as suas; li
 | PATCH | `/api/contacts/:approachId` | `name`, `jobTitle`, `phone`, `companyId` (do hunter e não bloqueada; num contato "sem empresa" começa a cadência hoje), `personaId` (`null` volta a "sugerida"), `noWhatsapp` |
 | POST | `/api/contacts/discard` | `{ approachIds }`: sai da fila (status `DISCARDED`) |
 | POST | `/api/contacts/restore` | `{ approachIds }`: desfaz o descarte |
+
+### Envios, respostas, retomadas e conversas (A3)
+Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor da cadência em `lib/outbound/cadence.ts`; mensagem em `lib/outbound/message.ts`. Uma retomada pendente tira o contato da fila de envios até ser resolvida.
+
+| Método | Rota | O que faz |
+|---|---|---|
+| GET | `/api/touches/queue?date=` | Hoje: fila (atrasados primeiro), `progress`, `withMissingData`, `doneToday`; cada item traz `message` (modelo, valores, campos manuais, `missing`). Dia passado: enviados por passo. Dia futuro: previsão por passo |
+| POST | `/api/touches` | `{ approachId, step }`: grava o próximo toque, enviado hoje (outro passo, fora de cadência ou com retomada pendente → 409) |
+| POST | `/api/touches/first-step` | `{ approachIds }` (até 1000): "Marcar LinkedIn 1 como enviado hoje"; os que não estão no passo 1 são pulados |
+| DELETE | `/api/touches/:id` | Desfaz o envio de hoje (só o último toque do contato) |
+| POST | `/api/responses` | `{ approachId, kind: POSITIVE\|NEGATIVE, respondedOn, originStep }` (0 = antes do 1º toque; senão um passo enviado na rodada). Positiva → `CONVERSATION`; negativa → `DONE` (`NEGATIVE_REPLY`). Aceita depois do fim da cadência. Uma por rodada (409). Resolve a retomada pendente |
+| DELETE | `/api/responses/:id` | Desfaz no mesmo dia, se nada mudou depois (sem follow-ups); o status volta ao que a cadência diz |
+| GET | `/api/resumptions` | Retomadas que vencem até hoje (`lateDays`, último toque, motivo), as mais atrasadas primeiro |
+| POST | `/api/resumptions` | `{ approachId, resumeOn, reason? }` "Retomar depois" (em cadência ou cadência terminada); se já houver uma pendente, troca a data |
+| PATCH | `/api/resumptions/:id` | `{ action: "reschedule", resumeOn }` \| `{ action: "restart" }` (rodada seguinte, passo 1 hoje) \| `{ action: "close" }` (`DONE`, `CLOSED_BY_HUNTER`; cadência já terminada fica como está) \| `{ action: "reopen" }` (desfaz o "Encerrar" no mesmo dia) |
+| GET | `/api/conversations` | Abordagens em conversa: resposta (via qual toque), próximo follow-up (`late`), sem follow-up primeiro |
+| POST | `/api/conversations/:approachId/close` | "Encerrar conversa": `DONE`, `CONVERSATION_CLOSED` |
+| POST | `/api/conversations/:approachId/reopen` | Desfaz o encerramento no mesmo dia (volta para `CONVERSATION`) |
+| GET | `/api/follow-ups?approachId=` | Follow-ups abertos das conversas abertas; com `approachId`, todos daquela abordagem |
+| POST | `/api/follow-ups` | `{ approachId, title, dueOn }` (só em conversa) |
+| PATCH/DELETE | `/api/follow-ups/:id` | `title`, `dueOn`, `done` / exclui |

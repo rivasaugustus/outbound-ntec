@@ -181,6 +181,29 @@ describe("getQueue", () => {
   });
 });
 
+describe("a pending retomada pauses the cadence (A3c)", () => {
+  const paused = { resumptions: [{ id: "r1", resumeOn: D("2026-11-03"), startedRound: null, resumedAt: null }] };
+  it("mark sent: 409 naming the date; bulk LinkedIn 1 skips it", async () => {
+    db.approach.findUnique.mockResolvedValue(approach(paused));
+    await expect(markSent({ approachId: "a1", step: 2 }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Este contato tem retomada marcada para 03/11" });
+    db.approach.findMany.mockResolvedValue([approach({ id: "a2", touches: [], ...paused })]);
+    expect(await markFirstTouchSent(["a2"], me, NOW)).toMatchObject({ marked: [], skipped: 1 });
+  });
+  it("the queue leaves it out; a resolved retomada that started round 2 doesn't pause", async () => {
+    const company = { id: "h", name: "H", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: null }, subsector: null };
+    const c = { name: "Carla", id: "c", jobTitle: "", headline: "", phone: null, persona: null, personaSuggested: null, company };
+    db.touch.findMany.mockResolvedValue([]);
+    db.approach.findMany.mockResolvedValue([
+      approach({ id: "paused", ...paused }, c),
+      // round 2 restarted on 13/10: LinkedIn 1 due today
+      approach({ id: "r2", currentRound: 2, resumptions: [{ id: "r0", resumeOn: D("2026-10-13"), startedRound: 2, resumedAt: NOW }] }, c),
+    ]);
+    const q = await getQueue("ana", undefined, NOW);
+    if (q.mode !== "today") throw new Error(q.mode);
+    expect(q.items.map((i) => [i.approachId, i.round, i.step])).toEqual([["r2", 2, 1]]);
+  });
+});
+
 describe("reconcileCadence (sem WhatsApp toggled)", () => {
   it("closes an in-cadence approach left with only WhatsApp steps, reopens the edited one when they apply again", async () => {
     const ctx = await loadCadenceContext(new Date("2026-10-15T15:00:00.000Z"));

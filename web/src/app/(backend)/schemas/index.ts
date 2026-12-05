@@ -9,3 +9,4 @@ export * from "./companies.schema";
 export * from "./imports.schema";
 export * from "./contacts.schema";
 export * from "./queue.schema";
+export * from "./responses.schema";

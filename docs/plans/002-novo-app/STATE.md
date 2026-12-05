@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #20 merged; A3b PR open).
-- **Current step:** A3b done (PR `feat/a3b-message-render` → `dev`); A3c next.
-- **Last completed:** A3b: `lib/outbound/message.ts` (pure, server + browser: computed values, agreeing company articles, job title without the company, greeting/[JANELA] in the cycle timezone, empty [RAPPORT] drops its line, `buildMessage` → text + missing, `whatsappLink`). `services/queue/messages.ts`: today's queue items carry `message` (same template as the stamp, values, manual fields, missing data) and `withMissingData`. `sector.pain` column (migration `20261205000000_sector_pain`) edited on Setores e portes ("Dor" per sector and subsector).
+- **Updated:** 2026-12-05 (PR #21 merged, `sector_pain` applied to Supabase; A3c PR open).
+- **Current step:** A3c done (PR `feat/a3c-responses-resumptions` → `dev`); A3 complete. Next: B4 (Envios + Retomadas + Conversas screens). Every prototype action there has an endpoint except "Registrar contato avulso" (deferred) and "Marcar AT" (A4).
+- **Last completed:** A3c: responses (`/api/responses` POST/DELETE: positive → CONVERSATION, negative → DONE NEGATIVE_REPLY, also after CADENCE_FINISHED or before the first touch; one per round; same-day undo), retomadas (`/api/resumptions` GET/POST, `/[id]` PATCH reschedule/restart/close; a pending one pauses the cadence in the queue, mark sent, bulk LinkedIn 1 and Contatos "Próximo envio"; restart = round n+1 from that day), conversations (`/api/conversations`, `/[id]/close`, `/[id]/reopen`), same-day undo of a retomada close (`action: reopen`) and follow-ups (`/api/follow-ups` CRUD). Migration `20261205000100_resumption_close`: `CloseReason.CLOSED_BY_HUNTER` + unique index `resumption_one_pending`. API.md got the A3 section (A3a's endpoints were missing).
 - **Next action (resume checklist):**
-  1. User: review/merge the A3b PR. After merge, apply migration `20261205000000_sector_pain` to Supabase (`prisma migrate deploy`), as agreed. Then the LO fills "Dor" on Setores e portes: `sector.pain` starts empty (the old app's pains were per contact area, not per sector, so nothing migrates), and until then every text with [DOR_DO_SETOR] shows as missing data.
-  2. Agent: A3c responses (positive → CONVERSATION, negative → DONE; a reply can arrive after CADENCE_FINISHED), retomadas (queue on the date, "retomei" / round 2 via `Resumption.startedRound`, which `roundStartOf` already reads), follow-up tasks.
-  3. Agent: B4 Envios screen uses `message` (`buildMessage(body, values, {[RAPPORT], [DIA_SUGERIDO]})` + `whatsappLink`) and the contact drawer.
+  1. User: review/merge the A3c PR. After merge, apply migration `20261205000100_resumption_close` to Supabase (`prisma migrate deploy`), as agreed. LO fills "Dor" on Setores e portes (still pending from A3b).
+  2. Agent: B4 Envios de hoje (queue + message composer with `buildMessage`/`whatsappLink`, response dialog, "Retomar depois", Feitos hoje/undo) + Retomadas page + Conversas (follow-ups) + reuse ContactDrawer.
+  3. Then A4 (ATs and Pipedrive): an AT booked from a conversation sets AT_BOOKED; undoing a response must also be blocked once an AT exists.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -37,6 +37,7 @@
 - Known gap (A3a): if the LO deactivates every step a contact still had left, its approach stays IN_CADENCE with no next touch (out of the queue). Close those in `saveCadence` (with `reconcileCadence`) or in A5. Toggling "sem WhatsApp" already reconciles (closes/reopens).
 - Queue = the hunter's IN_CADENCE approaches from every cycle (B20). Undo = only today's latest touch; reopens a CADENCE_FINISHED close.
 - Message variables (user decisions 2026-12-05, A3b): [DOR_DO_SETOR] = the company's subsector pain, else its sector's (LO edits on Setores e portes); [RAPPORT] optional (empty → its line is removed); [DIA_SUGERIDO] typed by the hunter. The server sends body + computed values + manual fields + missing; the browser composes the final text. No company is always "missing" (old app `missingForMessage`), even if the text doesn't use it. Old texts with "na/da/com a/entre a [EMPRESA]" are normalized to the agreeing variables.
+- Retomadas (A3c): "Encerrar" mid-cadence closes with `CLOSED_BY_HUNTER` (user decision 2026-12-05), so A3a's reopen paths (reconcile, undo touch), which only touch CADENCE_FINISHED, never reopen it. Closing a retomada on an already finished cadence keeps CADENCE_FINISHED. "Retomar depois" again with one pending = moves its date (old app). A response resolves the pending retomada; undoing that response does not restore it. The prototype's "Registrar contato avulso" is deferred (no model for an off-cadence message yet). Known gap: a reply can't be recorded on a CLOSED_BY_HUNTER approach (the lead writes back after the hunter gave up); supporting it needs `undoResponse` to restore that close. A discarded approach's pending retomada is hidden (list filters resumable statuses) and comes back on restore.
 - Contact drawer: `contatos/_components/ContactDrawer` takes an approach id and fetches its own data, so Envios (B4) reuses it. Contatos has no column sorting (the API has no `sort`); the prototype's sort arrows were dropped.
 
 ## Log
@@ -67,3 +68,4 @@
 | 2026-12-05 | A3a | Cadence engine, queue, mark sent/undo/bulk first step; Contatos Próximo envio + overdue dash + bulk LinkedIn 1 (+35 tests) | (this commit) |
 | 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+15 tests, +3 e2e); B3 complete | (this commit) |
 | 2026-12-05 | A3b | Message render (variables, missing data, WhatsApp link) on queue items; sector pain + Setores "Dor" (+15 tests, +1 e2e) | (this commit) |
+| 2026-12-05 | A3c | Responses, retomadas (pause + round 2 + close), conversations, follow-ups; CLOSED_BY_HUNTER + one pending retomada index (+22 tests); A3 complete | (this commit) |

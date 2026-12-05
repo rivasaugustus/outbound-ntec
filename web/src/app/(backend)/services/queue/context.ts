@@ -24,7 +24,8 @@ export const planSelect = {
   id: true, memberId: true, status: true, currentRound: true, cadenceStartOn: true, closeReason: true, companyProspectionId: true,
   contact: { select: { noWhatsapp: true, personaId: true, personaSuggestedId: true, company: { select: { sectorId: true, subsectorId: true } } } },
   touches: { select: { id: true, step: true, round: true, sentOn: true, skipped: true, createdAt: true } },
-  resumptions: { where: { startedRound: { not: null } }, select: { startedRound: true, resumedAt: true } },
+  // rounds started by a retomada (roundStartOf) + the pending one, which pauses the cadence (A3c)
+  resumptions: { where: { OR: [{ startedRound: { not: null } }, { resumedAt: null }] }, select: { id: true, resumeOn: true, startedRound: true, resumedAt: true } },
 } as const satisfies Prisma.ApproachSelect;
 export type PlanApproach = Prisma.ApproachGetPayload<{ select: typeof planSelect }>;
 
@@ -43,4 +44,12 @@ export function planOf(a: PlanApproach, ctx: CadenceContext): RoundPlan | null {
     steps: ctx.steps, round: a.currentRound, roundStart, noWhatsapp: a.contact.noWhatsapp, today: ctx.today, holidays: ctx.holidays,
     touches: a.touches.map((t) => ({ step: t.step, round: t.round, sentOn: t.sentOn ? ymdOf(t.sentOn) : null, skipped: t.skipped, skippedOn: todayYmd(ctx.timezone, t.createdAt) })),
   });
+}
+
+/** The pending retomada (B13), if any: while it waits, the approach is out of the cadence queue. */
+export const pendingResumption = (a: PlanApproach) => a.resumptions.find((r) => !r.resumedAt) ?? null;
+
+/** The next touch the hunter should send, or null: no plan, round finished or paused by a pending retomada. */
+export function nextTouchOf(a: PlanApproach, ctx: CadenceContext) {
+  return pendingResumption(a) ? null : planOf(a, ctx)?.next ?? null;
 }
