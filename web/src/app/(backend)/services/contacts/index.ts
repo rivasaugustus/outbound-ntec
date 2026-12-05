@@ -77,14 +77,23 @@ async function assertAll(ids: string[], actor: Actor) {
   return rows;
 }
 
-/** "Descartar": leaves the queue; never deleted. */
+/** Statuses a contact can be discarded from: still in the queue. Conversation/AT/done are closed by their own flows. */
+const DISCARDABLE = ["WAITING", "IN_CADENCE"] as const;
+
+/**
+ * "Descartar": leaves the queue; never deleted. Only queue statuses are discarded (so "Desfazer" can
+ * restore them exactly); returns the ids it changed, which is what the undo sends back.
+ */
 export async function discardContacts(ids: string[], actor: Actor, now = new Date()) {
-  await assertAll(ids, actor);
-  const { count } = await prisma.approach.updateMany({
-    where: { id: { in: ids }, status: { not: "DISCARDED" } },
-    data: { status: "DISCARDED", closedAt: now, closeReason: "DISCARDED" },
-  });
-  return { discarded: count };
+  const rows = await assertAll(ids, actor);
+  const changed = rows.filter((r) => (DISCARDABLE as readonly string[]).includes(r.status)).map((r) => r.id);
+  if (changed.length) {
+    await prisma.approach.updateMany({
+      where: { id: { in: changed }, status: { in: [...DISCARDABLE] } },
+      data: { status: "DISCARDED", closedAt: now, closeReason: "DISCARDED" },
+    });
+  }
+  return { discarded: changed, skipped: ids.length - changed.length };
 }
 
 /** "Desfazer" a discard: back to cadence (if it had started) or waiting. */

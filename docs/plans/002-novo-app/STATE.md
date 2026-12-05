@@ -1,14 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-11-30 (PR #2, #4–#17 merged; #18 B3a open). Session paused by the user here.
-- **Current step:** B3a Empresas + Importar done (PR `feat/b3a-empresas-importar` → `dev`); B3b Contatos next.
-- **Last completed:** B3a: Empresas (batch with live preview, sector/size/article/week, list by week, edit; weekly target in the header) and Importar conexões (paste → review with company/persona per row → result with skipped list). App period now carries week id and targets.
+- **Updated:** 2026-12-05 (PR #18 merged; B3b PR open).
+- **Current step:** B3b Contatos done (PR `feat/b3b-contatos` → `dev`); B3 complete. A3 next.
+- **Last completed:** B3b: Contatos (filters, server pager, bulk select incl. "todos do filtro" capped at 1000, Descartar with undo), contact drawer (edit, timeline, other approaches), generic `DataTable` + `Pager`. Discard now only touches WAITING/IN_CADENCE and returns the changed ids (undo restores exactly those); discarded contacts are hidden unless Situação = Descartado.
 - **Next action (resume checklist):**
-  1. User: review/merge the B3a PR.
-  2. Agent: B3b Contatos (+ DataTable: filters, bulk select incl. "todos do filtro", pager; contact drawer with timeline and edit). "Próximo envio" in Contatos needs A3's cadence dates: show it once A3 lands.
-  3. Agent: A3 daily cadence (queue, plannedDates in business days, mark sent/skip, render with real values, responses, resumptions, follow-ups).
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge the B3b PR.
+  2. Agent: A3 daily cadence (queue, plannedDates in business days, mark sent/skip, render with real values, responses, resumptions, follow-ups). When it lands, also in Contatos: "Próximo envio" column (replaces "Retomada"), red overdue dash in the track (needs `plannedOn` in the list select), bulk "Marcar LinkedIn 1 como enviado hoje".
+  3. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database. Until then Contatos e2e runs on the gallery only.
 
 ## Blockers
 - None.
@@ -31,6 +30,8 @@
 - A1a/A1b not yet exercised against a real DB (no dev Supabase until C1): the 409 mapping for exclusion/check violations (P2039 + SQLSTATE 23P01/23514) is unit-tested on the error shape read from the Prisma 7 runtime. Closing a cycle does not yet write `cycle_snapshot` (A5).
 - Prototype source: Claude artifact "Outbound NTec" (https://claude.ai/artifact/7TsMs3a5msXT9iXVhZKsXJ, version 1796044127-1dba).
 - Old app screenshots: `docs/frontend/old-app-screenshots/` (local only, gitignored).
+- Discard (agent decision 2026-12-05, B3b): only WAITING/IN_CADENCE can be discarded; conversation/AT/done are closed by their own flows. This keeps "Desfazer" exact without storing the previous status.
+- Contact drawer: `contatos/_components/ContactDrawer` takes an approach id and fetches its own data, so Envios (B4) reuses it. Contatos has no column sorting (the API has no `sort`); the prototype's sort arrows were dropped.
 
 ## Log
 | Date | Step | Result | Commit |
@@ -57,3 +58,4 @@
 | 2026-11-30 | A2b | Migration applied to Supabase (agent, as agreed) | — |
 | 2026-11-30 | A2c | Contacts API: list/filters/ids, detail, edit, discard/restore (+12 tests); A2 complete | (this commit) |
 | 2026-11-30 | B3a | Empresas + Importar conexões screens (+5 tests) | (this commit) |
+| 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+15 tests, +3 e2e); B3 complete | (this commit) |

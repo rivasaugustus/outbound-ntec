@@ -17,3 +17,4 @@ export { Banner } from "../Banner";
 export { Initials } from "../Initials";
 export { Mascot } from "../Mascot";
 export * from "./table";
+export * from "./DataTable";

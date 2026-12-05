@@ -66,7 +66,7 @@ Pattern for each slice:
 - [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screens approved 2026-11-30, decisions in its README.)
 - [x] **B1** Shell (sidebar by role, cycle/week header), login + "Aguardando acesso", base components (badges, data table, KPI, goal meter, confirm dialog, empty/loading/error). Split: **B1a** ✅ 2026-11-30 guard + login + Aguardando + shell + template removed; **B1b** ✅ 2026-11-30 base components in `web/src/components/app/ui` + gallery `/componentes` (data table moves to B2, its first user).
 - [x] **B2** Config screens (LO/GC): Ciclos e semanas ✅ B2a 2026-11-30, Alocações ✅ B2b, Cadência e mensagens ✅ B2d (no step reorder arrows: decided 2026-11-30), Personas ✅ B2c, Setores e portes ✅ B2c, Bloqueios ✅ B2d, Pessoas e papéis ✅ B2b.
-- [ ] **B3** Empresas + Importar + Contatos (+ contact detail). Split: **B3a** Empresas + Importar ✅ 2026-11-30; **B3b** Contatos + DataTable + drawer.
+- [x] **B3** Empresas + Importar + Contatos (+ contact detail). Split: **B3a** Empresas + Importar ✅ 2026-11-30; **B3b** Contatos + DataTable + drawer ✅ 2026-12-05.
 - [ ] **B4** Envios de hoje + Retomadas (own page, decided 2026-11-30) + Conversas + response dialog.
 - [ ] **B5** ATs + Conciliação + Modelos (Modelos ✅ done early in B2d).
 - [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B.

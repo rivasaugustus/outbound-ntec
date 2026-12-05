@@ -51,6 +51,16 @@ describe("list items", () => {
     expect(args.skip).toBe(50);
     expect(args.where.AND).toEqual(expect.arrayContaining([{ responses: { none: {} } }, { contact: { companyId: null } }]));
   });
+
+  it("hides discarded contacts unless Situação = Descartado", async () => {
+    db.approach.count.mockResolvedValue(0);
+    db.approach.findMany.mockResolvedValue([]);
+    await listContacts({ page: 1, pageSize: 50 }, hunter);
+    expect(db.approach.findMany.mock.calls[0][0].where.AND).toContainEqual({ status: { not: "DISCARDED" } });
+    await listContacts({ page: 1, pageSize: 50, status: "DISCARDED" }, hunter);
+    expect(db.approach.findMany.mock.calls[1][0].where.AND).toContainEqual({ status: "DISCARDED" });
+    expect(db.approach.findMany.mock.calls[1][0].where.AND).not.toContainEqual({ status: { not: "DISCARDED" } });
+  });
 });
 
 describe("updateContact", () => {
@@ -97,6 +107,23 @@ describe("discard / restore", () => {
     expect(await restoreContacts(["a", "b", "c"], hunter)).toEqual({ restored: 2 });
     expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a" }, data: { status: "IN_CADENCE", closedAt: null, closeReason: null } });
     expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "b" }, data: { status: "WAITING", closedAt: null, closeReason: null } });
+  });
+
+  it("discards only queue statuses and returns the ids it changed (what undo restores)", async () => {
+    db.approach.findMany.mockResolvedValue([
+      { id: "a", memberId: "ana", status: "WAITING", cadenceStartOn: null },
+      { id: "b", memberId: "ana", status: "IN_CADENCE", cadenceStartOn: new Date() },
+      { id: "c", memberId: "ana", status: "DISCARDED", cadenceStartOn: null },
+      { id: "d", memberId: "ana", status: "CONVERSATION", cadenceStartOn: new Date() },
+    ]);
+    expect(await discardContacts(["a", "b", "c", "d"], hunter)).toEqual({ discarded: ["a", "b"], skipped: 2 });
+    expect(db.approach.updateMany).toHaveBeenCalledWith(expect.objectContaining({ where: { id: { in: ["a", "b"] }, status: { in: ["WAITING", "IN_CADENCE"] } } }));
+  });
+
+  it("nothing discardable: no write", async () => {
+    db.approach.findMany.mockResolvedValue([{ id: "d", memberId: "ana", status: "AT_BOOKED", cadenceStartOn: null }]);
+    expect(await discardContacts(["d"], hunter)).toEqual({ discarded: [], skipped: 1 });
+    expect(db.approach.updateMany).not.toHaveBeenCalled();
   });
 
   it("404 when an id doesn't exist", async () => {

@@ -18,7 +18,8 @@ export function scopeWhere(q: Pick<ListContactsQuery, "memberId" | "cycleId">, a
 
 function filters(q: ListContactsQuery): Prisma.ApproachWhereInput[] {
   const and: Prisma.ApproachWhereInput[] = [];
-  if (q.status) and.push({ status: q.status });
+  // discarded contacts leave the queue: shown only when asked for (Situação = Descartado)
+  and.push(q.status ? { status: q.status } : { status: { not: "DISCARDED" } });
   if (q.weekId) and.push({ weekId: q.weekId });
   if (q.response === "NONE") and.push({ responses: { none: {} } });
   else if (q.response) and.push({ responses: { some: { kind: q.response } } });
