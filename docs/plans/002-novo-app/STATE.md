@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #32 merged; A5a PR open).
-- **Current step:** A5a + Hunter da Semana done (PR #33, `feat/a5a-painel-metrics` → `dev`, with migration). A5 split in three: A5a Painel semanal API, A5b Evolução series + Início summary, A5c scoring/ranking/Competição + A/B + CSV. Then B6 (screens), B1c, A6+B7.
-- **Last completed:** A5a + Hunter da Semana (PR #33). `GET /api/metrics/week` (leadership) answers the 12 approved questions for one week (ATs Diagnósticas, counted when booked); Q2 = the best-ranked hunter of the week's cycle in the Hunter da Semana. `GET /api/metrics/hunter-week` ranks hunters by Nota = Pontos × F (user spec); constants in `org_config.hunterScore`, `GET/PUT /api/metrics/hunter-week/config`. Migration `20261205000500_org_hunter_score`.
+- **Updated:** 2026-12-05 (PR #33 merged, migration 20261205000500 applied; A5b PR open).
+- **Current step:** A5b done (PR `feat/a5b-evolucao-inicio` → `dev`, no migration). Next: A5c (Competição, A/B, CSV), then B6 screens, B1c, A6+B7.
+- **Last completed:** A5b: `GET /api/metrics/evolution` (leadership): the cycle's started weeks, team series (ATs vs target, companies per hunter, on-time %, late open at week end, reply rate, positive → AT, advanced) and per hunter (ATs, companies, on-time %). `GET /api/metrics/home` (any role): week, team ATs, own numbers, and leadership's attention numbers. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the A5a PR (no migration). After merging, the agent applies migration `20261205000500_org_hunter_score` (`pnpm exec prisma migrate deploy` from `web/`).
-  2. Agent: A5b (weekly series for Evolução + Início summary), branch `feat/a5b-evolucao-metrics` off `dev`, reusing `lib/outbound/metrics.ts`.
+  1. User: review/merge the A5b PR (no migration). Answer the A5c question: how the weekly Hunter da Semana Notas add up into the cycle Competição (sum, average, other?).
+  2. Agent: A5c (Competição ranking, A/B comparison, CSV export) once answered; otherwise start B6 screens (Painel, Evolução, Início) on the A5a/A5b endpoints.
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -82,3 +82,4 @@
 | 2026-12-05 | B5c | Conversas Quadro "AT marcada" column (booked: scheduled or met in the last 14 days); B5 complete (+1 test, e2e updated) | 405bb28, PR #32 |
 | 2026-12-05 | A5a | Painel semanal API: GET /api/metrics/week (12 questions; pace vs target, ATs per sector/hunter, late today/week, prospection, rates by step/channel/template, conversion by sector/persona, advanced, retomadas, queue); pure rules lib/outbound/metrics.ts; 4 raw queries checked read-only on the live DB (+19 tests); ATs count as booked (B17, canceled/no-show included); pace rate from days before today | 49325ed, PR #33 |
 | 2026-12-05 | A5a+ | Hunter da Semana (user spec): pure formula + agenda from at_event + funnel from pd_deal_stage, ranking, config in org_config.hunterScore (migration 20261205000500), GET /api/metrics/hunter-week, GET/PUT config; panel Q2 = top of the ranking (+26 tests, 1 replaced); only ATs Diagnósticas; panel Q2 scoped to the cycle | 9dca362, PR #33 |
+| 2026-12-05 | A5b | Evolução series (GET /api/metrics/evolution: team + per hunter, late-open rebuilt from touch history) + Início header numbers (GET /api/metrics/home: team, own, leadership); shared helpers extracted; 3 raw queries checked read-only (+10 tests) | (this commit) |

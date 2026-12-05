@@ -54,3 +54,26 @@ export const weekTouchesByMember = (startsOn: Ymd, endsOn: Ymd) => prisma.$query
   FROM "touch" t JOIN "approach" a ON a."id" = t."approachId"
   WHERE t."sentOn" BETWEEN ${startsOn}::date AND ${endsOn}::date AND NOT t."skipped"
   GROUP BY 1`;
+
+export type MemberDayTouches = { memberId: string; sentOn: string; sent: number; late: number };
+export type DayReplies = { respondedOn: string; replies: number; positive: number };
+
+/** Evolução: touches per hunter and day in a date range. */
+export const touchesByMemberDay = (memberIds: string[], from: Ymd, to: Ymd) => prisma.$queryRaw<MemberDayTouches[]>`
+  SELECT a."memberId"::text AS "memberId", to_char(t."sentOn", 'YYYY-MM-DD') AS "sentOn", count(*)::int AS "sent", count(*) FILTER (WHERE t."isLate")::int AS "late"
+  FROM "touch" t JOIN "approach" a ON a."id" = t."approachId"
+  WHERE a."memberId" = ANY(${memberIds}::uuid[]) AND t."sentOn" BETWEEN ${from}::date AND ${to}::date AND NOT t."skipped"
+  GROUP BY 1, 2`;
+
+/** Evolução: touches sent late (planned from `from` on), to rebuild what was open at each week's end. */
+export const lateTouchesOf = (memberIds: string[], from: Ymd) => prisma.$queryRaw<{ plannedOn: string; sentOn: string }[]>`
+  SELECT to_char(t."plannedOn", 'YYYY-MM-DD') AS "plannedOn", to_char(t."sentOn", 'YYYY-MM-DD') AS "sentOn"
+  FROM "touch" t JOIN "approach" a ON a."id" = t."approachId"
+  WHERE a."memberId" = ANY(${memberIds}::uuid[]) AND t."isLate" AND NOT t."skipped" AND t."plannedOn" >= ${from}::date`;
+
+/** Evolução: replies to these hunters per day (positive apart). */
+export const repliesByDay = (memberIds: string[], from: Ymd, to: Ymd) => prisma.$queryRaw<DayReplies[]>`
+  SELECT to_char(r."respondedOn", 'YYYY-MM-DD') AS "respondedOn", count(*)::int AS "replies", count(*) FILTER (WHERE r."kind" = 'POSITIVE')::int AS "positive"
+  FROM "contact_response" r JOIN "approach" a ON a."id" = r."approachId"
+  WHERE a."memberId" = ANY(${memberIds}::uuid[]) AND r."respondedOn" BETWEEN ${from}::date AND ${to}::date
+  GROUP BY 1`;

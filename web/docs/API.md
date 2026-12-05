@@ -292,3 +292,19 @@ Nota   = Pontos × F
 | GET | `/api/metrics/hunter-week?date=AAAA-MM-DD` | Liderança. Semana que contém a data (padrão hoje) → `{ week: { monday, sunday }, config, ranking: [{ position, memberId, name, login, M, C, R, noShows, A, P, points, rawRate, smoothedRate, f, score, pending }], pending }` |
 | GET | `/api/metrics/hunter-week/config` | Liderança. Constantes atuais |
 | PUT | `/api/metrics/hunter-week/config` | LO. Salva o conjunto inteiro `{ wM, wR, wA, wP, k, tBar, capP }` |
+
+### Evolução e Início (A5b)
+
+**Evolução:** as semanas do ciclo que já começaram, com as mesmas definições do painel (semana = `startsOn..endsOn`; ATs Diagnósticas por `bookedAt`).
+
+- Uma data fora das semanas (fim de semana entre elas) não entra em nenhuma.
+- **Toques no dia** = toques enviados na semana menos os atrasados, sobre os enviados.
+- **Atrasados em aberto no fim da semana:** reconstruído pelos toques planejados até o fim da semana e enviados depois. Toques nunca enviados (abordagem encerrada) não aparecem, então semanas passadas são um piso. A semana aberta soma os atrasados de agora.
+- **Positiva → AT** = ATs da semana ligadas a uma abordagem sobre as respostas positivas registradas na semana.
+
+**Início:** só os números do cabeçalho. As listas vêm das telas (fila, ATs, conciliação, retomadas). O bloco `leadership` só vem para quem lidera.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/metrics/evolution?cycleId=` | Liderança → `{ today, cycle, summary: { ats, perWeek, best, targetMet, closedWithTarget }, weeks: [{ weekId, number, startsOn, endsOn, partial, ats, atTarget, targetMet, companiesPerHunter, companyTarget, touches, onTime, lateOpen, replyRate, positiveToAt, advanced }], hunters: [{ memberId, name, login, ats[], companies[], onTime[] }] }` |
+| GET | `/api/metrics/home` | Qualquer papel → `{ today, week: { number, atTarget, companyTarget, businessDaysLeft, … }, team: { ats, missing }, me: { ats, companies, lateToday, resumptionsDue, sector } \| null, leadership: { hunters, companies, companiesPerHunter, lateTouches, atsWithoutCard, meetings: { past, done, noShows }, reconciliation } \| null }` |

@@ -89,3 +89,24 @@ export type ReplyCount = { sent: number; replies: number; positive: number };
 
 /** Q8: reply and positive-reply rates over touches sent. */
 export const replyRates = ({ sent, replies, positive }: ReplyCount) => ({ sent, replies: rate(replies, sent), positive: rate(positive, sent) });
+
+// ── Evolução (A5b) ────────────────────────────────────────────────────────────────────────────
+
+export type WeekSpan = { startsOn: Ymd; endsOn: Ymd };
+
+/** Index of the week whose dates contain `ymd` (weeks don't overlap), or -1 (a weekend between weeks, outside the cycle). */
+export function weekIndexOf(weeks: readonly WeekSpan[], ymd: Ymd): number {
+  return weeks.findIndex((w) => w.startsOn <= ymd && ymd <= w.endsOn);
+}
+
+/**
+ * "Toques atrasados em aberto no fim da semana", rebuilt from history: touches planned by the end
+ * of the week and sent after it. Touches never sent (the approach closed) can't be seen, so past
+ * weeks are a floor; the open week adds what is late right now.
+ */
+export function lateOpenAt(endsOn: Ymd, lateTouches: readonly { plannedOn: Ymd; sentOn: Ymd }[]): number {
+  return lateTouches.filter((t) => t.plannedOn <= endsOn && t.sentOn > endsOn).length;
+}
+
+/** Mean, one decimal (companies per hunter, ATs per week); null when there is nothing to divide by. */
+export const mean = (total: number, count: number) => (count ? r1(total / count) : null);
