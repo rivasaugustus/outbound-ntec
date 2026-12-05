@@ -4,7 +4,7 @@ import * as svc from "@/backend/services/ats";
 import { as, ctx, ID, loggedOut, req } from "../../mocks/access";
 
 vi.mock("@/backend/services/ats", () => ({
-  handleSkill: vi.fn(), listAts: vi.fn(), getAt: vi.fn(), listReconciliation: vi.fn(), searchApproaches: vi.fn(), reconcileAt: vi.fn(), setAtHunter: vi.fn(),
+  handleSkill: vi.fn(), listAts: vi.fn(), getAt: vi.fn(), listReconciliation: vi.fn(), searchApproaches: vi.fn(), reconcileAt: vi.fn(), setAtHunter: vi.fn(), countReconciliation: vi.fn(),
 }));
 
 import { POST as skill } from "@/backend/api/public/ats/route";
@@ -13,6 +13,7 @@ import { GET as detail } from "@/backend/api/ats/[id]/route";
 import { POST as reconcile } from "@/backend/api/ats/[id]/reconcile/route";
 import { PATCH as hunter } from "@/backend/api/ats/[id]/hunter/route";
 import { GET as queue } from "@/backend/api/ats/reconciliation/route";
+import { GET as queueCount } from "@/backend/api/ats/reconciliation/count/route";
 import { GET as search } from "@/backend/api/ats/approaches/route";
 
 const skillReq = (body: unknown, token: string | null = "s3cret") =>
@@ -77,10 +78,14 @@ describe("/api/ats", () => {
   it("reconciliation: leadership only; link needs an approach id; set hunter; search ≥ 2 letters", async () => {
     as(["HUNTER"]);
     expect((await queue(req("x"))).status).toBe(403);
+    expect((await queueCount(req("x"))).status).toBe(403);
     expect((await reconcile(req("x", "POST", { approachId: ID }), ctx({ id: ID }))).status).toBe(403);
     as(["CN"]);
     (svc.listReconciliation as Mock).mockResolvedValue({ items: [], total: 0 });
     expect((await queue(req("x"))).status).toBe(200);
+    (svc.countReconciliation as Mock).mockResolvedValue({ total: 2 });
+    const count = await queueCount(req("x"));
+    expect([count.status, await count.json()]).toEqual([200, { total: 2 }]);
     (svc.reconcileAt as Mock).mockResolvedValue({});
     expect((await reconcile(req("x", "POST", { approachId: ID }), ctx({ id: ID }))).status).toBe(200);
     expect(svc.reconcileAt).toHaveBeenCalledWith(ID, ID, "m");

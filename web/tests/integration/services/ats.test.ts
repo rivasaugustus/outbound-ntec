@@ -1,14 +1,14 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
+  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), deleteMany: vi.fn() });
   const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), approach: m(), member: m(), cycle: m(), orgConfig: m(), contactResponse: m(), resumption: m(), companyProspection: m(), cadenceStep: m(), holiday: m(), pipedriveStage: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
 
 import prisma from "@/backend/services/db";
-import { getAt, handleSkill, listAts, reconcileAt, setAtHunter } from "@/backend/services/ats";
+import { countReconciliation, getAt, handleSkill, listAts, reconcileAt, setAtHunter } from "@/backend/services/ats";
 import { memberByLogin } from "@/backend/services/ats/shared";
 import { lerPedido, type Pedido } from "@/lib/outbound/ats-skill";
 
@@ -193,4 +193,10 @@ describe("list and detail scope", () => {
     expect((await listAts({ period: "cycle" }, { memberId: "mari", leader: false }, NOW)).period).toBeNull();
     expect(db.at.findMany.mock.calls[1][0].where).toEqual({ hunterId: "mari", id: { in: [] } });
   });
+});
+
+it("queue count: ATs without an approach", async () => {
+  db.at.count.mockResolvedValue(3);
+  expect(await countReconciliation()).toEqual({ total: 3 });
+  expect(db.at.count).toHaveBeenCalledWith({ where: { approachId: null } });
 });
