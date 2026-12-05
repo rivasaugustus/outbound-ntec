@@ -6,7 +6,7 @@
 - **Last completed:** B4b: `/retomadas` (cards due today or late, most overdue first: recomeçar cadência = next round with a toast naming step 1, trocar a data, encerrar with undo via `reopen`, ver ficha → ContactDrawer; "Registrar contato avulso" still deferred). Envios "Quadro" view (Fila/Quadro toggle; one column per step, 30 cards per column, "Enviado" disabled when data is missing, same sent lock). Shared `Board`/`BoardColumn`/`BoardCard` in `components/app/ui` (Conversas and ATs can reuse). `GET /api/resumptions` now returns `{ today, items }` (server's today for the date input).
 - **Next action (resume checklist):**
   1. User: review/merge the B4b PR. LO fills "Dor" on Setores e portes (still pending from A3b).
-  2. Agent: B4c Conversas (`/api/conversations`, follow-ups CRUD, encerrar with undo via `reopen`; "Marcar AT" waits for A4).
+  2. Agent: B4c. First, "Registrar resposta" in `ContactDrawer` (reusing `ResponseDialog`; shown for WAITING / IN_CADENCE / DONE+CADENCE_FINISHED; "em qual toque" from the detail's touches of `currentRound`; add the server's `today` to the contact detail). Today a reply can only be recorded from Envios, for contacts due that day, so replies between touches, after the cadence finished or during a pending retomada have no entry point. Then Conversas (`/api/conversations`, follow-ups CRUD, encerrar with undo via `reopen`; "Marcar AT" waits for A4).
   3. Then A4 (ATs and Pipedrive), B5 (ATs + Conciliação screens).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 

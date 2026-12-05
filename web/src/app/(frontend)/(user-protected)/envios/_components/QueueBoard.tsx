@@ -27,7 +27,8 @@ export function QueueBoard({ q, busy, sent, handlers }: { q: QueueToday; busy: S
               {items.length ? <>
                 {items.slice(0, PER_COLUMN).map((i) => {
                   const c = compose(i);
-                  const missing = !c || c.data.length > 0;
+                  // like the Fila: only missing contact data blocks it (no template doesn't)
+                  const missing = !!c && c.data.length > 0;
                   const done = sent.has(i.approachId);
                   return (
                     <BoardCard key={i.approachId} label={i.contact.name} attention={i.late}>
