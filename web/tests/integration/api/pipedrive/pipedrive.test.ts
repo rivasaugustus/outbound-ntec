@@ -2,10 +2,12 @@ import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 import { NextRequest } from "next/server";
 import * as svc from "@/backend/services/pipedrive";
 
-vi.mock("@/backend/services/pipedrive", () => ({ receiveWebhook: vi.fn(), syncAllAts: vi.fn(), purgeWebhookLog: vi.fn() }));
+vi.mock("@/backend/services/pipedrive", () => ({ receiveWebhook: vi.fn(), syncAllAts: vi.fn(), purgeWebhookLog: vi.fn(), syncCards: vi.fn() }));
 
 import { POST as webhook } from "@/backend/api/public/pipedrive/webhook/route";
 import { GET as cron } from "@/backend/api/public/pipedrive/sincronizar/route";
+import { POST as syncNow } from "@/backend/api/pipedrive/sync/route";
+import { as, loggedOut, req } from "../../mocks/access";
 
 const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toString("base64")}`;
 const hook = (body: string, auth: string | null = basic("pd", "senha")) =>
@@ -50,7 +52,29 @@ describe("/api/public/pipedrive/sincronizar (cron)", () => {
   it("syncs, purges and reports per-card errors", async () => {
     (svc.syncAllAts as Mock).mockResolvedValue([{ deal: 1, written: ["DONE", "PIPEDRIVE_STAGE"] }, { deal: 2, written: [], error: "Pipedrive 500" }]);
     (svc.purgeWebhookLog as Mock).mockResolvedValue(4);
+    (svc.syncCards as Mock).mockResolvedValue({ copied: 3, remaining: 0, errors: [] });
     const r = await cron(cronReq());
-    expect(await r.json()).toEqual({ ok: true, ats: 2, events: 2, purged: 4, errors: [{ card: 2, erro: "Pipedrive 500" }] });
+    expect(await r.json()).toEqual({ ok: true, ats: 2, events: 2, purged: 4, errors: [{ card: 2, erro: "Pipedrive 500" }], cards: { copied: 3, remaining: 0, errors: [] } });
+    expect(svc.syncCards).toHaveBeenCalledWith({ limit: 150 });
+  });
+  it("a failing card copy doesn't lose the AT sync", async () => {
+    (svc.syncAllAts as Mock).mockResolvedValue([]);
+    (svc.purgeWebhookLog as Mock).mockResolvedValue(0);
+    (svc.syncCards as Mock).mockRejectedValue(new Error("Pipedrive 429"));
+    const r = await cron(cronReq());
+    expect([r.status, (await r.json()).cards]).toEqual([200, { erro: "Pipedrive 429" }]);
+  });
+});
+
+describe("/api/pipedrive/sync (Sincronizar agora)", () => {
+  it("401 logged out, 403 for hunter, ok for leadership", async () => {
+    loggedOut();
+    expect((await syncNow(req("pipedrive/sync", "POST"))).status).toBe(401);
+    as(["HUNTER"]);
+    expect((await syncNow(req("pipedrive/sync", "POST"))).status).toBe(403);
+    as(["LO"]);
+    (svc.syncCards as Mock).mockResolvedValue({ copied: 0, remaining: 0, errors: [] });
+    expect((await syncNow(req("pipedrive/sync", "POST"))).status).toBe(200);
+    expect(svc.syncCards).toHaveBeenCalledWith({ limit: 100 });
   });
 });

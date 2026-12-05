@@ -216,4 +216,32 @@ Limitação: quando o webhook grava "Remarcada no Pipedrive" antes da Ficha de R
 | Método | Rota | Descrição |
 |---|---|---|
 | POST | `/api/public/pipedrive/webhook` | Basic auth `PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD`. Sem as variáveis → 503 dizendo quais faltam; credencial errada → 401. Grava o corpo em `pipedrive_webhook_log` antes de processar e sincroniza a AT do card, se houver. Responde **sempre 200** depois de autenticar, porque o Pipedrive desliga webhooks que falham; o erro fica em `pipedrive_webhook_log.error` e o cron recupera. Resposta: `{ deal, ok }` |
-| GET | `/api/public/pipedrive/sincronizar` | Cron diário (`web/vercel.json`, 09:00 UTC = 06:00 em Brasília), `Authorization: Bearer <CRON_SECRET>` (a Vercel envia sozinha). Até 150 ATs, uma de cada vez; um card com erro não para os outros. Apaga do log os webhooks com mais de 90 dias. Resposta: `{ ok, ats, events, purged, errors: [{ card, erro }] }` |
+| GET | `/api/public/pipedrive/sincronizar` | Cron diário (`web/vercel.json`, 09:00 UTC = 06:00 em Brasília), `Authorization: Bearer <CRON_SECRET>` (a Vercel envia sozinha). Até 150 ATs, uma de cada vez; um card com erro não para os outros. Depois copia os cards (A4c, até 150; falha na cópia não perde a sincronização das ATs) e apaga do log os webhooks com mais de 90 dias. Resposta: `{ ok, ats, events, purged, errors: [{ card, erro }], cards: { copied, remaining, errors } \| { erro } }` |
+
+### Cópia dos cards do Pipedrive (A4c)
+
+As dashboards (C1) leem `pd_deal`, `pd_deal_stage` e `pd_task`, não a API do Pipedrive. A cópia inclui:
+
+- os cards do outbound NTec: funil `org_config.pipedrivePipelineId`, etiqueta `pipedriveLabelId` e Canal de Entrada = opção `pipedriveFieldKeys.entryChannelOutboundOption`;
+- todo card ligado a uma AT, mesmo em outro funil.
+
+Só entram os cards que mudaram desde a última cópia (`update_time`), 4 de cada vez. O que passar do limite fica para a próxima chamada (`remaining`).
+
+Por card:
+
+- **Linha do card:** rótulos das opções (Canal de Entrada, Número de Funcionários) e o cargo da pessoa (`pipedriveFieldKeys.personJobTitle`).
+- **Hunter → `memberId`:** primeiro pelo `member.pipedriveHunterOptionId`; depois o rótulo da opção como login, apelido/nome ou prefixo do e-mail. "Nenhum" vira null. O campo bruto fica em `hunterOptionId` e `hunterRaw`. A cada execução, os cards sem membro são resolvidos de novo sem chamar o Pipedrive (as tasks acompanham), então cadastrar o membro, o login ou o id da opção depois também vale para os cards já copiados.
+- **Histórico de etapas:** vem de `/deals/{id}/flow` (API v1), uma linha por passagem. A última fica aberta.
+- **Tasks:** as apagadas ficam de fora; o membro de cada task é o hunter do card.
+
+Etapas e tasks do card são substituídas na mesma transação. Regras puras em `lib/outbound/pipedrive-mirror.ts`.
+
+A cópia acontece em três momentos:
+
+- no webhook, só o card citado (uma falha não muda a resposta);
+- no cron diário, até 150 cards;
+- no botão "Sincronizar agora".
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/api/pipedrive/sync` | Liderança. "Sincronizar agora": até 100 cards por chamada → `{ copied, remaining, errors: [{ deal, error }] }` |

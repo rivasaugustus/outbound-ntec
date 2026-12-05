@@ -7,7 +7,10 @@ vi.mock("@/backend/services/db", () => {
   return { default: db };
 });
 
+vi.mock("@/backend/services/pipedrive/mirror", () => ({ syncCards: vi.fn() }));
+
 import prisma from "@/backend/services/db";
+import { syncCards } from "@/backend/services/pipedrive/mirror";
 import { purgeWebhookLog, receiveWebhook, syncAllAts, syncDeal } from "@/backend/services/pipedrive";
 import { pdAll } from "@/backend/services/pipedrive/client";
 
@@ -110,14 +113,17 @@ describe("syncAllAts", () => {
 
 describe("webhook", () => {
   const BODY = { meta: { action: "change", entity: "activity" }, data: { id: 160212, deal_id: 94331 } };
-  it("logs the payload first, syncs the card and marks the row processed", async () => {
+  it("logs the payload first, syncs the card, copies it and marks the row processed", async () => {
     pipedrive();
+    (syncCards as Mock).mockResolvedValue({ copied: 1, remaining: 0, errors: [] });
     expect(await receiveWebhook(BODY, NOW)).toEqual({ deal: 94331, ok: true });
+    expect(syncCards).toHaveBeenCalledWith({ dealIds: [94331] }, NOW);
     expect(db.pipedriveWebhookLog.create.mock.calls[0][0].data).toEqual({ event: "change.activity", objectId: 94331, payload: BODY });
     expect(db.pipedriveWebhookLog.update).toHaveBeenCalledWith({ where: { id: 7 }, data: { processedAt: NOW, error: null } });
   });
-  it("a failure is stored on the row, not thrown", async () => {
+  it("a failure is stored on the row, not thrown; a failing copy doesn't change the answer", async () => {
     fetchMock.mockResolvedValue(new Response("x", { status: 429 }));
+    (syncCards as Mock).mockRejectedValue(new Error("copy failed"));
     expect(await receiveWebhook(BODY, NOW)).toEqual({ deal: 94331, ok: false });
     expect(db.pipedriveWebhookLog.update.mock.calls[0][0].data.error).toMatch(/Pipedrive 429/);
   });
