@@ -11,7 +11,7 @@ import { loadCadenceContext, ownerOnly, pendingResumption, planOf, planSelect, y
 // retomada (the contact answered).
 
 /** Approaches that can still get a reply: waiting, in cadence, or closed only because the cadence ended. */
-const canReply = (a: Pick<PlanApproach, "status" | "closeReason">) =>
+export const canReply = (a: Pick<PlanApproach, "status" | "closeReason">) =>
   a.status === "WAITING" || a.status === "IN_CADENCE" || (a.status === "DONE" && a.closeReason === "CADENCE_FINISHED");
 
 export async function createResponse({ approachId, kind, respondedOn, originStep }: CreateResponseInput, actor: Actor, now = new Date()) {

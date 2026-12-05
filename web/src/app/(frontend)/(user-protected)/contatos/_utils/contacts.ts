@@ -3,6 +3,7 @@ import type { TouchState } from "@/components/app/ui/CadenceTrack";
 import { ddmm, isoDate, todayYmd } from "@/lib/date-only";
 import { weekCode } from "@/lib/period-label";
 import type { ContactDetail, ContactPatch, ContactTouch } from "../actions/contacts";
+import type { TrackStep } from "@/frontend/(user-protected)/envios/actions/envios";
 
 // Pure helpers for Contatos (unit-tested in tests/unit/lib/contatos-utils.test.ts).
 
@@ -121,4 +122,12 @@ export function firstStepMessage(marked: number, skipped: number, step: string |
 export function discardMessage(discarded: number, skipped: number): string {
   const base = discarded ? `${discarded} ${discarded === 1 ? "contato descartado" : "contatos descartados"}. Eles saem da fila.` : "Nenhum contato descartado.";
   return skipped ? `${base} ${skipped} ${skipped === 1 ? "ignorado" : "ignorados"} (em conversa, AT ou já fechados).` : base;
+}
+
+/** The reply dialog's "em qual toque": touches sent in the current round (B4c, same options as Envios). */
+export function replyTrack(d: Pick<ContactDetail, "currentRound" | "history">, steps: Pick<StepDef, "step" | "label">[]): TrackStep[] {
+  return d.history.touches
+    .filter((t) => t.round === d.currentRound && t.sentOn && !t.skipped)
+    .sort((a, b) => a.step - b.step)
+    .map((t) => ({ step: t.step, label: steps.find((s) => s.step === t.step)?.label ?? `Toque ${t.step}`, state: "sent", late: t.isLate, sentOn: isoDate(t.sentOn!) }));
 }

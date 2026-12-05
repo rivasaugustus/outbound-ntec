@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, firstStepMessage, formOf, selectAllLabel, selectionLabel, timelineEvents, trackSteps, type StepDef,
+  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, firstStepMessage, formOf, replyTrack, selectAllLabel, selectionLabel, timelineEvents, trackSteps, type StepDef,
 } from "@/frontend/(user-protected)/contatos/_utils/contacts";
 
 const steps: StepDef[] = [
@@ -35,11 +35,24 @@ describe("cadence track", () => {
   });
 });
 
+describe("reply from the drawer (B4c)", () => {
+  it("'em qual toque' = touches sent in the current round, by step, with the step label", () => {
+    const t = (step: number, round: number, o: object = {}) => ({ step, round, channel: "LINKEDIN" as const, plannedOn: "2026-11-19T00:00:00.000Z", sentOn: "2026-11-19T00:00:00.000Z", isLate: false, skipped: false, template: null, ...o });
+    const track = replyTrack({ currentRound: 2, history: { closeReason: null, cycle: { code: "26.2" }, responses: [], resumptions: [], followUps: [],
+      touches: [t(1, 1), t(3, 2, { sentOn: "2026-12-02T00:00:00.000Z", isLate: true }), t(1, 2), t(2, 2, { sentOn: null }), t(5, 2, { skipped: true })] } }, steps);
+    expect(track).toEqual([
+      { step: 1, label: "LinkedIn 1", state: "sent", late: false, sentOn: "2026-11-19" },
+      { step: 3, label: "LinkedIn 2", state: "sent", late: true, sentOn: "2026-12-02" },
+    ]);
+  });
+});
+
 describe("timeline", () => {
   it("builds events oldest first; timestamps in São Paulo time", () => {
     const ev = timelineEvents({
       connectedOn: "2026-11-18T00:00:00.000Z", week: { id: "w", number: 7 },
       history: {
+        closeReason: null,
         cycle: { code: "26.2" },
         touches: [
           { step: 1, round: 1, channel: "LINKEDIN", plannedOn: "2026-11-19T00:00:00.000Z", sentOn: "2026-11-19T00:00:00.000Z", isLate: false, skipped: false, template: { code: "IN01", version: 3 } },

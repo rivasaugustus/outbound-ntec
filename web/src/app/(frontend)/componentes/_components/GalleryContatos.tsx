@@ -31,8 +31,9 @@ const items: ContactItem[] = [
   C("4", "Pedro Antunes", { currentRound: 2, pendingResumption: { resumeOn: "2027-01-12T00:00:00.000Z" }, touches: [{ ...sent(1, "19"), round: 1 }] }, { noWhatsapp: true }),
 ];
 const detail: ContactDetail = {
-  ...items[0],
+  ...items[0], today: "2026-11-27", canReply: false,
   history: {
+    closeReason: null,
     cycle: { code: "26.2" },
     touches: [
       { step: 1, round: 1, channel: "LINKEDIN", plannedOn: D("19"), sentOn: D("19"), isLate: false, skipped: false, template: { code: "IN01", version: 3 } },

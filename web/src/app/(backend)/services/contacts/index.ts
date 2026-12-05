@@ -6,6 +6,7 @@ import { personNameKey } from "@/lib/outbound/linkedin";
 import { todayInTimezone } from "@/lib/outbound/dates";
 import { loadCadenceContext } from "@/backend/services/queue/context";
 import { reconcileCadence } from "@/backend/services/queue/reconcile";
+import { canReply } from "@/backend/services/responses";
 import { nextTouches, rowSelect, toItem, type Actor } from "./list";
 
 export { listContacts, listContactIds, type Actor } from "./list";
@@ -18,14 +19,19 @@ async function ownApproach(id: string, actor: Actor) {
   return a;
 }
 
-/** Contact drawer: data, the approach's history (for the timeline) and other approaches of the same person. */
-export async function getContactDetail(id: string, actor: Actor) {
+/**
+ * Contact drawer: data, the approach's history (for the timeline) and other approaches of the same person.
+ * `today` is the server's (the reply dialog's max date); `canReply` = its hunter may "Registrar resposta" (B4c).
+ */
+export async function getContactDetail(id: string, actor: Actor, now = new Date()) {
   const a = await ownApproach(id, actor);
-  const [row, history, others] = await Promise.all([
+  const [ctx, row, history, others] = await Promise.all([
+    loadCadenceContext(now),
     prisma.approach.findUniqueOrThrow({ where: { id }, select: rowSelect }),
     prisma.approach.findUniqueOrThrow({
       where: { id },
       select: {
+        closeReason: true,
         cycle: { select: { code: true } },
         touches: { select: { step: true, round: true, channel: true, plannedOn: true, sentOn: true, isLate: true, skipped: true, template: { select: { code: true, version: true } } }, orderBy: [{ round: "asc" }, { step: "asc" }] },
         responses: { select: { kind: true, respondedOn: true, originStep: true, round: true }, orderBy: { round: "asc" } },
@@ -40,7 +46,8 @@ export async function getContactDetail(id: string, actor: Actor) {
     }),
   ]);
   const next = row.status === "IN_CADENCE" ? (await nextTouches([id])).get(id) ?? null : null;
-  return { ...toItem(row, next), history, otherApproaches: others };
+  const replyable = a.memberId === actor.memberId && canReply({ status: row.status, closeReason: history.closeReason });
+  return { ...toItem(row, next), today: ctx.today, canReply: replyable, history, otherApproaches: others };
 }
 
 /**
