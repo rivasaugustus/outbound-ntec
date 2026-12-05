@@ -10,7 +10,9 @@ export type IconName =
 
 type Gate = "any" | readonly Role[];
 
-export type NavRoute = { href: string; label: string; roles?: Gate };
+/** `count`: a number shown next to the route (and on its section in the rail), e.g. the reconciliation queue. */
+export type NavCount = "reconciliation";
+export type NavRoute = { href: string; label: string; roles?: Gate; count?: NavCount };
 export type NavSection = { id: string; label: string; icon: IconName; roles: Gate; routes: NavRoute[]; group: 0 | 1 | 2 };
 
 export const NAV: NavSection[] = [
@@ -28,7 +30,7 @@ export const NAV: NavSection[] = [
   },
   {
     id: "ats", label: "ATs", icon: "calendar-check", roles: "any", group: 0,
-    routes: [{ href: "/ats", label: "ATs" }, { href: "/conciliacao", label: "Conciliação", roles: LEADERSHIP }],
+    routes: [{ href: "/ats", label: "ATs" }, { href: "/conciliacao", label: "Conciliação", roles: LEADERSHIP, count: "reconciliation" }],
   },
   {
     id: "painel", label: "Painel", icon: "layout-dashboard", roles: LEADERSHIP, group: 1,

@@ -7,6 +7,7 @@ import { CalendarRange } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { sectionForPath } from "@/lib/nav";
+import { useNavCounts } from "./useNavCounts";
 import { periodLabel } from "@/lib/period-label";
 import { useApp } from "./AppContext";
 
@@ -22,6 +23,7 @@ type Props = {
 /** Page top (prototype `.top`): title, subtitle, section tabs, period badge and page actions. */
 export function PageHeader({ title, sub, stats, actions }: Props) {
   const { nav, period } = useApp();
+  const counts = useNavCounts(nav);
   const pathname = usePathname();
   const section = sectionForPath(nav, pathname);
   const route = section?.routes.find((r) => pathname === r.href || pathname.startsWith(`${r.href}/`));
@@ -50,7 +52,7 @@ export function PageHeader({ title, sub, stats, actions }: Props) {
                 aria-selected={on}
                 className={cn("rounded-full px-3.5 py-1.5 text-[13px] font-semibold", on ? "bg-light-pill text-on-light" : "text-fg hover:bg-white/[.07]")}
               >
-                {r.label}
+                {r.label}{r.count && counts[r.count] ? <span className="ml-1.5 tabular-nums opacity-80">· {counts[r.count]}</span> : null}
               </Link>
             );
           })}

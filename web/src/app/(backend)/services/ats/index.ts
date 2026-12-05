@@ -129,6 +129,11 @@ export async function listReconciliation() {
   return { items, total: items.length };
 }
 
+/** Size of the reconciliation queue, for the sidebar (no suggestions: cheap). */
+export async function countReconciliation() {
+  return { total: await prisma.at.count({ where: { approachId: null } }) };
+}
+
 /** "Escolher outra": approaches by contact or company name, for the LO's search. */
 export async function searchApproaches(q: string) {
   const term = q.trim();

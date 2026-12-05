@@ -11,6 +11,7 @@ import { Mascot } from "@/components/app/Mascot";
 import { useApp } from "./AppContext";
 import { NAV_ICONS } from "./nav-icons";
 import { UserMenu } from "./UserMenu";
+import { sectionCount, useNavCounts } from "./useNavCounts";
 
 export const RAIL_COOKIE = "rail_expanded";
 
@@ -20,6 +21,7 @@ export function AppRail({ initialExpanded }: { initialExpanded: boolean }) {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(initialExpanded);
   const current = sectionForPath(nav, pathname);
+  const counts = useNavCounts(nav);
 
   const toggle = () => {
     const next = !expanded;
@@ -56,12 +58,13 @@ export function AppRail({ initialExpanded }: { initialExpanded: boolean }) {
           {group.map((s) => {
             const Icon = NAV_ICONS[s.icon];
             const active = current?.id === s.id;
+            const count = sectionCount(s, counts);
             return (
               <Link
                 key={s.id}
                 href={s.routes[0].href}
                 aria-current={active ? "page" : undefined}
-                aria-label={s.label}
+                aria-label={count ? `${s.label} (${count} na fila de conciliação)` : s.label}
                 title={expanded ? undefined : s.label}
                 className={cn(
                   "relative flex shrink-0 items-center text-fg no-underline transition-colors",
@@ -73,6 +76,10 @@ export function AppRail({ initialExpanded }: { initialExpanded: boolean }) {
               >
                 <Icon className="size-[18px] shrink-0" />
                 {expanded && <span className="truncate">{s.label}</span>}
+                {count > 0 && (
+                  <span aria-hidden className={cn("grid min-w-[18px] place-items-center rounded-full bg-warn px-1 text-[11px] font-bold leading-[18px] text-[#1D1B19] tabular-nums",
+                    expanded ? "ml-auto" : "absolute -top-1 -right-1")}>{count}</span>
+                )}
               </Link>
             );
           })}
