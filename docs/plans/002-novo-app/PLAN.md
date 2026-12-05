@@ -61,15 +61,23 @@ Pattern for each slice:
   - scoring via `scoring_rule` + ranking;
   - A/B comparison;
   - CSV export (backup).
+- [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:
+  - Google Calendar free/busy with the **calendar scope asked in each person's Google login** (no domain-wide service account);
+  - CNs = the **CNs of the active cycle** (no separate list to configure);
+  - available = **free for the hunter and for at least 1 CN**, in the **next 10 business days** (holidays from the cadastro), **business hours 8h–18h**;
+  - the copied text can fill [DIA_SUGERIDO], and the hunter can still change it by hand.
+  - Still open (ask before modeling): slot length; exact copied-text format (e.g. "terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"); what to show for a CN who hasn't granted the calendar scope yet.
 
 ## Track B: Frontend (after the prototype comes back)
 - [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screens approved 2026-11-30, decisions in its README.)
 - [x] **B1** Shell (sidebar by role, cycle/week header), login + "Aguardando acesso", base components (badges, data table, KPI, goal meter, confirm dialog, empty/loading/error). Split: **B1a** ✅ 2026-11-30 guard + login + Aguardando + shell + template removed; **B1b** ✅ 2026-11-30 base components in `web/src/components/app/ui` + gallery `/componentes` (data table moves to B2, its first user).
+- [ ] **B1c** Google photo as the avatar (added 2026-12-05): the Google account photo from login (`user.image`, Better Auth) in the sidebar, header and Pessoas; `Initials` when there is no photo. Decided 2026-12-05: people the GC registered who haven't logged in yet keep the initials until their first login.
 - [x] **B2** Config screens (LO/GC): Ciclos e semanas ✅ B2a 2026-11-30, Alocações ✅ B2b, Cadência e mensagens ✅ B2d (no step reorder arrows: decided 2026-11-30), Personas ✅ B2c, Setores e portes ✅ B2c, Bloqueios ✅ B2d, Pessoas e papéis ✅ B2b.
 - [x] **B3** Empresas + Importar + Contatos (+ contact detail). Split: **B3a** Empresas + Importar ✅ 2026-11-30; **B3b** Contatos + DataTable + drawer ✅ 2026-12-05.
 - [ ] **B4** Envios de hoje + Retomadas (own page, decided 2026-11-30) + Conversas + response dialog.
 - [ ] **B5** ATs + Conciliação + Modelos (Modelos ✅ done early in B2d).
 - [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B.
+- [ ] **B7** New tab "Calendário" (added 2026-12-05, with A6): the crossed calendars of the hunter and the active cycle's CNs, the available slots and "copiar horários disponíveis" (also offered as [DIA_SUGERIDO] in Envios, editable).
 
 Per screen:
 - prototype approved;
