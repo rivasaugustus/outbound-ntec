@@ -80,7 +80,11 @@ Pattern for each slice:
   - **B5b** Conciliação screen ✅ 2026-12-05: suggestions with the alta/média/baixa level (the score isn't a percentage), link after a confirm (no unlink yet, so no undo toast), "Escolher outra" (search), "Definir hunter"; queue count next to Conciliação (header tab) and on the ATs icon in the rail (`GET /api/ats/reconciliation/count`, `NavRoute.count`).
   - **B5c** Conversas "AT marcada" column ✅ 2026-12-05: `listConversations` also returns `booked` (AT still scheduled or met in the last 14 days); the Quadro footer points to the skill and to ATs.
   - App AT events (realizada / no-show / cancelada / remarcar) only matter for ATs without a card, which only C2 (imported history) can create: moved to C2.
-- [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B.
+- [ ] **B6** Início + Painel semanal + Evolução (new in the prototype, approved 2026-11-30) + Hunters + Competição + Testes A/B. Split like B5:
+  - [x] **B6a**: Painel semanal (`/painel`) on `GET /api/metrics/week`: pace gauge, KPI cards (advanced, retomadas, conciliação, Hunter da Semana), sectors + cycle highlights, ATs per hunter vs share, late hunters, prospection, reply rates by step/channel/template, conversion by sector/persona.
+  - [ ] **B6b**: Evolução (`/evolucao`) on `GET /api/metrics/evolution` (team charts + per hunter).
+  - [ ] **B6c**: Início per role on `GET /api/metrics/home` + the existing lists.
+  - [ ] **B6d**: Hunters (+ Hunter da Semana ranking table); Competição and Testes A/B after A5c.
 - [ ] **B7** New tab "Calendário" (added 2026-12-05, with A6): the crossed calendars of the hunter and the active cycle's CNs, the available slots and "copiar horários disponíveis" (also offered as [DIA_SUGERIDO] in Envios, editable).
 
 Per screen:

@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #33 merged, migration 20261205000500 applied; A5b PR open).
-- **Current step:** A5b done (PR `feat/a5b-evolucao-inicio` → `dev`, no migration). Next: A5c (Competição, A/B, CSV), then B6 screens, B1c, A6+B7.
-- **Last completed:** A5b: `GET /api/metrics/evolution` (leadership): the cycle's started weeks, team series (ATs vs target, companies per hunter, on-time %, late open at week end, reply rate, positive → AT, advanced) and per hunter (ATs, companies, on-time %). `GET /api/metrics/home` (any role): week, team ATs, own numbers, and leadership's attention numbers. No migration.
+- **Updated:** 2026-12-05 (PR #34 merged; B6a PR open).
+- **Current step:** B6a done (PR `feat/b6a-painel` → `dev`, no migration). B6 split: B6a Painel, B6b Evolução, B6c Início, B6d Hunters (+ Competição/Testes A/B after A5c).
+- **Last completed:** B6a: Painel semanal screen at `/painel` on `GET /api/metrics/week` (all 12 questions, prototype layout); the API also returns prospect → AT per sector/persona (`allAts`, `prospectToAt`). Gallery + 3 e2e + 6 unit tests. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the A5b PR (no migration). Answer the A5c question: how the weekly Hunter da Semana Notas add up into the cycle Competição (sum, average, other?).
-  2. Agent: A5c (Competição ranking, A/B comparison, CSV export) once answered; otherwise start B6 screens (Painel, Evolução, Início) on the A5a/A5b endpoints.
+  1. User: review/merge the B6a PR (no migration). Answer the A5c question: how the weekly Hunter da Semana Notas add up into the cycle Competição (sum, average, other?).
+  2. Agent: B6b Evolução (`feat/b6b-evolucao`), then B6c Início, B6d Hunters; A5c once the Competição question is answered.
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -83,3 +83,4 @@
 | 2026-12-05 | A5a | Painel semanal API: GET /api/metrics/week (12 questions; pace vs target, ATs per sector/hunter, late today/week, prospection, rates by step/channel/template, conversion by sector/persona, advanced, retomadas, queue); pure rules lib/outbound/metrics.ts; 4 raw queries checked read-only on the live DB (+19 tests); ATs count as booked (B17, canceled/no-show included); pace rate from days before today | 49325ed, PR #33 |
 | 2026-12-05 | A5a+ | Hunter da Semana (user spec): pure formula + agenda from at_event + funnel from pd_deal_stage, ranking, config in org_config.hunterScore (migration 20261205000500), GET /api/metrics/hunter-week, GET/PUT config; panel Q2 = top of the ranking (+26 tests, 1 replaced); only ATs Diagnósticas; panel Q2 scoped to the cycle | 9dca362, PR #33 |
 | 2026-12-05 | A5b | Evolução series (GET /api/metrics/evolution: team + per hunter, late-open rebuilt from touch history) + Início header numbers (GET /api/metrics/home: team, own, leadership); shared helpers extracted; 3 raw queries checked read-only (+12 tests); company target only for hunters (ingressantes only in the hackathon); home meetings scoped to the cycle | 8d1de84, PR #34 |
+| 2026-12-05 | B6a | Painel semanal screen (/painel): pace gauge, KPI cards, sectors + highlights, ATs per hunter, late/prospection, reply rates (step/channel/template), conversion tables; API adds prospect → AT per sector/persona (+6 unit, +3 e2e) | (this commit) |

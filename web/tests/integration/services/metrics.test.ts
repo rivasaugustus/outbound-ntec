@@ -99,7 +99,7 @@ describe("getWeekPanel", () => {
     expect(p.rates!.byTemplate).toEqual([expect.objectContaining({ templateId: "t1", code: "IN01", version: 2, sent: 40 })]);
     expect(p.rates!.unknownOrigin).toBe(2);
     const c = p.conversion!;
-    expect(c.bySector.map((r) => [r.label, r.positive, r.ats, r.positiveToAt.pct])).toEqual([["Saúde", 6, 3, 50], ["Varejo", 4, 1, 25]]);
+    expect(c.bySector.map((r) => [r.label, r.positive, r.ats, r.positiveToAt.pct, r.prospectToAt.pct])).toEqual([["Saúde", 6, 3, 50, 10], ["Varejo", 4, 1, 25, 5]]);
     expect(c.byPersona.map((r) => r.label)).toEqual(["Dono", "Sem persona confirmada"]);
     expect(c.prospectToAt).toEqual({ n: 4, d: 50, pct: 8 });
     expect(c.positiveToAt).toEqual({ n: 4, d: 10, pct: 40 });
