@@ -28,10 +28,10 @@ beforeEach(() => {
   db.cycleMember.findMany.mockResolvedValue([{ member: { id: "h2", displayName: "Bruno", login: "bruno" } }, { member: { id: "h1", displayName: "Ana", login: "ana" } }]);
   db.allocation.findMany.mockResolvedValue([{ memberId: "h1", sector: { name: "Saúde" } }]);
   db.at.findMany.mockResolvedValue([
-    { id: "a1", hunterId: "h1", status: "DONE", pipedriveDealId: 10, pipedriveStageId: 31, contact: sector("s1", "Saúde"), approach: null },
-    { id: "a2", hunterId: "h1", status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: 34, contact: null, approach: { contact: sector("s1", "Saúde") } },
-    { id: "a3", hunterId: "h2", status: "SCHEDULED", pipedriveDealId: 11, pipedriveStageId: 33, contact: sector("s2", "Varejo"), approach: null },
-    { id: "a4", hunterId: null, status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: null, contact: null, approach: null },
+    { id: "a1", bookedAt: new Date("2026-12-07T14:00:00Z"), hunterId: "h1", status: "DONE", pipedriveDealId: 10, pipedriveStageId: 31, contact: sector("s1", "Saúde"), approach: null },
+    { id: "a2", bookedAt: new Date("2026-12-08T14:00:00Z"), hunterId: "h1", status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: 34, contact: null, approach: { contact: sector("s1", "Saúde") } },
+    { id: "a3", bookedAt: new Date("2026-12-08T14:00:00Z"), hunterId: "h2", status: "SCHEDULED", pipedriveDealId: 11, pipedriveStageId: 33, contact: sector("s2", "Varejo"), approach: null },
+    { id: "a4", bookedAt: new Date("2026-12-09T14:00:00Z"), hunterId: null, status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: null, contact: null, approach: null },
   ]);
   db.pdDeal.findMany.mockResolvedValue([{ dealId: 10, status: "OPEN" }, { dealId: 11, status: "OPEN" }]);
   db.pdDealStage.findMany.mockResolvedValue([{ dealId: 10, stageId: 108 }, { dealId: 10, stageId: 33 }, { dealId: 11, stageId: 108 }]);
@@ -65,8 +65,8 @@ describe("getWeekPanel", () => {
   it("answers the week questions", async () => {
     const p = await getWeekPanel({ weekId: "w1" }, NOW);
     expect(p.week).toMatchObject({ number: 2, startsOn: "2026-12-07", endsOn: "2026-12-11", partial: true });
-    // Q3: 4 ATs in 2 elapsed days → 2/day, 3 days left → 10 ≥ 6
-    expect(p.pace).toMatchObject({ done: 4, target: 6, missing: 2, elapsed: 2, left: 3, signal: "ok" });
+    // Q3: 3 ATs before today in 2 days → 1.5/day; 4 + 1.5 × 3 left → 9 ≥ 6
+    expect(p.pace).toMatchObject({ done: 4, target: 6, missing: 2, elapsed: 2, left: 3, perDay: 1.5, projected: 9, signal: "ok" });
     // Q1: sector of the AT's contact, else of its approach's contact
     expect(p.sectors).toEqual([{ sectorId: "s1", name: "Saúde", ats: 2 }, { sectorId: "s2", name: "Varejo", ats: 1 }, { sectorId: null, name: "Sem setor", ats: 1 }]);
     // Q7/Q5/Q6 per hunter, sorted by name

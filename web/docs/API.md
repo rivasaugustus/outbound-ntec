@@ -256,7 +256,8 @@ As 12 perguntas aprovadas (context.md §16) para uma semana. Sem `weekId`, vale 
 - **Taxas e conversão** (Q4, Q8, Q9): do ciclo até hoje. Resposta pelo toque de origem (`originStep`; 0 = antes do 1º toque); canal e modelo vêm desse toque. Persona = a confirmada no contato.
 - **Avançou** (Q10): o card chegou a uma etapa `countsAsAdvance` ou foi ganho (histórico em `pd_deal_stage`); sem card copiado, vale a etapa da AT.
 - **Hunter da semana** (Q2): enquanto a pontuação não existe (P2), quem marcou mais ATs, com `provisional: true`.
-- **Ritmo** (Q3): ATs por dia útil já passado, projetado nos dias úteis restantes (hoje conta como restante); sinal `ok`/`near`/`low` pela projeção (`goalSignal`).
+- **ATs que contam** (B17): toda AT marcada na semana, inclusive cancelada e no-show (o reagendamento não conta de novo). O peso menor delas fica para a pontuação (A5c).
+- **Ritmo** (Q3): ATs marcadas antes de hoje por dia útil já passado, projetado nos dias úteis restantes (hoje conta como restante) e somado ao total; sinal `ok`/`near`/`low` pela projeção (`goalSignal`).
 
 | Método | Rota | Descrição |
 |---|---|---|

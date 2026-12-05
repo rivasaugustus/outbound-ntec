@@ -22,6 +22,10 @@ describe("weekPace (Q3)", () => {
     const p = weekPace({ ...W, done: 6, target: 12, today: "2026-12-09" });
     expect(p).toMatchObject({ elapsed: 2, left: 3, perDay: 3, projected: 15, missing: 6, neededPerDay: 2, signal: "ok" });
   });
+  it("today's bookings count in the total, not in the rhythm (Tue: 1 Monday + 3 today)", () => {
+    const p = weekPace({ ...W, done: 4, doneBeforeToday: 1, target: 12, today: "2026-12-08" });
+    expect(p).toMatchObject({ perDay: 1, projected: 8, signal: "low" }); // 4 + 1/day × 4 left
+  });
   it("near from 70% of the target, low below", () => {
     expect(weekPace({ ...W, done: 2, target: 12, today: "2026-12-09" }).signal).toBe("low"); // 1/day → 5
     expect(weekPace({ ...W, done: 6, target: 12, today: "2026-12-10" }).signal).toBe("near"); // 2/day × 2 left → 10

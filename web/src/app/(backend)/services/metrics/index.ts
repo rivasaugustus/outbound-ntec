@@ -117,7 +117,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
       // a hackathon cycle can overlap a regular one: only this cycle's ATs (and the queue's, which has no cycle yet)
       where: { bookedAt: { gte: dayStartUtc(startsOn, ctx.timezone), lt: dayStartUtc(addDays(endsOn, 1), ctx.timezone) }, OR: [{ cycleId: week.cycle.id }, { cycleId: null }] },
       select: {
-        id: true, hunterId: true, status: true, pipedriveDealId: true, pipedriveStageId: true,
+        id: true, hunterId: true, status: true, bookedAt: true, pipedriveDealId: true, pipedriveStageId: true,
         contact: { select: { company: { select: { sector: sectorSelect } } } },
         approach: { select: { contact: { select: { company: { select: { sector: sectorSelect } } } } } },
       },
@@ -163,12 +163,13 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     (sectors.get(k) ?? sectors.set(k, { sectorId: s?.id ?? null, name: s?.name ?? NO_SECTOR, ats: 0 }).get(k)!).ats++;
   }
 
+  const todayStart = dayStartUtc(ctx.today, ctx.timezone);
   const [rateRows, conv] = await Promise.all([rates(week.cycle.id), conversion(week.cycle.id)]);
   const best = hunterOfWeek(byHunter);
   return {
     today: ctx.today,
     week: { id: week.id, number: week.number, startsOn, endsOn, atTarget: week.atTarget, companyTarget: week.companyTarget, cycle: week.cycle, partial: ctx.today <= endsOn },
-    pace: weekPace({ done: ats.length, target: week.atTarget, startsOn, endsOn, today: ctx.today, holidays: ctx.holidays }), // Q3
+    pace: weekPace({ done: ats.length, doneBeforeToday: ats.filter((a) => a.bookedAt < todayStart).length, target: week.atTarget, startsOn, endsOn, today: ctx.today, holidays: ctx.holidays }), // Q3
     sectors: [...sectors.values()].sort((a, b) => +!a.sectorId - +!b.sectorId || b.ats - a.ats || a.name.localeCompare(b.name)), // no sector last // Q1, Q7
     hunters: byHunter, // Q5, Q6, Q7
     noHunter, // ATs of the week without a hunter of this cycle (queue or another cycle)

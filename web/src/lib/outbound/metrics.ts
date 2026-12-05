@@ -27,17 +27,19 @@ export type WeekPace = {
 };
 
 /**
- * Q3 "Estamos atrás da meta de ATs da semana?": the rhythm so far (ATs per elapsed business day)
+ * Q3 "Estamos atrás da meta de ATs da semana?": the rhythm of the closed days (ATs booked before today
+ * per elapsed business day)
  * projected over the days left, read with `goalSignal` (ok = reaches the target, near = 70%+).
  * Null signal without a target, or on the first day with nothing yet (no rhythm to read).
  */
-export function weekPace({ done, target, startsOn, endsOn, today, holidays }: {
-  done: number; target: number | null; startsOn: Ymd; endsOn: Ymd; today: Ymd; holidays: Holidays;
+export function weekPace({ done, doneBeforeToday = done, target, startsOn, endsOn, today, holidays }: {
+  done: number; doneBeforeToday?: number; target: number | null; startsOn: Ymd; endsOn: Ymd; today: Ymd; holidays: Holidays;
 }): WeekPace {
   const elapsed = businessDaysBetween(startsOn, today > endsOn ? endsOn : addDays(today, -1), holidays);
   const left = today > endsOn ? 0 : businessDaysBetween(today < startsOn ? startsOn : today, endsOn, holidays);
-  const perDay = elapsed ? r1(done / elapsed) : null;
-  const projected = perDay === null ? done : Math.round(done + (done / elapsed) * left);
+  // the rhythm comes from the closed days only, so a burst of bookings this morning doesn't inflate it
+  const perDay = elapsed ? r1(doneBeforeToday / elapsed) : null;
+  const projected = perDay === null ? done : Math.round(done + (doneBeforeToday / elapsed) * left);
   const missing = target === null ? null : Math.max(0, target - done);
   const neededPerDay = missing === null || !left ? null : r1(missing / left);
   const signal = target !== null && (done >= target || elapsed > 0) ? goalSignal(projected, target) : null;
