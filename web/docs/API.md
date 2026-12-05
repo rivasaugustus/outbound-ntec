@@ -230,7 +230,7 @@ Só entram os cards que mudaram desde a última cópia (`update_time`), 4 de cad
 Por card:
 
 - **Linha do card:** rótulos das opções (Canal de Entrada, Número de Funcionários) e o cargo da pessoa (`pipedriveFieldKeys.personJobTitle`).
-- **Hunter → `memberId`:** primeiro pelo `member.pipedriveHunterOptionId`; depois o rótulo da opção como login, apelido/nome ou prefixo do e-mail. "Nenhum" vira null.
+- **Hunter → `memberId`:** primeiro pelo `member.pipedriveHunterOptionId`; depois o rótulo da opção como login, apelido/nome ou prefixo do e-mail. "Nenhum" vira null. O campo bruto fica em `hunterOptionId` e `hunterRaw`. A cada execução, os cards sem membro são resolvidos de novo sem chamar o Pipedrive (as tasks acompanham), então cadastrar o membro, o login ou o id da opção depois também vale para os cards já copiados.
 - **Histórico de etapas:** vem de `/deals/{id}/flow` (API v1), uma linha por passagem. A última fica aberta.
 - **Tasks:** as apagadas ficam de fora; o membro de cada task é o hunter do card.
 

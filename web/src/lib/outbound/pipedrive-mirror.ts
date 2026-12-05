@@ -63,9 +63,10 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 /**
  * Member of the card's Hunter field: by the option id saved on the member, else the option's label
  * as login, alias / name (dots as spaces) or e-mail prefix, like the skill. "Nenhum" or ambiguous → null.
+ * Inactive members count on purpose (unlike the skill): old cards belong to past hunters.
  */
 export function hunterMember(option: number | null, label: string | null, members: readonly MirrorMember[]): string | null {
-  if (option !== null) {
+  if (option != null) {
     const byOption = members.find((m) => m.pipedriveHunterOptionId === option);
     if (byOption) return byOption.id;
   }
@@ -90,10 +91,11 @@ export function dealRow(
   const field = (key: string | null) => (key ? optionId(d.custom_fields?.[key]) : null);
   const label = (m: Options, key: string | null) => { const id = field(key); return id === null ? null : m.get(id) ?? null; };
   const hunterOption = field(cfg.hunterField);
+  const hunterLabel = label(opts.hunter, cfg.hunterField);
   return {
     dealId: d.id, title: d.title ?? "", status: STATUS[d.status as keyof typeof STATUS] ?? "OPEN",
     pipelineId: d.pipeline_id ?? null, stageId: d.stage_id, orgId: d.org_id ?? null, personId: d.person_id ?? null,
-    memberId: hunterMember(hunterOption, label(opts.hunter, cfg.hunterField), members),
+    memberId: hunterMember(hunterOption, hunterLabel, members), hunterOptionId: hunterOption, hunterRaw: hunterLabel,
     isOutbound: isOutboundCard(d, cfg), entryChannel: label(opts.channel, cfg.entryChannelField), jobTitle: jobTitle?.trim() || null,
     companySize: label(opts.size, cfg.companySizeField), labels: d.label_ids ?? [], value: d.value ?? null, currency: d.currency ?? null,
     lostReason: d.lost_reason?.trim() || null, addTime: date(d.add_time), stageChangeTime: date(d.stage_change_time),

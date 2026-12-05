@@ -780,6 +780,8 @@ model PdDeal {
   orgId           Int?
   personId        Int?
   memberId        String?      @db.Uuid // hunter, resolvido pelo campo customizado/aliases
+  hunterOptionId  Int? // opção do campo Hunter, para resolver o membro depois (cadastro posterior)
+  hunterRaw       String? // rótulo da opção (login), idem
   member          Member?      @relation(fields: [memberId], references: [id], onDelete: SetNull)
   isOutbound      Boolean      @default(false)
   entryChannel    String?

@@ -50,7 +50,7 @@ describe("hunter → member", () => {
 describe("rows", () => {
   it("card: option labels, member, job title, dates", () => {
     expect(dealRow(CARD, CFG, OPTS, MEMBERS, "  Gerente de Manutenção ", NOW)).toMatchObject({
-      dealId: 93638, stageId: 33, status: "OPEN", memberId: "joao", entryChannel: "Outbound", companySize: "1-10", jobTitle: "Gerente de Manutenção",
+      dealId: 93638, stageId: 33, status: "OPEN", memberId: "joao", hunterOptionId: 659, hunterRaw: "joao.araujo", entryChannel: "Outbound", companySize: "1-10", jobTitle: "Gerente de Manutenção",
       labels: [34], isOutbound: true, addTime: new Date("2026-10-22T17:14:01Z"), updateTime: new Date("2026-11-26T17:55:34Z"), syncedAt: NOW,
     });
   });

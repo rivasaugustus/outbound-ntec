@@ -1,7 +1,7 @@
 import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn(), upsert: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() });
+  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn(), upsert: vi.fn(), createMany: vi.fn(), deleteMany: vi.fn() });
   const db = { orgConfig: m(), pdDeal: m(), pdDealStage: m(), pdTask: m(), at: m(), member: m(), $transaction: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
@@ -70,6 +70,21 @@ describe("syncCards", () => {
     pipedrive([card(1), card(2), card(4)]);
     const r = await syncCards({ limit: 2 }, NOW);
     expect(r).toEqual({ copied: 1, remaining: 1, errors: [{ deal: 2, error: expect.stringMatching(/Pipedrive 500/) }] });
+  });
+  it("a hunter unknown at copy time is resolved on a later run from the saved field, without fetching the card", async () => {
+    pipedrive([card(1, { custom_fields: { C: 28, H: 777 } })]);
+    await syncCards({}, NOW);
+    expect(db.pdDeal.upsert.mock.calls[0][0].create).toMatchObject({ memberId: null, hunterOptionId: 777, hunterRaw: null });
+    vi.clearAllMocks();
+    // the member gains that option id; the card didn't change in Pipedrive
+    db.member.findMany.mockResolvedValue([{ id: "bia", login: null, email: "b@p", aliases: [], displayName: "Bia", pipedriveHunterOptionId: 777 }]);
+    db.pdDeal.findMany.mockImplementation(async ({ where }: { where?: { memberId?: null } }) =>
+      where && "memberId" in where ? [{ dealId: 1, hunterOptionId: 777, hunterRaw: null }] : [{ dealId: 1, updateTime: new Date("2026-11-26T17:55:34Z") }]);
+    pipedrive([card(1, { custom_fields: { C: 28, H: 777 } })]);
+    expect((await syncCards({}, NOW)).copied).toBe(0);
+    expect(db.pdDeal.update).toHaveBeenCalledWith({ where: { dealId: 1 }, data: { memberId: "bia" } });
+    expect(db.pdTask.updateMany).toHaveBeenCalledWith({ where: { dealId: 1 }, data: { memberId: "bia" } });
+    expect(fetchMock.mock.calls.some(([u]) => String(u).includes("/activities"))).toBe(false);
   });
   it("with dealIds (webhook) only those cards are fetched", async () => {
     pipedrive([], [card(1)]);

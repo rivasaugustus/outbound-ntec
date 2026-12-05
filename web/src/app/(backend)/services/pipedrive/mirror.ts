@@ -1,6 +1,6 @@
 import prisma from "@/backend/services/db";
 import type { PdActivity } from "@/lib/outbound/pipedrive";
-import { dealRow, isOutboundCard, mirrorConfig, needsCopy, stagesFromFlow, taskRow, type PdCard, type PdFlow } from "@/lib/outbound/pipedrive-mirror";
+import { dealRow, hunterMember, isOutboundCard, mirrorConfig, needsCopy, stagesFromFlow, taskRow, type PdCard, type PdFlow } from "@/lib/outbound/pipedrive-mirror";
 import { chunks, pd, pdAll, pdV1All } from "./client";
 
 // Copy of the Pipedrive cards for the dashboards (A4c), port of the old `sincronizarCards`: the
@@ -20,6 +20,25 @@ async function inBatches<T>(items: readonly T[], n: number, fn: (t: T) => Promis
   await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (next < items.length) await fn(items[next++]); }));
 }
 
+/**
+ * Copied cards whose hunter had no member yet (member created, login or option id set later): resolved
+ * again from the saved raw field, with no Pipedrive call. Their tasks follow.
+ */
+async function resolveHunters(members: Parameters<typeof hunterMember>[2]) {
+  const open = await prisma.pdDeal.findMany({
+    where: { memberId: null, OR: [{ hunterOptionId: { not: null } }, { hunterRaw: { not: null } }] },
+    select: { dealId: true, hunterOptionId: true, hunterRaw: true },
+  });
+  for (const d of open) {
+    const memberId = hunterMember(d.hunterOptionId, d.hunterRaw, members);
+    if (!memberId) continue;
+    await prisma.$transaction([
+      prisma.pdDeal.update({ where: { dealId: d.dealId }, data: { memberId } }),
+      prisma.pdTask.updateMany({ where: { dealId: d.dealId }, data: { memberId } }),
+    ]);
+  }
+}
+
 export async function syncCards(opts: { limit?: number; dealIds?: number[] } = {}, now = new Date()): Promise<MirrorResult> {
   const limit = opts.limit ?? 100;
   const org = await prisma.orgConfig.findUnique({ where: { id: 1 }, select: { pipedrivePipelineId: true, pipedriveLabelId: true, pipedriveFieldKeys: true } });
@@ -28,10 +47,11 @@ export async function syncCards(opts: { limit?: number; dealIds?: number[] } = {
   const [listed, fields, copies, ats, members] = await Promise.all([
     opts.dealIds ? byIds(opts.dealIds) : cfg.pipelineId !== null ? pdAll<PdCard>(`/deals?pipeline_id=${cfg.pipelineId}`) : Promise.resolve([]),
     pd<DealField[]>("/dealFields?limit=500"),
-    prisma.pdDeal.findMany({ select: { dealId: true, updateTime: true } }),
+    prisma.pdDeal.findMany({ where: opts.dealIds ? { dealId: { in: opts.dealIds } } : undefined, select: { dealId: true, updateTime: true } }),
     prisma.at.findMany({ where: { pipedriveDealId: { not: null } }, select: { pipedriveDealId: true } }),
     prisma.member.findMany({ select: { id: true, login: true, email: true, aliases: true, displayName: true, pipedriveHunterOptionId: true } }),
   ]);
+  await resolveHunters(members);
   const linked = new Set(ats.map((a) => a.pipedriveDealId!));
   // cards linked to an AT that the pipeline list didn't bring (another pipeline, for example)
   const inList = new Set(listed.map((d) => d.id));
