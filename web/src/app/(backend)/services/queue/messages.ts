@@ -11,7 +11,7 @@ import { templatePicker } from "./touches";
 /** Contact fields the message needs (merged into the queue's select). */
 export const messageContactSelect = {
   name: true, jobTitle: true,
-  company: { select: { id: true, name: true, gender: true, sectorId: true, subsectorId: true, sector: { select: { pain: true } }, subsector: { select: { pain: true } } } },
+  company: { select: { id: true, name: true, gender: true, sectorId: true, subsectorId: true, sector: { select: { pain: true, name: true } }, subsector: { select: { pain: true, name: true } } } },
 } as const;
 
 type MessageApproach = PlanApproach & {

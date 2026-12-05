@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #21 merged, `sector_pain` applied to Supabase; A3c PR open).
-- **Current step:** A3c done (PR `feat/a3c-responses-resumptions` → `dev`); A3 complete. Next: B4 (Envios + Retomadas + Conversas screens). Every prototype action there has an endpoint except "Registrar contato avulso" (deferred) and "Marcar AT" (A4).
-- **Last completed:** A3c: responses (`/api/responses` POST/DELETE: positive → CONVERSATION, negative → DONE NEGATIVE_REPLY, also after CADENCE_FINISHED or before the first touch; one per round; same-day undo), retomadas (`/api/resumptions` GET/POST, `/[id]` PATCH reschedule/restart/close; a pending one pauses the cadence in the queue, mark sent, bulk LinkedIn 1 and Contatos "Próximo envio"; restart = round n+1 from that day), conversations (`/api/conversations`, `/[id]/close`, `/[id]/reopen`), same-day undo of a retomada close (`action: reopen`) and follow-ups (`/api/follow-ups` CRUD). Migration `20261205000100_resumption_close`: `CloseReason.CLOSED_BY_HUNTER` + unique index `resumption_one_pending`. API.md got the A3 section (A3a's endpoints were missing).
+- **Updated:** 2026-12-05 (PR #22 merged; both A3 migrations applied to Supabase; B4a PR open; plan PR #23 open).
+- **Current step:** B4a done (PR `feat/b4a-envios` → `dev`); B4b next.
+- **Last completed:** B4a Envios de hoje: `/envios` with day navigation (server's today; past = history, future = forecast), tabs per step (late first), progress, 50 per tab, LinkedIn 1 big-batch banner → Contatos; card with track, flags, template code, message preview, [RAPPORT]/[DIA_SUGERIDO] fields (kept per approach+round+step), copy/Abrir WhatsApp only when nothing is missing, "Completar dados" → ContactDrawer; mark sent with undo; reply dialog (origin step = sent steps, default last) with undo; retomar depois; more actions (editar, retomar, sem WhatsApp with undo, descartar with undo); Feitos hoje with undo. Backend: queue items carry `track` and the company's sector names.
 - **Next action (resume checklist):**
-  1. User: review/merge the A3c PR. After merge, apply migration `20261205000100_resumption_close` to Supabase (`prisma migrate deploy`), as agreed. LO fills "Dor" on Setores e portes (still pending from A3b).
-  2. Agent: B4 Envios de hoje (queue + message composer with `buildMessage`/`whatsappLink`, response dialog, "Retomar depois", Feitos hoje/undo) + Retomadas page + Conversas (follow-ups) + reuse ContactDrawer.
-  3. Then A4 (ATs and Pipedrive): an AT booked from a conversation sets AT_BOOKED; undoing a response must also be blocked once an AT exists.
+  1. User: review/merge the B4a PR and the plan PR #23. LO fills "Dor" on Setores e portes (still pending from A3b).
+  2. Agent: B4b Retomadas page (`/api/resumptions`: restart round 2, trocar a data, encerrar with undo) + the Envios "Quadro" view.
+  3. Agent: B4c Conversas (`/api/conversations`, follow-ups CRUD, encerrar with undo; "Marcar AT" waits for A4).
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -69,3 +69,4 @@
 | 2026-12-05 | B3b | Contatos + DataTable + contact drawer; discard semantics fixed (+15 tests, +3 e2e); B3 complete | (this commit) |
 | 2026-12-05 | A3b | Message render (variables, missing data, WhatsApp link) on queue items; sector pain + Setores "Dor" (+15 tests, +1 e2e) | (this commit) |
 | 2026-12-05 | A3c | Responses, retomadas (pause + round 2 + close), conversations, follow-ups; CLOSED_BY_HUNTER + one pending retomada index (+22 tests); A3 complete | (this commit) |
+| 2026-12-05 | B4a | Envios de hoje screen (queue, message fields, copy/WhatsApp, sent/reply/retomar/discard with undo, Feitos hoje, other days); queue items carry track + sector (+8 tests, +3 e2e) | (this commit) |

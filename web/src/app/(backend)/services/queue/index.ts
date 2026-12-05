@@ -1,8 +1,8 @@
 import prisma from "@/backend/services/db";
 import { ApiError } from "@/utils/api/server/apiError";
-import { dayProgress, dueOn, type NextTouch, type Ymd } from "@/lib/outbound/cadence";
+import { dayProgress, dueOn, type NextTouch, type StepPlan, type Ymd } from "@/lib/outbound/cadence";
 import { ymdDate } from "@/lib/outbound/dates";
-import { loadCadenceContext, nextTouchOf, planSelect } from "./context";
+import { loadCadenceContext, pendingResumption, planOf, planSelect } from "./context";
 import { messageContactSelect, messageMaker, type ItemMessage } from "./messages";
 
 export { markSent, markFirstTouchSent, undoTouch, templatePicker } from "./touches";
@@ -21,8 +21,9 @@ const contactSelect = {
   personaSuggested: { select: { id: true, label: true } },
 } as const;
 
-type QueueContact = { id: string; name: string; jobTitle: string; headline: string; phone: string | null; noWhatsapp: boolean; company: { id: string; name: string } | null; persona: { id: string; label: string } | null; personaConfirmed: boolean };
-type QueueItem = { approachId: string; round: number; contact: QueueContact; message?: ItemMessage } & NextTouch;
+type QueueContact = { id: string; name: string; jobTitle: string; headline: string; phone: string | null; noWhatsapp: boolean; company: { id: string; name: string; sector: string; subsector: string | null } | null; persona: { id: string; label: string } | null; personaConfirmed: boolean };
+/** `track` = every active step of the round (the card's cadence track and the reply dialog's "em qual toque"). */
+type QueueItem = { approachId: string; round: number; contact: QueueContact; track: Pick<StepPlan, "step" | "label" | "state" | "late" | "sentOn">[]; message?: ItemMessage } & NextTouch;
 
 /** Due approaches on `date`; with `withMessages`, each item carries its message (today only). */
 async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = false) {
@@ -30,11 +31,13 @@ async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = f
   const rows = await prisma.approach.findMany({ where: { memberId, status: "IN_CADENCE" }, select: { ...planSelect, contact: { select: contactSelect } } });
   const make = withMessages ? await messageMaker(memberId, ctx, now) : null;
   const entries = rows.flatMap((a) => {
-    const next = nextTouchOf(a, ctx);
+    const plan = pendingResumption(a) ? null : planOf(a, ctx);
+    const next = plan?.next;
     if (!next) return [];
     const { id, name, jobTitle, headline, phone, noWhatsapp, company, persona, personaSuggested } = a.contact;
-    const contact: QueueContact = { id, name, jobTitle, headline, phone, noWhatsapp, company: company && { id: company.id, name: company.name }, persona: persona ?? personaSuggested, personaConfirmed: !!persona };
-    const item: QueueItem = { approachId: a.id, round: a.currentRound, contact, ...next, ...(make && { message: make(a, next.step) }) };
+    const contact: QueueContact = { id, name, jobTitle, headline, phone, noWhatsapp, company: company && { id: company.id, name: company.name, sector: company.sector.name, subsector: company.subsector?.name ?? null }, persona: persona ?? personaSuggested, personaConfirmed: !!persona };
+    const track = plan.steps.map(({ step, label, state, late, sentOn }) => ({ step, label, state, late, sentOn }));
+    const item: QueueItem = { approachId: a.id, round: a.currentRound, contact, track, ...next, ...(make && { message: make(a, next.step) }) };
     return [{ item, next }];
   });
   return { ctx, queue: dueOn(entries, date, (i) => i.contact.name).map((e) => e.item) };
