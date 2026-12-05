@@ -119,7 +119,7 @@ erDiagram
 | `at_pipedrive_activity` | Atividades do Pipedrive da AT | Antes eram 4 colunas fixas. |
 
 ### 6. Espelho do Pipedrive (somente leitura no app)
-Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São escritas apenas pelo webhook e pelo sync diário. O hunter é resolvido para `memberId`, que antes era texto solto; o campo bruto fica em `hunterOptionId`/`hunterRaw` para resolver depois (A4c). Também escreve o botão "Sincronizar agora". O log do webhook é purgado aos 90 dias.
+Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São escritas apenas pelo webhook, pelo sync diário e pelo botão "Sincronizar agora". O hunter é resolvido para `memberId`, que antes era texto solto; o campo bruto fica em `hunterOptionId`/`hunterRaw` para resolver depois (A4c). O log do webhook é purgado aos 90 dias.
 
 ### 7. Teste A/B e competição (B15, B23)
 - `experiment` e `experiment_variant`: o teste vai da semana X à semana Y, com variantes A e B. Cada variante tem os seus `message_template` e os hunters são ligados a ela pela `allocation`. Como cada toque guarda o template, a comparação sai direto.
