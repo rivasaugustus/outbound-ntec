@@ -26,6 +26,7 @@ export type ContactItem = {
 export type ContactPage = { total: number; page: number; pageSize: number; items: ContactItem[] };
 
 export type ContactHistory = {
+  closeReason: string | null;
   cycle: { code: string };
   touches: { step: number; round: number; channel: Channel; plannedOn: string; sentOn: string | null; isLate: boolean; skipped: boolean; template: { code: string; version: number } | null }[];
   responses: { kind: ResponseKind; respondedOn: string; originStep: number | null; round: number }[];
@@ -33,7 +34,8 @@ export type ContactHistory = {
   followUps: { id: string; title: string; dueOn: string; doneAt: string | null }[];
 };
 export type OtherApproach = { id: string; status: ApproachStatus; importedAt: string; closedAt: string | null; cycle: { code: string }; member: { displayName: string }; _count: { touches: number } };
-export type ContactDetail = ContactItem & { history: ContactHistory; otherApproaches: OtherApproach[] };
+/** `today` = the server's; `canReply` = this user may "Registrar resposta" on it (B4c). */
+export type ContactDetail = ContactItem & { today: string; canReply: boolean; history: ContactHistory; otherApproaches: OtherApproach[] };
 
 export type ContactPatch = Partial<{ name: string; jobTitle: string; phone: string | null; companyId: string | null; personaId: string | null; noWhatsapp: boolean }>;
 

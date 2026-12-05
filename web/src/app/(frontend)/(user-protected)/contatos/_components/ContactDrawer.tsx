@@ -11,6 +11,7 @@ import { timelineEvents } from "../_utils/contacts";
 import { Drawer, ErrorState, LoadingState } from "@/components/app/ui";
 import { ContactForm } from "./ContactForm";
 import { ApproachTimeline, OtherApproaches } from "./ApproachHistory";
+import { ReplyAction } from "./ReplyAction";
 
 /**
  * Contact drawer ("ficha do contato"). Fetches its own detail by approach id, so Envios de hoje (B4)
@@ -56,6 +57,7 @@ export function ContactDrawer({ approachId, onClose, onSaved }: { approachId: st
               personas={personas.data.filter((p) => p.active || p.id === d.contact.persona?.id).map((p) => ({ id: p.id, name: p.label }))}
             />
             <hr className="border-line" />
+            <ReplyAction detail={d} steps={steps} onChanged={() => { void detail.mutate(); onSaved?.(); }} />
             <ApproachTimeline events={events} hunter={d.member.displayName} cycle={d.history.cycle.code} />
             {d.otherApproaches.length > 0 && <><hr className="border-line" /><OtherApproaches items={d.otherApproaches} /></>}
           </>}

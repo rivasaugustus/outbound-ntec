@@ -8,7 +8,7 @@ vi.mock("@/backend/services/db", () => {
 });
 
 import prisma from "@/backend/services/db";
-import { discardContacts, listContacts, restoreContacts, updateContact } from "@/backend/services/contacts";
+import { discardContacts, getContactDetail, listContacts, restoreContacts, updateContact } from "@/backend/services/contacts";
 import { scopeWhere, toItem } from "@/backend/services/contacts/list";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
@@ -95,6 +95,38 @@ describe("list items", () => {
     await listContacts({ page: 1, pageSize: 50, status: "DISCARDED" }, hunter);
     expect(db.approach.findMany.mock.calls[1][0].where.AND).toContainEqual({ status: "DISCARDED" });
     expect(db.approach.findMany.mock.calls[1][0].where.AND).not.toContainEqual({ status: { not: "DISCARDED" } });
+  });
+});
+
+describe("contact detail (drawer)", () => {
+  const row = (status: string) => ({
+    id: "a", status, currentRound: 1, connectedOn: null, cadenceStartOn: null, importedAt: new Date(), week: null, member: { id: "ana", displayName: "Ana" }, touches: [], responses: [], resumptions: [],
+    contact: { id: "c", name: "Thiago", jobTitle: "CEO", headline: "", phone: "1", noWhatsapp: false, company: null, persona: null, personaSuggested: null },
+  });
+  const history = (closeReason: string | null) => ({ closeReason, cycle: { code: "26.2" }, touches: [], responses: [], resumptions: [], followUps: [] });
+  const load = (status: string, closeReason: string | null = null) => {
+    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status, cadenceStartOn: null });
+    db.approach.findUniqueOrThrow.mockResolvedValueOnce(row(status)).mockResolvedValueOnce(history(closeReason));
+    db.approach.findMany.mockResolvedValue([]);
+    db.cadenceStep.findMany.mockResolvedValue([]);
+    db.holiday.findMany.mockResolvedValue([]);
+    db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
+  };
+  // Saturday 05/12/2026 01:00 UTC = Friday 04/12 22:00 in São Paulo
+  const NOW = new Date("2026-12-05T01:00:00.000Z");
+
+  it("carries the server's today, in the org timezone (B4c)", async () => {
+    load("WAITING");
+    expect((await getContactDetail("a", hunter, NOW)).today).toBe("2026-12-04");
+  });
+
+  it("canReply: its own hunter, waiting / in cadence / cadence finished only", async () => {
+    for (const [status, reason, want] of [["WAITING", null, true], ["DONE", "CADENCE_FINISHED", true], ["DONE", "CLOSED_BY_HUNTER", false], ["CONVERSATION", null, false]] as const) {
+      load(status, reason);
+      expect((await getContactDetail("a", hunter, NOW)).canReply).toBe(want);
+    }
+    load("WAITING");
+    expect((await getContactDetail("a", leader, NOW)).canReply).toBe(false);
   });
 });
 

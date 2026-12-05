@@ -6,6 +6,7 @@ import { GalleryProspeccao } from "./_components/GalleryProspeccao";
 import { GalleryContatos } from "./_components/GalleryContatos";
 import { GalleryEnvios } from "./_components/GalleryEnvios";
 import { GalleryRetomadas } from "./_components/GalleryRetomadas";
+import { GalleryConversas } from "./_components/GalleryConversas";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
@@ -21,6 +22,7 @@ export default function ComponentesPage() {
       </header>
       <GalleryEnvios />
       <GalleryRetomadas />
+      <GalleryConversas />
       <GalleryContatos />
       <GalleryProspeccao />
       <GalleryCadencia />
