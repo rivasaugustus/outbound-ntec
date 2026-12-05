@@ -66,13 +66,14 @@ async function rates(cycleId: string) {
 }
 
 function foldConversion(rows: ConversionCount[], key: (r: ConversionCount) => string | null, names: Map<string, string>, empty: string) {
-  const by = new Map<string, ConversionRow & { prospects: number }>();
+  // ats = ATs that came from a positive reply (positive → AT); allAts = every AT (prospect → AT)
+  const by = new Map<string, ConversionRow & { prospects: number; allAts: number }>();
   for (const r of rows) {
     const k = key(r) ?? "";
-    const row = by.get(k) ?? by.set(k, { key: k, label: k ? names.get(k) ?? "?" : empty, prospects: 0, positive: 0, ats: 0 }).get(k)!;
-    row.prospects += r.prospects; row.positive += r.positive; row.ats += r.atsFromPositive;
+    const row = by.get(k) ?? by.set(k, { key: k, label: k ? names.get(k) ?? "?" : empty, prospects: 0, positive: 0, ats: 0, allAts: 0 }).get(k)!;
+    row.prospects += r.prospects; row.positive += r.positive; row.ats += r.atsFromPositive; row.allAts += r.ats;
   }
-  return [...by.values()].map((r) => ({ ...r, positiveToAt: rate(r.ats, r.positive) })).sort((a, b) => +!a.key - +!b.key || b.ats - a.ats || b.positive - a.positive);
+  return [...by.values()].map((r) => ({ ...r, positiveToAt: rate(r.ats, r.positive), prospectToAt: rate(r.allAts, r.prospects) })).sort((a, b) => +!a.key - +!b.key || b.ats - a.ats || b.positive - a.positive);
 }
 
 async function conversion(cycleId: string) {
