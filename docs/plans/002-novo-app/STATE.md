@@ -14,6 +14,7 @@
 - None.
 
 ## Open questions for the user
+- Competição: should a week's result freeze when it closes (official snapshot), or keep recomputing (new weights or late AT outcomes change past weeks)? Freezing = snapshot table + migration.
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
@@ -86,4 +87,4 @@
 | 2026-12-05 | B6a | Painel semanal screen (/painel): pace gauge, KPI cards, sectors + highlights, ATs per hunter, late/prospection, reply rates (step/channel/template), conversion tables; API adds prospect → AT per sector/persona (+6 unit, +3 e2e) | a412370, PR #35 |
 | 2026-12-05 | B6b | Evolução screen (/evolucao): team charts + table, per-hunter small multiples; WeekChart component (crosshair + keyboard tooltip, goal steps, partial week dimmed) (+5 unit, +3 e2e) | e1687aa, PR #36 |
 | 2026-12-05 | B6c | Início per role (/inicio): hunter (team slots, Minha semana board), CN (agenda by meeting date, Precisa de você, trend), LO (week in numbers with sparklines, team status, Preparar próxima semana), GC (roles, waiting, not logged in); API: listAts `meeting=this\|next`, home `leadership.nextWeek` (+3 integration, +10 unit, +4 e2e); CN and LO numbers each from one source (agenda / Evolução week) | 4cb7331, PR #37 |
-| 2026-12-05 | A5c | Competição (GET /api/metrics/competition: weekly rankings + cycle sum) and CSV export (GET /api/exports/contatos, /api/exports/ranking; token or leadership session); A/B split to A5d (+2 unit files, +2 route, +1 service file; live read-only smoke ok) | pending |
+| 2026-12-05 | A5c | Competição (GET /api/metrics/competition: weekly rankings + cycle sum) and CSV export (GET /api/exports/contatos, /api/exports/ranking; token or leadership session); A/B split to A5d (+14 tests; live read-only smoke ok) | pending |
