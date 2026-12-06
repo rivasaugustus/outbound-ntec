@@ -5,8 +5,8 @@
 - **Current step:** B6c done (PR `feat/b6c-inicio` → `dev`, no migration). Next: B6d Hunters (+ Competição/Testes A/B after A5c).
 - **Last completed:** B6c: Início per role at `/inicio` (main role LO > CN > GC > Hunter with a switcher; hunter board, CN agenda by meeting date, LO numbers + team + next-week checklist, GC people). Backend: `GET /api/ats?meeting=this|next` (calendar week by meeting time) and `leadership.nextWeek` on `/api/metrics/home`. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the B6c PR (no migration). Answer the A5c question: how the weekly Hunter da Semana Notas add up into the cycle Competição (sum, average, other?).
-  2. Agent: B6d Hunters (`feat/b6d-hunters`, + Hunter da Semana ranking table); A5c once the Competição question is answered.
+  1. User: review/merge the B6c PR (no migration). 
+  2. Agent: A5c (`feat/a5c-competicao`: weekly Competição + cycle sum, A/B comparison, CSV export), then B6d Hunters (+ Hunter da Semana ranking table, Competição screen).
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -14,10 +14,10 @@
 - None.
 
 ## Open questions for the user
-- Competição (A5c): how the weekly Notas add up over the cycle (sum, average, other?).
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
+- Competição (user decision 2026-12-05): the competition is weekly (Hunter da Semana ranking per week); the cycle view is the sum of each hunter's weekly Notas.
 - Scoring (user decision 2026-12-05, P2): Hunter da Semana formula as given by the user (Nota = Pontos × F; spec in `web/docs/API.md`). Follow-up decisions: an AT canceled before its time leaves C; a past AT with no outcome is pending (out of C and R); the lead belongs to the AT's hunter (card's Hunter only without an AT). `scoring_rule` is unused.
 - Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
 - Contacts may be "sem empresa" (user decision 2026-11-30): `contact.companyId` becomes optional in A2b.
