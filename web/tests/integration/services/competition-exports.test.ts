@@ -1,9 +1,11 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0) });
-  const names = ["cadenceStep", "holiday", "orgConfig", "cycle", "week", "cycleMember", "approach"];
-  return { default: Object.fromEntries(names.map((n) => [n, m()])) };
+  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), create: vi.fn(), delete: vi.fn() });
+  const names = ["cadenceStep", "holiday", "orgConfig", "cycle", "week", "cycleMember", "approach", "weekScore", "weekScoreRow", "auditLog"];
+  const db: Record<string, unknown> = Object.fromEntries(names.map((n) => [n, m()]));
+  db.$transaction = vi.fn(async (ops: unknown[]) => Promise.all(ops));
+  return { default: db };
 });
 vi.mock("@/backend/services/cycles", () => ({ getCurrentPeriod: vi.fn() }));
 vi.mock("@/backend/services/metrics/hunter-week", () => ({
@@ -14,7 +16,7 @@ vi.mock("@/backend/services/metrics/hunter-week", () => ({
 import prisma from "@/backend/services/db";
 import * as cycles from "@/backend/services/cycles";
 import * as hw from "@/backend/services/metrics/hunter-week";
-import { getCompetition } from "@/backend/services/metrics/competition";
+import { closeCompetitionWeek, getCompetition, reopenCompetitionWeek } from "@/backend/services/metrics/competition";
 import { contactsCsv, rankingCsv } from "@/backend/services/exports";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
@@ -27,6 +29,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
   db.cadenceStep.findMany.mockResolvedValue([]);
+  db.weekScore.findMany.mockResolvedValue([]);
   db.cycleMember.findMany.mockResolvedValue([
     { roles: ["HUNTER"], cycle: { kind: "REGULAR" }, member: { id: "ana", displayName: "Ana Ribeiro", login: "ana" } },
     { roles: ["HUNTER"], cycle: { kind: "REGULAR" }, member: { id: "bia", displayName: "Bia Souza", login: "bia" } },
@@ -53,6 +56,47 @@ describe("getCompetition", () => {
       [2, true, "bia", ["1:bia"]],
     ]);
     expect(c.ranking.map((r) => [r.position, r.name, +r.score.toFixed(1), r.weeks, r.weeksWon])).toEqual([[1, "Bia Souza", 35.5, 2, 1], [2, "Ana Ribeiro", 16.1, 1, 1]]);
+  });
+
+  it("a week the LO closed shows the frozen ranking (not recalculated); open weeks stay live", async () => {
+    (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: CYCLE, week: null });
+    db.week.findMany.mockResolvedValue([{ id: "w1", number: 1, startsOn: d("2026-12-07") }, { id: "w2", number: 2, startsOn: d("2026-12-14") }]);
+    db.weekScore.findMany.mockResolvedValue([{
+      weekId: "w1", closedAt: new Date("2026-12-15T13:00:00Z"), pending: 1, config: { wM: 2 }, closedBy: { displayName: "Lia (LO)" },
+      rows: [{ position: 1, memberId: "ana", m: 3, c: 2, r: 2, a: 1, p: 0, noShows: 0, points: 8.3, rawRate: 1, smoothedRate: 0.88, f: 1.073, nota: 8.9, member: { displayName: "Ana Ribeiro", login: "ana" } }],
+    }]);
+    (hw.getHunterWeek as Mock).mockResolvedValueOnce({ week: { monday: "2026-12-14", sunday: "2026-12-20" }, config: { wM: 1 }, pending: 0, ranking: [row("bia", 1, 4)] });
+    const c = await getCompetition({}, NOW);
+    expect((hw.getHunterWeek as Mock).mock.calls.map((x) => x[0])).toEqual(["2026-12-14"]); // only the open week
+    expect(c.weeks[0]).toMatchObject({ pending: 1, winner: { memberId: "ana", name: "Ana Ribeiro", score: 8.9, M: 3 }, closed: { by: "Lia (LO)", config: { wM: 2 } }, closable: false });
+    expect(c.weeks[1]).toMatchObject({ closed: null, closable: false, winner: { memberId: "bia" } }); // still running
+    expect(c.ranking.map((r) => [r.memberId, +r.score.toFixed(1)])).toEqual([["ana", 8.9], ["bia", 4]]);
+  });
+
+  it("closing: only after Sunday, once; stores the ranking with the weights and logs it; reopen deletes it", async () => {
+    const w1 = { id: "w1", number: 1, startsOn: d("2026-12-07"), cycleId: "c1", cycle: { status: "ACTIVE" }, score: null };
+    db.week.findUnique.mockResolvedValue({ ...w1, id: "w2", number: 2, startsOn: d("2026-12-14") });
+    await expect(closeCompetitionWeek("w2", "lo", NOW)).rejects.toMatchObject({ status: 409, message: "A semana só pode ser fechada depois do domingo, 20/12" });
+    db.week.findUnique.mockResolvedValue({ ...w1, score: { weekId: "w1" } });
+    await expect(closeCompetitionWeek("w1", "lo", NOW)).rejects.toMatchObject({ status: 409 });
+    db.week.findUnique.mockResolvedValue(w1);
+    (hw.getHunterWeek as Mock).mockResolvedValueOnce({ week: {}, config: { wM: 1 }, pending: 1, ranking: [row("out", 1, 30), row("ana", 2, 16.1)] });
+    const r = await closeCompetitionWeek("w1", "lo", NOW);
+    expect(r.winner).toMatchObject({ memberId: "ana", position: 1 });
+    const data = db.weekScore.create.mock.calls[0][0].data;
+    expect(data).toMatchObject({ weekId: "w1", config: { wM: 1 }, pending: 1, closedById: "lo" });
+    expect(data.rows.create).toEqual([{ memberId: "ana", position: 1, m: 1, c: 0, r: 0, a: 0, p: 0, noShows: 0, points: 16.1, rawRate: null, smoothedRate: 0.82, f: 1, nota: 16.1 }]);
+    expect(db.auditLog.create.mock.calls[0][0].data).toMatchObject({ actorId: "lo", action: "competition.week.close", entityId: "w1" });
+
+    db.week.findUnique.mockResolvedValue({ ...w1, score: { weekId: "w1" } });
+    db.weekScoreRow.findFirst.mockResolvedValue({ memberId: "ana", nota: 16.1 });
+    expect(await reopenCompetitionWeek("w1", "lo")).toEqual({ weekId: "w1", number: 1, reopened: true });
+    expect(db.weekScore.delete).toHaveBeenCalledWith({ where: { weekId: "w1" } });
+    expect(db.auditLog.create.mock.calls[1][0].data).toMatchObject({ action: "competition.week.reopen" });
+    db.week.findUnique.mockResolvedValue({ ...w1, cycle: { status: "CLOSED" }, score: { weekId: "w1" } });
+    await expect(reopenCompetitionWeek("w1", "lo")).rejects.toMatchObject({ status: 409 });
+    db.week.findUnique.mockResolvedValue(w1);
+    await expect(reopenCompetitionWeek("w1", "lo")).rejects.toMatchObject({ status: 409, message: "Esta semana não está fechada" });
   });
 
   it("ranking CSV: cycle sum and per week", async () => {

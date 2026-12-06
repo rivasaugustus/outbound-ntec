@@ -2,7 +2,7 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
   const m = () => ({ findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) });
-  const names = ["cadenceStep", "holiday", "orgConfig", "week", "cycleMember", "allocation", "at", "companyProspection", "resumption", "approach", "pdDealStage", "pdDeal", "pipedriveStage", "messageTemplate", "sector", "persona"];
+  const names = ["cadenceStep", "holiday", "orgConfig", "week", "cycleMember", "allocation", "at", "companyProspection", "resumption", "approach", "pdDealStage", "pdDeal", "pipedriveStage", "messageTemplate", "sector", "persona", "weekScore"];
   return { default: Object.fromEntries(names.map((n) => [n, m()])) };
 });
 vi.mock("@/backend/services/cycles", () => ({ getCurrentPeriod: vi.fn() }));
@@ -14,6 +14,7 @@ vi.mock("@/backend/services/metrics/hunter-week", () => ({
 vi.mock("@/backend/services/metrics/queries", () => ({ touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn(), weekRepliesByMember: vi.fn() }));
 
 import prisma from "@/backend/services/db";
+import * as hwMod from "@/backend/services/metrics/hunter-week";
 import * as cycles from "@/backend/services/cycles";
 import * as q from "@/backend/services/metrics/queries";
 import { getWeekPanel } from "@/backend/services/metrics";
@@ -91,6 +92,17 @@ describe("getWeekPanel", () => {
     // ATs scoped to the cycle (or the queue)
     expect(db.at.findMany.mock.calls[0][0].where.type).toBe("DIAGNOSTICO");
     expect(db.at.findMany.mock.calls[0][0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]);
+  });
+
+  it("a week the LO closed shows its frozen Hunter da Semana (A5e)", async () => {
+    (prisma.weekScore.findMany as Mock).mockResolvedValueOnce([{
+      weekId: "w1", closedAt: new Date(), pending: 0, config: {}, closedBy: null,
+      rows: [{ position: 1, memberId: "h1", m: 2, c: 1, r: 1, a: 0, p: 0, noShows: 0, points: 3.2, rawRate: 1, smoothedRate: 0.86, f: 1.04, nota: 3.3, member: { displayName: "Ana", login: null } }],
+    }]);
+    (hwMod.getHunterWeek as Mock).mockClear();
+    const p = await getWeekPanel({ weekId: "w1" }, NOW);
+    expect(hwMod.getHunterWeek).not.toHaveBeenCalled();
+    expect(p.hunterOfWeek).toMatchObject({ position: 1, memberId: "h1", score: 3.3 });
   });
 
   it("rates (Q8) and conversion (Q4, Q9) are cycle-to-date", async () => {

@@ -57,6 +57,9 @@ erDiagram
   PdDeal ||--o{ PdTask : "tarefas"
 
   Experiment ||--o{ ExperimentVariant : "A/B"
+  ExperimentVariant ||--o{ ExperimentMember : "hunters"
+  Week ||--o| WeekScore : "competição fechada"
+  WeekScore ||--o{ WeekScoreRow : "ranking congelado"
   ExperimentVariant ||--o{ MessageTemplate : ""
   ExperimentVariant ||--o{ Allocation : "hunter na variante"
 ```
@@ -124,6 +127,8 @@ Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São es
 ### 7. Teste A/B e competição (B15, B23)
 - `experiment` e `experiment_variant`: o teste vai da semana X à semana Y, com variantes A e B. Cada variante tem os seus `message_template` e os hunters são ligados a ela pela `allocation` (uma alocação criada depois numa semana do teste herda a variante do hunter, A5d). A comparação (A5d) atribui o toque pela variante da alocação do hunter na semana do envio, a resposta pelo toque de origem e a AT pela resposta positiva.
 - `scoring_rule` e `cycle_snapshot`: o ranking é calculado por consulta usando os pesos. No fechamento do ciclo, o resultado é congelado em `cycle_snapshot`.
+- `week_score` + `week_score_row` (A5e, decisão do usuário 2026-12-06): o LO fecha cada semana da competição depois do domingo; o ranking Hunter da Semana fica congelado com os pesos daquele momento. Reabrir apaga a foto.
+- `experiment_member` (A5e, decisão do usuário 2026-12-06: o teste A/B é montado antes da alocação): hunter → variante de um teste. A alocação do hunter numa semana do teste recebe a variante. FK composta garante que a variante é do mesmo teste (integrity.sql).
 
 ## Como o modelo responde ao dashboard semanal (context.md, seção 16)
 "Semana" = intervalo `week.startsOn..endsOn`. Toda data local usa `org_config.timezone`.
