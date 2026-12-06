@@ -14,7 +14,7 @@ export { getEvolution } from "./evolution";
 export { getCompetition } from "./competition";
 export { getHome, type HomeActor } from "./home";
 export { getHunterWeek, getHunterScoreConfig, updateHunterScoreConfig } from "./hunter-week";
-import { conversionCounts, replyCounts, touchCounts, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";
+import { conversionCounts, replyCounts, touchCounts, weekRepliesByMember, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";
 
 // Painel semanal (A5a): the 12 approved questions of context.md §16 for one week. Week numbers
 // (ATs, touches, prospection, retomadas) use the week's dates; rates and conversion (Q4, Q8, Q9)
@@ -103,7 +103,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   const range = { gte: week.startsOn, lte: week.endsOn };
   const hunters = await cycleHunters(week.cycle.id);
   const ids = hunters.map((h) => h.id);
-  const [allocations, ats, prospections, weekTouches, resumptionsDue, resumptionsOverdue, reconciliation] = await Promise.all([
+  const [allocations, ats, prospections, weekTouches, weekReplies, resumptionsDue, resumptionsOverdue, reconciliation] = await Promise.all([
     prisma.allocation.findMany({ where: { weekId: week.id }, select: { memberId: true, sector: { select: { name: true } } } }),
     prisma.at.findMany({
       // ATs Diagnósticas (the weekly target); a hackathon cycle can overlap a regular one: only this cycle's ATs (and the queue's)
@@ -116,6 +116,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     }),
     prisma.companyProspection.groupBy({ by: ["memberId"], where: { prospectedOn: range }, _count: { _all: true } }),
     weekTouchesByMember(startsOn, endsOn),
+    weekRepliesByMember(startsOn, endsOn),
     prisma.resumption.count({ where: { resumedAt: null, resumeOn: range, approach: { memberId: { in: ids } } } }),
     prisma.resumption.count({ where: { resumedAt: null, resumeOn: { lt: week.startsOn }, approach: { memberId: { in: ids } } } }),
     countReconciliation(),
@@ -130,6 +131,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   const sectorOf = new Map(allocations.map((a) => [a.memberId, a.sector.name]));
   const prospected = new Map(prospections.map((p) => [p.memberId, p._count._all]));
   const touched = new Map(weekTouches.map((t) => [t.memberId, t]));
+  const replied = new Map(weekReplies.map((r) => [r.memberId, r]));
   const share = hunterShare(week.atTarget, hunters.length);
   const byHunter = hunters.map((h) => {
     const mine = ats.filter((a) => a.hunterId === h.id);
@@ -141,6 +143,7 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
       ats: mine.length, advanced: mine.filter((a) => advancedIds.has(a.id)).length, share,
       prospects: h.prospects, companies, prospection: h.prospects ? prospectionSignal(companies, week.companyTarget) : null,
       touches: t.sent, lateTouches: t.late, onTime: rate(t.sent - t.late, t.sent), lateToday: late, severity: lateSeverity(late),
+      replies: replied.get(h.id)?.replies ?? 0, positive: replied.get(h.id)?.positive ?? 0,
     };
   });
   const memberIds = new Set(ids);

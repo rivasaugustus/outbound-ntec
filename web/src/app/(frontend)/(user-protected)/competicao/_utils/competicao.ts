@@ -1,0 +1,68 @@
+import { ddmm } from "@/lib/date-only";
+import { fmtRate, fmtScore, type HunterScoreConfig } from "@/lib/outbound/hunter-score";
+import type { Competition, CompetitionWeek, Counts, CycleRow } from "../actions/competicao";
+
+// Pure text and rows of the Competição screen (B6d, prototype 5.13), unit-tested.
+
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const wk = (n: number) => `S${String(n).padStart(2, "0")}`;
+/** "S03 · 07/12 a 13/12" (Monday → Sunday: the Hunter da Semana week). */
+export const weekName = (w: Pick<CompetitionWeek, "number" | "monday" | "sunday">) => `${wk(w.number)} · ${ddmm(w.monday)} a ${ddmm(w.sunday)}`;
+
+/** The hero: the latest week that has a winner (the current one while it is running). */
+export const heroWeek = (weeks: CompetitionWeek[]) => [...weeks].reverse().find((w) => w.winner) ?? null;
+
+/** "3 ATs marcadas, 2 realizadas de 2, 1 aprofundamento" — only the steps that happened. */
+export function countsLine(c: Counts) {
+  const parts = [plural(c.M, "AT marcada", "ATs marcadas")];
+  if (c.C) parts.push(`${c.R} de ${plural(c.C, "realizada", "realizadas")}`);
+  if (c.A) parts.push(plural(c.A, "aprofundamento", "aprofundamentos"));
+  if (c.P) parts.push(plural(c.P, "proposta", "propostas"));
+  return parts.join(", ");
+}
+
+/** Cycle ranking with the bar width (share of the leader's Nota). */
+export function rankingBars(rows: CycleRow[]) {
+  const top = Math.max(0, ...rows.map((r) => r.score));
+  return rows.map((r) => ({ ...r, pct: top > 0 ? Math.max(2, (r.score / top) * 100) : 0 }));
+}
+
+/** "2 semanas vencidas de 5" */
+export const weeksLine = (r: Pick<CycleRow, "weeks" | "weeksWon">) => `${plural(r.weeksWon, "semana vencida", "semanas vencidas")} · pontuou em ${r.weeks}`;
+
+/** The scoring panel: each constant with what it means. */
+export function weightItems(c: HunterScoreConfig) {
+  return [
+    { key: "wM", value: fmtScore(c.wM), label: "por AT marcada (M)" },
+    { key: "wR", value: fmtScore(c.wR), label: "por AT realizada (R)" },
+    { key: "wA", value: fmtScore(c.wA), label: "por aprofundamento (A)" },
+    { key: "wP", value: fmtScore(c.wP), label: "por proposta (P)" },
+    { key: "tBar", value: fmtRate(c.tBar), label: `comparecimento esperado (F) · suavização K = ${fmtScore(c.k)}${c.capP === null ? "" : ` · até ${plural(c.capP, "proposta", "propostas")} por semana`}` },
+  ];
+}
+
+export const FORMULA = "Nota = Pontos × F. Pontos = M·peso + R·peso + A·peso + P·peso. F compara o comparecimento da semana (realizadas ÷ agendadas, suavizado) com o esperado: acima dele a nota sobe, abaixo dele cai.";
+
+/** Weights form ⇄ config. Decimal comma accepted; capP empty = no cap. */
+export type WeightsForm = Record<keyof HunterScoreConfig, string>;
+const str = (v: number) => String(v).replace(".", ",");
+export const toForm = (c: HunterScoreConfig): WeightsForm => ({
+  wM: str(c.wM), wR: str(c.wR), wA: str(c.wA), wP: str(c.wP), k: str(c.k), tBar: str(c.tBar), capP: c.capP === null ? "" : String(c.capP),
+});
+const num = (s: string) => (s.trim() === "" ? NaN : Number(s.trim().replace(",", ".")));
+export function fromForm(f: WeightsForm): { config: HunterScoreConfig } | { error: string } {
+  const c = { wM: num(f.wM), wR: num(f.wR), wA: num(f.wA), wP: num(f.wP), k: num(f.k), tBar: num(f.tBar) };
+  if (Object.values(c).some((v) => !Number.isFinite(v) || v < 0)) return { error: "Preencha todos os pesos com números iguais ou maiores que zero." };
+  if (c.tBar <= 0 || c.tBar > 1) return { error: "O comparecimento esperado fica entre 0 e 1 (ex.: 0,82)." };
+  const capP = f.capP.trim() === "" ? null : num(f.capP);
+  if (capP !== null && (!Number.isInteger(capP) || capP < 0)) return { error: "O limite de propostas é um número inteiro, ou vazio para sem limite." };
+  return { config: { ...c, capP } };
+}
+
+/** CSV backups (A5c): leadership session; Sheets uses the token URL from the docs. */
+export const csvLinks = (cycleId: string) => [
+  { href: `/api/exports/ranking?view=ciclo&cycleId=${cycleId}`, label: "Ranking do ciclo (CSV)" },
+  { href: `/api/exports/ranking?view=semanas&cycleId=${cycleId}`, label: "Ranking por semana (CSV)" },
+];
+
+export const hasData = (c: Competition) => c.weeks.some((w) => w.ranking.length > 0);
