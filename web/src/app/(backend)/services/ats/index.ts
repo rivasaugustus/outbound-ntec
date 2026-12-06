@@ -7,6 +7,7 @@ import { personNameKey } from "@/lib/outbound/linkedin";
 import { addDays, dayStartUtc } from "@/lib/date-only";
 import { ymdOf } from "@/backend/services/queue";
 import { loadCadenceContext } from "@/backend/services/queue";
+import { mondayOf } from "@/backend/services/metrics/hunter-week";
 import { linkAt } from "./shared";
 
 export { handleSkill, type SkillAnswer } from "./skill";
@@ -15,7 +16,7 @@ export { handleSkill, type SkillAnswer } from "./skill";
 // reconciliation queue (B16): ATs from the skill that no approach matched.
 
 export type AtActor = { memberId: string | null; leader: boolean };
-export type ListAtsQuery = { cycleId?: string; weekId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle" };
+export type ListAtsQuery = { cycleId?: string; weekId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle"; meeting?: "this" | "next" };
 
 const atSelect = {
   id: true, type: true, status: true, bookedAt: true, scheduledOriginal: true, scheduledCurrent: true, statusAt: true, origin: true, cycleId: true,
@@ -71,20 +72,34 @@ async function periodFilter(kind: "week" | "cycle", ids: Pick<ListAtsQuery, "cyc
 }
 
 /**
- * ATs newest booked first. `queue` = only the reconciliation queue. `period` = the active cycle's
+ * Meetings of this or next calendar week (Monday → Sunday, São Paulo), by the current meeting time:
+ * the CN's agenda (B6c). Calendar weeks, not `Week` rows, so "next" exists at the end of a cycle.
+ */
+function meetingFilter(which: "this" | "next", today: string, timezone: string) {
+  const monday = addDays(mondayOf(today), which === "next" ? 7 : 0);
+  return {
+    meetingWeek: { monday, sunday: addDays(monday, 6) },
+    where: { scheduledCurrent: { gte: dayStartUtc(monday, timezone), lt: dayStartUtc(addDays(monday, 7), timezone) } } satisfies Prisma.AtWhereInput,
+  };
+}
+
+/**
+ * ATs newest booked first (by meeting time, soonest first, with `meeting`). `queue` = only the reconciliation queue. `period` = the active cycle's
  * current week or the whole cycle, with the numbers strip of the ATs screen (prototype 5.8).
  */
 export async function listAts(q: ListAtsQuery, actor: AtActor, now = new Date()) {
   const { today, timezone } = await loadCadenceContext(now);
+  if (q.period && q.meeting) throw new ApiError(400, "Use period ou meeting, não os dois");
   const { period, where: inPeriod } = q.period ? await periodFilter(q.period, q, today, timezone) : { period: null, where: {} };
+  const meeting = q.meeting ? meetingFilter(q.meeting, today, timezone) : null;
   const where: Prisma.AtWhereInput = {
-    ...scope(q, actor), ...inPeriod, ...(q.cycleId && !q.period && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
+    ...scope(q, actor), ...inPeriod, ...meeting?.where, ...(q.cycleId && !q.period && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
   };
-  const [rows, stageOf] = await Promise.all([prisma.at.findMany({ where, orderBy: { bookedAt: "desc" }, select: atSelect, take: 1000 }), stageNames()]);
+  const [rows, stageOf] = await Promise.all([prisma.at.findMany({ where, orderBy: meeting ? { scheduledCurrent: "asc" } : { bookedAt: "desc" }, select: atSelect, take: 1000 }), stageNames()]);
   const items = rows.map((r) => ({ ...toItem(r), stageName: stageOf(r.pipedriveStageId) }));
   const of = (s: AtStatus) => items.filter((a) => a.status === s).length;
   return {
-    today, period, items,
+    today, period, meetingWeek: meeting?.meetingWeek ?? null, items,
     // "remarcadas" isn't a status: ATs moved at least once (a reschedule doesn't count the AT again)
     counts: { booked: items.length, done: of("DONE"), noShow: of("NO_SHOW"), canceled: of("CANCELED"), rescheduled: items.filter((a) => a.reschedules > 0).length, inQueue: items.filter((a) => a.inQueue).length },
   };

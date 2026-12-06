@@ -1,7 +1,7 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) });
+  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) });
   const names = ["cadenceStep", "holiday", "orgConfig", "cycle", "week", "cycleMember", "at", "companyProspection", "approach", "pdDealStage", "pdDeal", "pipedriveStage", "allocation", "resumption"];
   return { default: Object.fromEntries(names.map((n) => [n, m()])) };
 });
@@ -124,6 +124,15 @@ describe("getHome", () => {
     const h = await getHome({ memberId: null, leader: true, cycleId: null }, NOW);
     expect(h.me).toBeNull();
     expect(db.at.count.mock.calls.at(-3)?.[0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]); // meetings scoped to the cycle
-    expect(h.leadership).toEqual({ hunters: 2, companies: 17, companiesPerHunter: 8.5, lateTouches: 0, atsWithoutCard: 1, meetings: { past: 2, done: 1, noShows: 1 }, reconciliation: 1 });
+    expect(h.leadership).toEqual({ hunters: 2, companies: 17, companiesPerHunter: 8.5, lateTouches: 0, atsWithoutCard: 1, meetings: { past: 2, done: 1, noShows: 1 }, reconciliation: 1, nextWeek: null });
+  });
+
+  it("leadership: next week's targets and allocations of who has the company target", async () => {
+    db.week.findFirst.mockResolvedValue({ id: "w3", number: 3, startsOn: d("2026-12-21"), endsOn: d("2026-12-25"), atTarget: null, companyTarget: 10 });
+    db.allocation.count.mockResolvedValue(1);
+    const h = await getHome({ memberId: null, leader: true, cycleId: null }, NOW);
+    expect(db.week.findFirst.mock.calls[0][0].where).toEqual({ cycleId: "c1", number: 3 });
+    expect(h.leadership?.nextWeek).toEqual({ id: "w3", number: 3, startsOn: "2026-12-21", endsOn: "2026-12-25", atTarget: null, companyTarget: 10, allocated: 1, toAllocate: expect.any(Number) });
+    expect(db.allocation.count.mock.calls[0][0].where.weekId).toBe("w3");
   });
 });
