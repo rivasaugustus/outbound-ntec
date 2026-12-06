@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #37 merged; A5c PR open).
-- **Current step:** A5c done (PR `feat/a5c-competicao` → `dev`, no migration). A5c split: A/B tests moved to A5d. Next: A5d (A/B), B6d Hunters + Competição screen.
-- **Last completed:** A5c: Competição API (weekly Hunter da Semana rankings of the cycle, only the cycle's hunters; cycle ranking = sum of the weekly Notas, weeks won) and CSV export (contatos = one row per approach; ranking = cycle or weeks) with `?token=` SHEET_EXPORT_TOKEN (IMPORTDATA) or a leadership session. No migration.
+- **Updated:** 2026-12-05 (PR #38 merged; A5d PR open).
+- **Current step:** A5d done (PR `feat/a5d-testes-ab` → `dev`, no migration). A5 complete. Next: B6d Hunters + Competição + Testes A/B screens.
+- **Last completed:** A5d: Testes A/B API (`/api/experiments` list/get for leadership, create/edit/delete for the LO; hunters of a variant = their allocations in the test weeks, new or copied allocations inherit it) with the comparison per variant (touch by the hunter's variant that week, reply by its origin touch, AT by the positive reply; small sample under 10 ATs). No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the A5c PR (no migration). To use the CSV in Google Sheets: add `SHEET_EXPORT_TOKEN` to the Vercel env.
-  2. Agent: A5d Testes A/B (`feat/a5d-testes-ab`: experiments CRUD + comparison per variant), then B6d Hunters (+ ranking table, Competição screen, Testes A/B screen).
+  1. User: review/merge the A5d PR (no migration). Answer the Competição freeze question (below).
+  2. Agent: B6d (`feat/b6d-hunters`): Hunters screen (+ Hunter da Semana ranking table), Competição screen (A5c) and Testes A/B screen (A5d).
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -14,7 +14,7 @@
 - None.
 
 ## Open questions for the user
-- Competição: should a week's result freeze when it closes (official snapshot), or keep recomputing (new weights or late AT outcomes change past weeks)? Freezing = snapshot table + migration.
+- Competição: should a week's result freeze when it closes (official snapshot), or keep recomputing (new weights or late AT outcomes change past weeks)? The model already has `cycle_snapshot` (one row per hunter at cycle close, `data` JSON): freezing at the cycle close needs no migration; freezing each week does (or the weeks go into `data` at the close).
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
@@ -88,3 +88,4 @@
 | 2026-12-05 | B6b | Evolução screen (/evolucao): team charts + table, per-hunter small multiples; WeekChart component (crosshair + keyboard tooltip, goal steps, partial week dimmed) (+5 unit, +3 e2e) | e1687aa, PR #36 |
 | 2026-12-05 | B6c | Início per role (/inicio): hunter (team slots, Minha semana board), CN (agenda by meeting date, Precisa de você, trend), LO (week in numbers with sparklines, team status, Preparar próxima semana), GC (roles, waiting, not logged in); API: listAts `meeting=this\|next`, home `leadership.nextWeek` (+3 integration, +10 unit, +4 e2e); CN and LO numbers each from one source (agenda / Evolução week) | 4cb7331, PR #37 |
 | 2026-12-05 | A5c | Competição (GET /api/metrics/competition: weekly rankings + cycle sum) and CSV export (GET /api/exports/contatos, /api/exports/ranking; token or leadership session); A/B split to A5d (+14 tests; live read-only smoke ok) | 9feb133, PR #38 |
+| 2026-12-05 | A5d | Testes A/B: /api/experiments CRUD (LO) + comparison per variant (leadership); variant written on the hunters' allocations of the test weeks, inherited by new/copied allocations (+12 tests; live read-only smoke ok) | pending |

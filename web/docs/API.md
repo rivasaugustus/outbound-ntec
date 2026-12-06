@@ -70,9 +70,9 @@ Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita só pelo GC (`P
 | PATCH | `/api/members/:id` | Nome, nome nas mensagens, gênero, login, apelidos, IDs do Pipedrive, `active`. Sem DELETE e sem trocar e-mail. Não dá para desativar a si mesmo |
 | PUT | `/api/members/:id/roles` | `{ roles, cycleId? }` substitui os papéis no ciclo; lista vazia tira a pessoa do ciclo. O GC não pode tirar o próprio GC; ciclo encerrado → 409 |
 | GET | `/api/weeks/:id/allocations` | Alocações da semana (pessoa, setor, subsetor) |
-| PUT | `/api/weeks/:id/allocations/:memberId` | `{ sectorId, subsectorId? }`: só hunter/ingressante do ciclo; setor de 1º nível e ativo; subsetor do mesmo setor |
+| PUT | `/api/weeks/:id/allocations/:memberId` | `{ sectorId, subsectorId? }`: só hunter/ingressante do ciclo; setor de 1º nível e ativo; subsetor do mesmo setor. Alocação nova numa semana coberta por um teste A/B herda a variante do hunter nesse teste (A5d); uma existente mantém a sua |
 | DELETE | `/api/weeks/:id/allocations/:memberId` | Remove a alocação |
-| POST | `/api/weeks/:id/allocations/copy` | `{ fromWeekId }` substitui as alocações da semana pelas de outra semana do mesmo ciclo (sem a variante A/B) |
+| POST | `/api/weeks/:id/allocations/copy` | `{ fromWeekId }` substitui as alocações da semana pelas de outra semana do mesmo ciclo; a variante A/B não é copiada, vem do teste que cobre a semana de destino (herança, A5d) |
 
 ### Setores, portes e personas (A1c)
 Leitura: qualquer pessoa logada (os formulários de empresa e contato usam). Escrita: só LO.
@@ -320,3 +320,17 @@ O Google Sheets lê com `IMPORTDATA("https://<app>/api/exports/contatos?token=<S
 |---|---|---|
 | GET | `/api/exports/contatos` | Uma linha por abordagem (pessoa × ciclo): ciclo, hunter, contato, empresa, setor, subsetor, persona, telefone, LinkedIn, situação, rodada, conexão, início da cadência, a data de envio de cada passo na rodada atual ("pulado" quando pulado), toques atrasados, resposta (tipo, dia, toque), a última AT (situação, reunião), encerramento e importação |
 | GET | `/api/exports/ranking?view=ciclo\|semanas&cycleId=` | Competição: `ciclo` (padrão) = soma das Notas por hunter; `semanas` = o ranking de cada semana. Ciclo padrão: o ativo (entre ciclos sai só o cabeçalho, então na planilha fixe o `cycleId`) |
+
+## Testes A/B (A5d, B15)
+
+Um teste vai da semana inicial à final de um ciclo (não encerrado), com as variantes A e B. Os hunters de cada variante ficam na **alocação** de cada semana do teste (`allocation.experimentVariantId`): salvar o teste grava a variante nas alocações dos hunters escolhidos (e tira das outras); uma semana alocada depois herda a variante. As mensagens de cada variante são `message_template` com `experimentVariantId` (Cadência e mensagens).
+
+**Comparação:** um toque conta para a variante em que o hunter estava na semana do envio (segunda a domingo; só toques enviados durante o teste); uma resposta conta para a variante do toque que a originou (`originStep` na mesma rodada; resposta antes do 1º toque fica de fora); uma AT Diagnóstica conta para a variante da resposta positiva que levou a ela. As três taxas são sobre os toques enviados. `smallSample` = menos de 10 ATs no total (a diferença em ATs ainda pode ser acaso).
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/experiments?cycleId=` | Liderança → `{ today, items: [{ id, name, description, status, conclusion, cycle, startWeek, endWeek, phase: before\|during\|after, weeks, variants: [{ id, label, templates, hunters: [{ memberId, name }], weeksAllocated, sent, replies, positive, ats, replyRate, positiveRate, atRate }], smallSample }] }`. Ciclo padrão: o ativo |
+| GET | `/api/experiments/:id` | Liderança → um teste, no mesmo formato |
+| POST | `/api/experiments` | LO → `{ name, description?, startWeekId, endWeekId, variants: { A: memberId[], B: memberId[] } }` (201). Semanas do mesmo ciclo e em ordem (400); só hunters/ingressantes do ciclo (400); um hunter em uma variante só (400); hunter já em outro teste numa das semanas (409). Resposta = o teste + `missing: [{ weekNumber, memberId }]` (semanas do hunter ainda sem alocação: herdam a variante quando forem alocadas) |
+| PATCH | `/api/experiments/:id` | LO → qualquer campo do POST + `status` (PLANNED, RUNNING, FINISHED) e `conclusion`. Teste encerrado não muda semanas nem hunters (409; reabra antes). Mudar só as semanas mantém os hunters |
+| DELETE | `/api/experiments/:id` | LO → só um teste sem mensagens próprias (409: encerre em vez de excluir); tira a variante das alocações |

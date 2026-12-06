@@ -1,6 +1,7 @@
 import prisma from "@/backend/services/db";
 import type { SetAllocationInput } from "@/backend/schemas";
 import { ApiError, conflict, notFound } from "@/utils/api/server/apiError";
+import { inheritedVariant } from "@/backend/services/experiments";
 
 // B3 + §7: the LO allocates each hunter to a sector (optionally a subsector) per week.
 // Several hunters can share a sector. Analysis by sector uses the company's sector (B19), not this.
@@ -58,7 +59,8 @@ export async function setAllocation(weekId: string, memberId: string, data: SetA
   return prisma.allocation.upsert({
     where: { weekId_memberId: { weekId, memberId } },
     update: values,
-    create: { weekId, memberId, ...values },
+    // a week allocated after the A/B test was set up gets the hunter's variant of that test
+    create: { weekId, memberId, ...values, experimentVariantId: await inheritedVariant(weekId, memberId) },
     select: allocationSelect,
   });
 }
@@ -71,7 +73,7 @@ export async function removeAllocation(weekId: string, memberId: string) {
   return { weekId, memberId };
 }
 
-/** Replaces the target week's allocations with a copy of another week of the same cycle (A/B variant not copied). */
+/** Replaces the target week's allocations with a copy of another week of the same cycle (the A/B variant is the one of a test covering the target week, not copied). */
 export async function copyAllocations(weekId: string, fromWeekId: string) {
   if (weekId === fromWeekId) throw new ApiError(400, "Escolha outra semana de origem");
   const [week, from] = await Promise.all([weekWithCycle(weekId), weekWithCycle(fromWeekId)]);
@@ -79,9 +81,11 @@ export async function copyAllocations(weekId: string, fromWeekId: string) {
   if (week.cycleId !== from.cycleId) throw new ApiError(400, "As semanas precisam ser do mesmo ciclo");
 
   const source = await prisma.allocation.findMany({ where: { weekId: fromWeekId }, select: { memberId: true, sectorId: true, subsectorId: true } });
-  await prisma.$transaction([
-    prisma.allocation.deleteMany({ where: { weekId } }),
-    prisma.allocation.createMany({ data: source.map((a) => ({ ...a, weekId })) }),
-  ]);
+  await prisma.$transaction(async (tx) => {
+    await tx.allocation.deleteMany({ where: { weekId } });
+    const data = [];
+    for (const a of source) data.push({ ...a, weekId, experimentVariantId: await inheritedVariant(weekId, a.memberId, tx) });
+    await tx.allocation.createMany({ data });
+  });
   return listAllocations(weekId);
 }
