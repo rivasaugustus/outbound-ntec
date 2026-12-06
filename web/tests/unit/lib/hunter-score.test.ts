@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { agendaSlots, DEFAULT_HUNTER_SCORE, fmtF, fmtRate, fmtScore, funnelEntries, hunterScoreConfig, rankHunters, scoreOf } from "@/lib/outbound/hunter-score";
+import { agendaSlots, cycleStandings, DEFAULT_HUNTER_SCORE, fmtF, fmtRate, fmtScore, funnelEntries, hunterScoreConfig, rankHunters, scoreOf } from "@/lib/outbound/hunter-score";
 
 // Spec §7 (tolerance 0.05 on the Nota)
 const CASES = {
@@ -94,5 +94,19 @@ describe("config and formats", () => {
   });
   it("BR formats", () => {
     expect([fmtScore(16.134), fmtF(0.94268), fmtRate(0.7733), fmtRate(null)]).toEqual(["16,1", "0,943", "77,3%", "—"]);
+  });
+});
+
+describe("cycleStandings (Competição: sum of the weekly Notas)", () => {
+  const r = (memberId: string, position: number, score: number, o: Partial<{ M: number; A: number; P: number; noShows: number }> = {}) =>
+    ({ memberId, position, score, points: score, noShows: o.noShows ?? 0, M: o.M ?? 1, C: 0, R: 0, A: o.A ?? 0, P: o.P ?? 0 });
+  it("sums Notas and counts; a week without events adds nothing; weeks won", () => {
+    const s = cycleStandings([[r("ana", 1, 16.1), r("bia", 2, 9.6)], [r("bia", 1, 25.9, { A: 2, P: 1 })], []]);
+    expect(s.map((x) => [x.memberId, +x.score.toFixed(1), x.weeks, x.weeksWon, x.position])).toEqual([["bia", 35.5, 2, 1, 1], ["ana", 16.1, 1, 1, 2]]);
+    expect(s[0]).toMatchObject({ A: 2, P: 1, M: 2 });
+  });
+  it("ties: more A+P, then fewer no-shows, then more M", () => {
+    const s = cycleStandings([[r("m", 1, 5, { M: 3 }), r("ns", 2, 5, { noShows: 2 }), r("ok", 3, 5), r("ap", 4, 5, { A: 1 })]]);
+    expect(s.map((x) => x.memberId)).toEqual(["ap", "m", "ok", "ns"]);
   });
 });

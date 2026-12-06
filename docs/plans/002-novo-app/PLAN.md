@@ -60,7 +60,8 @@ Pattern for each slice:
   - [x] **A5a**: the 12 Painel semanal questions (context.md §16) for one week, `GET /api/metrics/week` (leadership). DB aggregation (Prisma counts + 4 raw queries); pure rules in `lib/outbound/metrics.ts` (pace vs target, hunter share, provisional hunter of the week, advanced, top converter). Week numbers by the week's dates; rates and conversion cycle-to-date.
   - [x] **A5b**: weekly series (team + per hunter) for Evolução, `GET /api/metrics/evolution`; Início header numbers per caller, `GET /api/metrics/home`. Shared helpers in `services/metrics/shared.ts`.
   - [x] **Hunter da Semana** (added to the A5a PR, user spec 2026-12-05, P2): Nota = Pontos × F (M, R, A, P weighted; attendance factor smoothed with K and T_BAR), Monday→Sunday, ranking with tie-breaks; constants in `org_config.hunterScore` (migration); `GET /api/metrics/hunter-week`, `GET/PUT /api/metrics/hunter-week/config`. Replaces `scoring_rule`.
-  - [ ] **A5c**: Competição (cycle ranking built on the weekly Nota; ask how weeks add up); A/B comparison; CSV export (backup).
+  - [x] **A5c**: Competição (`GET /api/metrics/competition`: weekly Hunter da Semana rankings of the cycle + cycle ranking = sum of the weekly Notas, user decision 2026-12-05) and CSV export (backup, B25: `GET /api/exports/contatos`, `/api/exports/ranking`; `?token=` SHEET_EXPORT_TOKEN for Sheets or a leadership session).
+  - [ ] **A5d** (split from A5c): Testes A/B: experiments CRUD for the LO (name, weeks, variants A/B, hunters through the allocation, conclusion) and the comparison per variant (reply rate, positive replies, ATs, B15).
 - [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:
   - Google Calendar free/busy with the **calendar scope asked in each person's Google login** (no domain-wide service account);
   - CNs = the **CNs of the active cycle** (no separate list to configure);
@@ -84,7 +85,7 @@ Pattern for each slice:
   - [x] **B6a**: Painel semanal (`/painel`) on `GET /api/metrics/week`: pace gauge, KPI cards (advanced, retomadas, conciliação, Hunter da Semana), sectors + cycle highlights, ATs per hunter vs share, late hunters, prospection, reply rates by step/channel/template, conversion by sector/persona.
   - [x] **B6b**: Evolução (`/evolucao`) on `GET /api/metrics/evolution`: AT columns vs target, six small team charts with deltas, table view, per-hunter small multiples on one scale. Reusable `WeekChart` (`src/components/app/charts`, dataviz rules: one neutral series, goal steps, crosshair tooltip, keyboard).
   - [x] **B6c**: Início per role on `GET /api/metrics/home` + the existing lists: main role first (LO > CN > GC > Hunter/Ingressante) with a switcher. Hunter: team AT slots + "Minha semana" board. CN: AT agenda by meeting date (`GET /api/ats?meeting=this|next`), "Precisa de você", trend. LO: week in numbers (sparklines), team status, "Preparar a próxima semana" checklist (`leadership.nextWeek`). GC: roles, waiting for a role, not logged in yet.
-  - [ ] **B6d**: Hunters (+ Hunter da Semana ranking table); Competição and Testes A/B after A5c.
+  - [ ] **B6d**: Hunters (+ Hunter da Semana ranking table); Competição (on A5c) and Testes A/B (after A5d).
 - [ ] **B7** New tab "Calendário" (added 2026-12-05, with A6): the crossed calendars of the hunter and the active cycle's CNs, the available slots and "copiar horários disponíveis" (also offered as [DIA_SUGERIDO] in Envios, editable).
 
 Per screen:

@@ -15,8 +15,11 @@ test('queue card: copy waits for [DIA_SUGERIDO]; missing data and no template ar
   await expect(carla.getByText('Atrasado · previsto 25/11')).toBeVisible()
   const copy = carla.getByRole('button', { name: 'Copiar mensagem' })
   await expect(copy).toBeDisabled()
-  await carla.getByLabel('Dia sugerido').fill('terça-feira (02/12) às 10h')
-  await expect(copy).toBeEnabled()
+  // the gallery is a big client page: on slow CI WebKit a fill before hydration is lost, so retry it
+  await expect(async () => {
+    await carla.getByLabel('Dia sugerido').fill('terça-feira (02/12) às 10h')
+    await expect(copy).toBeEnabled({ timeout: 1000 })
+  }).toPass({ timeout: 15000 })
   await expect(carla.getByRole('link', { name: 'Abrir WhatsApp' })).toHaveAttribute('href', /wa\.me\/5511987651020\?text=Bom%20dia/)
   await carla.getByRole('button', { name: 'Ver mensagem' }).click()
   await expect(carla.getByText('terça-feira (02/12) às 10h')).toBeVisible()

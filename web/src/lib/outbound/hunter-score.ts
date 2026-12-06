@@ -116,3 +116,27 @@ const br = (v: number, digits: number) => v.toFixed(digits).replace(".", ",");
 export const fmtScore = (v: number) => br(v, 1); // Pontos, Nota
 export const fmtF = (v: number) => br(v, 3);
 export const fmtRate = (v: number | null) => (v === null ? "—" : `${br(v * 100, 1)}%`);
+
+// ── Competição (user decision 2026-12-05): weekly; the cycle = sum of each hunter's weekly Notas ──
+
+export type WeekResult = WeekCounts & { memberId: string; score: number; points: number; noShows: number; position: number };
+export type Standing = WeekCounts & { memberId: string; score: number; points: number; noShows: number; weeks: number; weeksWon: number };
+
+/**
+ * Cycle ranking from the weekly rankings: Nota summed over the weeks (a week without events adds 0);
+ * counts summed too. Ties as in the week: more A+P, fewer no-shows, more M.
+ */
+export function cycleStandings(weeks: readonly (readonly WeekResult[])[]): (Standing & { position: number })[] {
+  const by = new Map<string, Standing>();
+  for (const ranking of weeks) {
+    for (const r of ranking) {
+      const s = by.get(r.memberId) ?? by.set(r.memberId, { memberId: r.memberId, score: 0, points: 0, noShows: 0, M: 0, C: 0, R: 0, A: 0, P: 0, weeks: 0, weeksWon: 0 }).get(r.memberId)!;
+      s.score += r.score; s.points += r.points; s.noShows += r.noShows;
+      s.M += r.M; s.C += r.C; s.R += r.R; s.A += r.A; s.P += r.P;
+      s.weeks++; if (r.position === 1) s.weeksWon++;
+    }
+  }
+  return [...by.values()]
+    .sort((a, b) => b.score - a.score || (b.A + b.P) - (a.A + a.P) || a.noShows - b.noShows || b.M - a.M)
+    .map((s, i) => ({ ...s, position: i + 1 }));
+}
