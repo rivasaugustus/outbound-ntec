@@ -61,7 +61,7 @@ Pattern for each slice:
   - [x] **A5b**: weekly series (team + per hunter) for Evolução, `GET /api/metrics/evolution`; Início header numbers per caller, `GET /api/metrics/home`. Shared helpers in `services/metrics/shared.ts`.
   - [x] **Hunter da Semana** (added to the A5a PR, user spec 2026-12-05, P2): Nota = Pontos × F (M, R, A, P weighted; attendance factor smoothed with K and T_BAR), Monday→Sunday, ranking with tie-breaks; constants in `org_config.hunterScore` (migration); `GET /api/metrics/hunter-week`, `GET/PUT /api/metrics/hunter-week/config`. Replaces `scoring_rule`.
   - [x] **A5c**: Competição (`GET /api/metrics/competition`: weekly Hunter da Semana rankings of the cycle + cycle ranking = sum of the weekly Notas, user decision 2026-12-05) and CSV export (backup, B25: `GET /api/exports/contatos`, `/api/exports/ranking`; `?token=` SHEET_EXPORT_TOKEN for Sheets or a leadership session).
-  - [ ] **A5d** (split from A5c): Testes A/B: experiments CRUD for the LO (name, weeks, variants A/B, hunters through the allocation, conclusion) and the comparison per variant (reply rate, positive replies, ATs, B15).
+  - [x] **A5d** (split from A5c): Testes A/B (`/api/experiments` CRUD + comparison; allocations inherit the variant; no migration): experiments CRUD for the LO (name, weeks, variants A/B, hunters through the allocation, conclusion) and the comparison per variant (reply rate, positive replies, ATs, B15).
 - [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:
   - Google Calendar free/busy with the **calendar scope asked in each person's Google login** (no domain-wide service account);
   - CNs = the **CNs of the active cycle** (no separate list to configure);
