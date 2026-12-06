@@ -1,6 +1,6 @@
 import { addDays } from "@/lib/date-only";
 import type { Role } from "@/generated/prisma/enums";
-import type { GoalSignal } from "@/lib/goal-signal";
+import { obligationSignal, type GoalSignal } from "@/lib/goal-signal";
 import type { AtItem } from "../../ats/actions/ats";
 import type { Person } from "../../pessoas/actions/people";
 import type { PanelHunter } from "../../painel/actions/painel";
@@ -84,12 +84,8 @@ export function attentionItems(items: AtItem[], reconciliation: number): Attenti
 // ── LO ────────────────────────────────────────────────────────────────────────────────────────
 
 /** Who needs a talk: ok = companies ≥ N and nothing late; near = ≥ 70% of N and < 5 late; else low. No company target → late touches only. */
-export function hunterStatus(h: Pick<PanelHunter, "companies" | "lateToday" | "prospects">, companyTarget: number | null): GoalSignal {
-  const goal = h.prospects ? companyTarget : null;
-  if (goal === null) return h.lateToday === 0 ? "ok" : h.lateToday < 5 ? "near" : "low";
-  if (h.companies >= goal && h.lateToday === 0) return "ok";
-  return h.companies >= goal * 0.7 && h.lateToday < 5 ? "near" : "low";
-}
+/** Situação of a hunter (shared with Hunters, B6d). */
+export const hunterStatus = (h: Pick<PanelHunter, "companies" | "lateToday" | "prospects">, companyTarget: number | null): GoalSignal => obligationSignal(h, companyTarget);
 const RANK: Record<GoalSignal, number> = { low: 0, near: 1, ok: 2 };
 export function teamRows<H extends Pick<PanelHunter, "companies" | "lateToday" | "prospects" | "name">>(hunters: H[], companyTarget: number | null) {
   return hunters.map((h) => ({ ...h, status: hunterStatus(h, companyTarget) }))

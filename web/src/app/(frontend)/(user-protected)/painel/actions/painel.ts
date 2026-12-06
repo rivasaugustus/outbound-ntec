@@ -13,6 +13,7 @@ export type PanelHunter = {
   memberId: string; name: string; login: string | null; sector: string | null; ats: number; advanced: number; share: number | null;
   prospects: boolean; companies: number; prospection: GoalSignal | null;
   touches: number; lateTouches: number; onTime: Rate; lateToday: number; severity: "high" | "medium" | "low" | null;
+  replies: number; positive: number;
 };
 export type ReplyRow = { sent: number; replies: Rate; positive: Rate };
 export type ConversionRow = { key: string; label: string; prospects: number; positive: number; ats: number; allAts: number; positiveToAt: Rate; prospectToAt: Rate };

@@ -55,6 +55,13 @@ export const weekTouchesByMember = (startsOn: Ymd, endsOn: Ymd) => prisma.$query
   WHERE t."sentOn" BETWEEN ${startsOn}::date AND ${endsOn}::date AND NOT t."skipped"
   GROUP BY 1`;
 
+/** Hunters screen (B6d): replies registered in the week per hunter (by the day the contact replied). */
+export const weekRepliesByMember = (startsOn: Ymd, endsOn: Ymd) => prisma.$queryRaw<{ memberId: string; replies: number; positive: number }[]>`
+  SELECT a."memberId"::text AS "memberId", count(*)::int AS "replies", count(*) FILTER (WHERE r."kind" = 'POSITIVE')::int AS "positive"
+  FROM "contact_response" r JOIN "approach" a ON a."id" = r."approachId"
+  WHERE r."respondedOn" BETWEEN ${startsOn}::date AND ${endsOn}::date
+  GROUP BY 1`;
+
 export type MemberDayTouches = { memberId: string; sentOn: string; sent: number; late: number };
 export type DayReplies = { respondedOn: string; replies: number; positive: number };
 

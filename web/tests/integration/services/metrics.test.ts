@@ -11,7 +11,7 @@ vi.mock("@/backend/services/metrics/hunter-week", () => ({
   mondayOf: (d: string) => d, getHunterWeek: vi.fn().mockResolvedValue({ ranking: [{ position: 1, memberId: "x9", name: "Ingressante do hackathon", score: 12 }, { position: 2, memberId: "h1", name: "Ana", score: 9.6 }] }),
   getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(),
 }));
-vi.mock("@/backend/services/metrics/queries", () => ({ touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn() }));
+vi.mock("@/backend/services/metrics/queries", () => ({ touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn(), weekRepliesByMember: vi.fn() }));
 
 import prisma from "@/backend/services/db";
 import * as cycles from "@/backend/services/cycles";
@@ -48,6 +48,7 @@ beforeEach(() => {
   // Bruno has one approach whose first touch was due Monday and wasn't sent
   db.approach.findMany.mockResolvedValue([{ id: "p1", memberId: "h2", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: d("2026-12-07"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false, personaId: null, personaSuggestedId: null, company: null }, touches: [], resumptions: [] }]);
   (q.weekTouchesByMember as Mock).mockResolvedValue([{ memberId: "h1", sent: 20, late: 5 }]);
+  (q.weekRepliesByMember as Mock).mockResolvedValue([{ memberId: "h1", replies: 4, positive: 2 }]);
   (q.touchCounts as Mock).mockResolvedValue([{ step: 1, channel: "LINKEDIN", templateId: "t1", sent: 40 }, { step: 2, channel: "WHATSAPP", templateId: null, sent: 10 }]);
   (q.replyCounts as Mock).mockResolvedValue([
     { step: 1, channel: "LINKEDIN", templateId: "t1", replies: 4, positive: 2 },
@@ -78,7 +79,7 @@ describe("getWeekPanel", () => {
     expect(p.sectors).toEqual([{ sectorId: "s1", name: "Saúde", ats: 2 }, { sectorId: "s2", name: "Varejo", ats: 1 }, { sectorId: null, name: "Sem setor", ats: 1 }]);
     // Q7/Q5/Q6 per hunter, sorted by name
     const [ana, bruno] = p.hunters!;
-    expect(ana).toMatchObject({ name: "Ana", prospects: true, sector: "Saúde", ats: 2, advanced: 2, share: 3, companies: 10, prospection: "ok", touches: 20, lateTouches: 5, onTime: { pct: 75 }, lateToday: 0, severity: null });
+    expect(ana).toMatchObject({ name: "Ana", prospects: true, sector: "Saúde", ats: 2, advanced: 2, share: 3, companies: 10, prospection: "ok", touches: 20, lateTouches: 5, onTime: { pct: 75 }, lateToday: 0, severity: null, replies: 4, positive: 2 });
     // Bruno is an ingressante after the hackathon: the company target doesn't apply
     expect(bruno).toMatchObject({ name: "Bruno", sector: null, ats: 1, advanced: 0, prospects: false, companies: 6, prospection: null, touches: 0, onTime: { pct: null }, lateToday: 1, severity: "low" });
     expect(p.noHunter).toBe(1);

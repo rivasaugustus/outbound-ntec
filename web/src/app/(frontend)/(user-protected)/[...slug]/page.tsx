@@ -7,7 +7,7 @@ import { UnderConstruction } from "@/components/app/UnderConstruction";
 // Screens in the sidebar that don't have their own page yet. Each slice replaces these with a real
 // route folder (a static route wins over this catch-all). Unknown paths → 404.
 const SLICE_OF: Record<string, string> = {
-  "/hunters": "B6", "/competicao": "B6", "/testes-ab": "B6",
+  "/testes-ab": "B6e",
 };
 
 export default async function PendingScreen({ params }: { params: Promise<{ slug: string[] }> }) {

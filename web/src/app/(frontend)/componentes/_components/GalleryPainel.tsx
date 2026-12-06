@@ -7,7 +7,7 @@ import type { FullPanel, PanelHunter } from "@/frontend/(user-protected)/painel/
 const r = (n: number, d: number) => ({ n, d, pct: d ? Math.round((n / d) * 1000) / 10 : null });
 const h = (memberId: string, name: string, o: Partial<PanelHunter>): PanelHunter => ({
   memberId, name, login: null, sector: "Saúde", ats: 0, advanced: 0, share: 2.4, prospects: true, companies: 10, prospection: "ok",
-  touches: 40, lateTouches: 4, onTime: r(36, 40), lateToday: 0, severity: null, ...o,
+  touches: 40, lateTouches: 4, onTime: r(36, 40), lateToday: 0, severity: null, replies: 6, positive: 2, ...o,
 });
 export const SAMPLE_PANEL: FullPanel = {
   today: "2026-12-09",

@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-05 (PR #38 merged; A5d PR open).
-- **Current step:** A5d done (PR `feat/a5d-testes-ab` → `dev`, no migration). A5 complete. Next: B6d Hunters + Competição + Testes A/B screens.
-- **Last completed:** A5d: Testes A/B API (`/api/experiments` list/get for leadership, create/edit/delete for the LO; hunters of a variant = their allocations in the test weeks, new or copied allocations inherit it) with the comparison per variant (touch by the hunter's variant that week, reply by its origin touch, AT by the positive reply; small sample under 10 ATs). No migration.
+- **Updated:** 2026-12-06 (PR #39 merged; B6d PR open).
+- **Current step:** B6d done (PR `feat/b6d-hunters` → `dev`, no migration). Next: B6e Testes A/B screen.
+- **Last completed:** B6d: Hunters screen (`/hunters`: week table per hunter with Situação, replies and positives, drawer with the hunter's weeks) and Competição screen (`/competicao`: Hunter da Semana hero, cycle ranking bars, per-week ranking table, scoring constants with "Editar pesos" for the LO, CSV links). Week API adds `replies`/`positive` per hunter. No migration.
 - **Next action (resume checklist):**
-  1. User: review/merge the A5d PR (no migration). Answer the Competição freeze question (below).
-  2. Agent: B6d (`feat/b6d-hunters`): Hunters screen (+ Hunter da Semana ranking table), Competição screen (A5c) and Testes A/B screen (A5d).
+  1. User: review/merge the B6d PR (no migration). Answer the open questions (below).
+  2. Agent: B6e (`feat/b6e-testes-ab`): Testes A/B screen on `/api/experiments` (list, create/edit for the LO, comparison per variant).
   3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -90,3 +90,4 @@
 | 2026-12-05 | B6c | Início per role (/inicio): hunter (team slots, Minha semana board), CN (agenda by meeting date, Precisa de você, trend), LO (week in numbers with sparklines, team status, Preparar próxima semana), GC (roles, waiting, not logged in); API: listAts `meeting=this\|next`, home `leadership.nextWeek` (+3 integration, +10 unit, +4 e2e); CN and LO numbers each from one source (agenda / Evolução week) | 4cb7331, PR #37 |
 | 2026-12-05 | A5c | Competição (GET /api/metrics/competition: weekly rankings + cycle sum) and CSV export (GET /api/exports/contatos, /api/exports/ranking; token or leadership session); A/B split to A5d (+14 tests; live read-only smoke ok) | 9feb133, PR #38 |
 | 2026-12-05 | A5d | Testes A/B: /api/experiments CRUD (LO) + comparison per variant (leadership); variant written on the hunters' allocations of the test weeks, inherited by new/copied allocations (copy keeps the target's own); a chosen hunter must be allocated in a test week; conclusion editable after the cycle closes; comparison on Mon–Fri week dates (+14 tests; live read-only smoke ok) | 029de06, PR #39 |
+| 2026-12-06 | B6d | Hunters screen (/hunters: week table with Situação, replies (pos.), drawer with weekly evolution) and Competição screen (/competicao: hero, cycle ranking bars, per-week table, weights + LO dialog, CSV links); week API adds replies/positive per hunter; Situação rule shared in lib/goal-signal; Testes A/B split to B6e (+13 unit, +4 e2e) | (pending) |

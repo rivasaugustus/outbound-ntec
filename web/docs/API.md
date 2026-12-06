@@ -261,7 +261,7 @@ As 12 perguntas aprovadas (context.md §16) para uma semana. Sem `weekId`, vale 
 
 | Método | Rota | Descrição |
 |---|---|---|
-| GET | `/api/metrics/week?weekId=&cycleId=` | Liderança → `{ today, week, pace, sectors, hunters: [{ memberId, name, sector, ats, advanced, share, companies, prospection, touches, lateTouches, onTime, lateToday, severity }], noHunter, hunterOfWeek, advanced: { count, of }, resumptions: { dueThisWeek, overdue }, reconciliation, rates: { byStep, byChannel, byTemplate, unknownOrigin }, conversion: { bySector, byPersona, prospectToAt, positiveToAt, top } }` |
+| GET | `/api/metrics/week?weekId=&cycleId=` | Liderança → `{ today, week, pace, sectors, hunters: [{ memberId, name, sector, ats, advanced, share, companies, prospection, touches, lateTouches, onTime, lateToday, severity, replies, positive }], noHunter, hunterOfWeek, advanced: { count, of }, resumptions: { dueThisWeek, overdue }, reconciliation, rates: { byStep, byChannel, byTemplate, unknownOrigin }, conversion: { bySector, byPersona, prospectToAt, positiveToAt, top } }` |
 
 ### Hunter da Semana
 
