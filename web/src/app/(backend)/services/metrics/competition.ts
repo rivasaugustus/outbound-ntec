@@ -102,7 +102,10 @@ const weekOf = async (weekId: string) => {
   return w;
 };
 
-/** LO: freezes the week's ranking (after its Sunday). Logged in audit_log. */
+/**
+ * LO: freezes the week's ranking (after its Sunday). Logged in audit_log. A closed week is past, so
+ * the weeks service already locks its dates and refuses deleting it: the freeze keeps its dates.
+ */
 export async function closeCompetitionWeek(weekId: string, actorId: string | null, now = new Date()) {
   const w = await weekOf(weekId);
   if (w.score) throw conflict("Esta semana já está fechada");

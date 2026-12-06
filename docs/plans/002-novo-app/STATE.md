@@ -6,9 +6,10 @@
 - **Last completed:** A5e (user answers 2026-12-06): the LO closes each Competição week after its Sunday (frozen ranking with the weights of that moment, reopen while the cycle is open, both in audit_log); closed weeks read the freeze in Competição, the ranking CSV and the Painel Q2. A/B tests are set up before allocating: hunters per variant in `experiment_member` (backfilled from allocations), allocations (new and copied) get the variant from it; no more 400 for a hunter without allocation.
 - **Next action (resume checklist):**
   1. User: review/merge B6d (PR #40, no migration) and A5e (migration). After A5e merges: agent applies `prisma migrate deploy` from `web/`.
-  2. Agent: the second PR to merge needs a rebase on `dev` (both touch PLAN/STATE). Then B6e (`feat/b6e-testes-ab`): Testes A/B screen (hunters chosen before allocating) + Competição "Fechar semana"/"Reabrir" for the LO and a "fechada" mark on closed weeks.
-  3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  2. Agent: rebase whichever PR merges second on `dev`. Both touch PLAN/STATE **and code** (`services/metrics/index.ts`, `tests/integration/services/metrics.test.ts`): after resolving, rerun the full unit + integration suite and the `hunters-competicao` e2e before pushing.
+  3. Agent: B6e (`feat/b6e-testes-ab`): Testes A/B screen (hunters chosen before allocating; `missing` shown as "recebe a variante quando for alocado"). Competição: "Fechar semana"/"Reabrir" for the LO; a "fechada" mark with who and when; a hint on past weeks not closed yet ("ainda muda até o LO fechar"); new WeightsDialog copy (new weights change only open weeks).
+  4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
+  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
