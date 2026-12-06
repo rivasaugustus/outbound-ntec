@@ -3,7 +3,6 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { CreateExperimentInput, UpdateExperimentInput } from "@/backend/schemas";
 import { getCurrentPeriod } from "@/backend/services/cycles";
 import { loadCadenceContext, ymdOf } from "@/backend/services/queue/context";
-import { addDays } from "@/lib/date-only";
 import { ymdDate } from "@/lib/outbound/dates";
 import { compareVariants, SMALL_SAMPLE_ATS } from "@/lib/outbound/ab-test";
 import { ApiError, conflict, notFound } from "@/utils/api/server/apiError";
@@ -32,7 +31,8 @@ async function weeksOf(e: Pick<ExperimentRow, "startWeek" | "endWeek">) {
 
 async function comparison(e: ExperimentRow) {
   const weeks = await weeksOf(e);
-  const spans = weeks.map((w) => ({ weekId: w.id, from: ymdOf(w.startsOn), to: addDays(ymdOf(w.startsOn), 6) }));
+  // the week's own dates (Mon–Fri): the queue only uses the variant's messages inside a Week row
+  const spans = weeks.map((w) => ({ weekId: w.id, from: ymdOf(w.startsOn), to: ymdOf(w.endsOn) }));
   const variantIds = e.variants.map((v) => v.id);
   const allocations = await prisma.allocation.findMany({
     where: { weekId: { in: weeks.map((w) => w.id) }, experimentVariantId: { in: variantIds } },
@@ -74,7 +74,7 @@ const view = async (e: ExperimentRow, today: string) => {
     ...rest, cycle: { id: s.cycleId, code: s.cycle.code },
     startWeek: { id: s.id, number: s.number, startsOn }, endWeek: { id: f.id, number: f.number, endsOn },
     /** by the dates (the stored status is the LO's) */
-    phase: today < startsOn ? "before" : today > addDays(ymdOf(f.startsOn), 6) ? "after" : "during",
+    phase: today < startsOn ? "before" : today > endsOn ? "after" : "during",
     ...(await comparison(e)),
   };
 };
@@ -116,6 +116,13 @@ async function applyVariants(tx: Prisma.TransactionClient, e: { id: string; cycl
   }
   const weeks = await tx.week.findMany({ where: { cycleId: e.cycleId, number: { gte: e.from, lte: e.to } }, select: { id: true, number: true } });
   const weekIds = weeks.map((w) => w.id);
+  // the hunters of a variant live in the allocations: someone not allocated in any test week would be lost
+  const allocated = new Set((await tx.allocation.findMany({ where: { weekId: { in: weekIds }, memberId: { in: ids } }, select: { memberId: true } })).map((a) => a.memberId));
+  const lost = ids.filter((m) => !allocated.has(m));
+  if (lost.length) {
+    const names = await tx.member.findMany({ where: { id: { in: lost } }, select: { displayName: true } });
+    throw new ApiError(400, `Aloque ${names.map((n) => n.displayName).join(", ") || "o hunter"} em uma semana do teste antes de colocá-lo numa variante`);
+  }
   const own = Object.values(e.variantIds);
   const taken = await tx.allocation.findFirst({
     where: { weekId: { in: weekIds }, memberId: { in: ids }, experimentVariantId: { notIn: own }, NOT: { experimentVariantId: null } },
@@ -151,7 +158,8 @@ export async function updateExperiment(id: string, input: UpdateExperimentInput)
   if (!cur) throw notFound("Teste A/B");
   const reshapes = input.startWeekId !== undefined || input.endWeekId !== undefined || input.variants !== undefined;
   if (reshapes && (input.status ?? cur.status) === "FINISHED") throw conflict("Teste encerrado: reabra para mudar as semanas ou os hunters");
-  const { s, f } = await validWeeks(input.startWeekId ?? cur.startWeek.id, input.endWeekId ?? cur.endWeek.id);
+  // name, status and conclusion stay editable after the cycle closes (the conclusion is written at the end)
+  const weeks = reshapes ? await validWeeks(input.startWeekId ?? cur.startWeek.id, input.endWeekId ?? cur.endWeek.id) : null;
   const variantIds = Object.fromEntries(cur.variants.map((v) => [v.label, v.id])) as Record<"A" | "B", string>;
   const missing = await prisma.$transaction(async (tx) => {
     await tx.experiment.update({
@@ -159,10 +167,11 @@ export async function updateExperiment(id: string, input: UpdateExperimentInput)
       data: {
         ...(input.name !== undefined && { name: input.name }), ...(input.description !== undefined && { description: input.description }),
         ...(input.status !== undefined && { status: input.status }), ...(input.conclusion !== undefined && { conclusion: input.conclusion }),
-        startWeekId: s.id, endWeekId: f.id,
+        ...(weeks && { startWeekId: weeks.s.id, endWeekId: weeks.f.id }),
       },
     });
-    if (!reshapes) return [];
+    if (!weeks) return [];
+    const { s, f } = weeks;
     // keep the hunters when only the weeks change
     const chosen = input.variants ?? await currentHunters(tx, variantIds);
     return applyVariants(tx, { id, cycleId: s.cycleId, from: s.number, to: f.number, variantIds }, chosen);

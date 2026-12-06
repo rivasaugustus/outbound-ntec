@@ -14,6 +14,7 @@
 - None.
 
 ## Open questions for the user
+- Testes A/B: are tests set up before the week is allocated? Today a hunter must already be allocated in a week of the test (the variant lives in the allocation). If not, a small `experiment_member` table (migration) would hold the hunters.
 - Competição: should a week's result freeze when it closes (official snapshot), or keep recomputing (new weights or late AT outcomes change past weeks)? The model already has `cycle_snapshot` (one row per hunter at cycle close, `data` JSON): freezing at the cycle close needs no migration; freezing each week does (or the weeks go into `data` at the close).
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
@@ -88,4 +89,4 @@
 | 2026-12-05 | B6b | Evolução screen (/evolucao): team charts + table, per-hunter small multiples; WeekChart component (crosshair + keyboard tooltip, goal steps, partial week dimmed) (+5 unit, +3 e2e) | e1687aa, PR #36 |
 | 2026-12-05 | B6c | Início per role (/inicio): hunter (team slots, Minha semana board), CN (agenda by meeting date, Precisa de você, trend), LO (week in numbers with sparklines, team status, Preparar próxima semana), GC (roles, waiting, not logged in); API: listAts `meeting=this\|next`, home `leadership.nextWeek` (+3 integration, +10 unit, +4 e2e); CN and LO numbers each from one source (agenda / Evolução week) | 4cb7331, PR #37 |
 | 2026-12-05 | A5c | Competição (GET /api/metrics/competition: weekly rankings + cycle sum) and CSV export (GET /api/exports/contatos, /api/exports/ranking; token or leadership session); A/B split to A5d (+14 tests; live read-only smoke ok) | 9feb133, PR #38 |
-| 2026-12-05 | A5d | Testes A/B: /api/experiments CRUD (LO) + comparison per variant (leadership); variant written on the hunters' allocations of the test weeks, inherited by new/copied allocations (+12 tests; live read-only smoke ok) | pending |
+| 2026-12-05 | A5d | Testes A/B: /api/experiments CRUD (LO) + comparison per variant (leadership); variant written on the hunters' allocations of the test weeks, inherited by new/copied allocations (copy keeps the target's own); a chosen hunter must be allocated in a test week; conclusion editable after the cycle closes; comparison on Mon–Fri week dates (+14 tests; live read-only smoke ok) | pending |

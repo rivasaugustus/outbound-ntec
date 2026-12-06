@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { compareVariants, weekOfDay } from "@/lib/outbound/ab-test";
 
 const weeks = [{ weekId: "w9", from: "2026-12-07", to: "2026-12-13" }, { weekId: "w10", from: "2026-12-14", to: "2026-12-20" }];
+// spans as given (the service passes the Week rows, Mon–Fri)
 // Ana in A both weeks; Bruno in B only in w10 (w9 he was out of the test)
 const variantOf = (w: string, m: string) => (m === "ana" ? "A" : m === "bruno" && w === "w10" ? "B" : null);
 const t = (approachId: string, memberId: string, sentOn: string, step = 1, round = 1) => ({ approachId, memberId, sentOn, step, round });

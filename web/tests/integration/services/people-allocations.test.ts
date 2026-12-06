@@ -140,6 +140,17 @@ describe("allocations service", () => {
     expect(db.allocation.createMany).toHaveBeenCalledWith({ data: [{ memberId: "a", sectorId: S, subsectorId: null, weekId: "w9", experimentVariantId: null }] });
   });
 
+  it("copy keeps the target week's own variant (maybe the only record of the hunter in a test), else inherits", async () => {
+    db.week.findUnique.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(week({ id: where.id })));
+    db.allocation.findMany
+      .mockResolvedValueOnce([{ memberId: "a", sectorId: S, subsectorId: null }, { memberId: "b", sectorId: S, subsectorId: null }]) // source
+      .mockResolvedValueOnce([{ memberId: "a", experimentVariantId: "vA" }]) // target's variants before the delete
+      .mockResolvedValueOnce([]);
+    db.allocation.findFirst.mockResolvedValue({ experimentVariantId: "vB" }); // b inherits
+    await copyAllocations("w9", "w8");
+    expect(db.allocation.createMany.mock.calls[0][0].data.map((x: { memberId: string; experimentVariantId: string }) => [x.memberId, x.experimentVariantId])).toEqual([["a", "vA"], ["b", "vB"]]);
+  });
+
   it("refuses copying across cycles or onto itself", async () => {
     await expect(copyAllocations("w9", "w9")).rejects.toMatchObject({ status: 400 });
     db.week.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
