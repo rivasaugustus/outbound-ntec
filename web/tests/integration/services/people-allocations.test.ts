@@ -15,7 +15,7 @@ const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const active = { id: "c1", code: "26.2", status: "ACTIVE" };
 const S = "s1", SUB = "s2";
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => { vi.clearAllMocks(); db.allocation.findFirst.mockResolvedValue(null); });
 
 describe("members service", () => {
   it("lists with roles in the active cycle, login status and last seen", async () => {
@@ -91,7 +91,20 @@ describe("allocations service", () => {
     db.sector.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
       Promise.resolve(where.id === S ? { parentId: null, active: true } : { parentId: S, active: true }));
     await setAllocation("w9", "a", { sectorId: S, subsectorId: SUB });
-    expect(db.allocation.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: { weekId: "w9", memberId: "a", sectorId: S, subsectorId: SUB } }));
+    expect(db.allocation.upsert).toHaveBeenCalledWith(expect.objectContaining({ create: { weekId: "w9", memberId: "a", sectorId: S, subsectorId: SUB, experimentVariantId: null } }));
+  });
+
+  it("a new allocation inherits the hunter's variant of an A/B test covering the week", async () => {
+    db.week.findUnique.mockResolvedValue(week({ number: 10 }));
+    db.cycleMember.findUnique.mockResolvedValue({ roles: ["HUNTER"] });
+    db.sector.findUnique.mockResolvedValue({ parentId: null, active: true });
+    db.allocation.findFirst.mockResolvedValue({ experimentVariantId: "vA" });
+    await setAllocation("w10", "a", { sectorId: S });
+    expect(db.allocation.findFirst.mock.calls[0][0].where).toMatchObject({
+      memberId: "a", experimentVariant: { experiment: { startWeek: { number: { lte: 10 } }, endWeek: { number: { gte: 10 } } } },
+    });
+    expect(db.allocation.upsert.mock.calls[0][0].create.experimentVariantId).toBe("vA");
+    expect(db.allocation.upsert.mock.calls[0][0].update).not.toHaveProperty("experimentVariantId"); // an existing allocation keeps its own
   });
 
   it("rejects non-prospectors, subsectors as sector, foreign subsectors and inactive sectors", async () => {
@@ -124,7 +137,18 @@ describe("allocations service", () => {
     db.allocation.findMany.mockResolvedValueOnce([{ memberId: "a", sectorId: S, subsectorId: null }]).mockResolvedValueOnce([]);
     await copyAllocations("w9", "w8");
     expect(db.allocation.deleteMany).toHaveBeenCalledWith({ where: { weekId: "w9" } });
-    expect(db.allocation.createMany).toHaveBeenCalledWith({ data: [{ memberId: "a", sectorId: S, subsectorId: null, weekId: "w9" }] });
+    expect(db.allocation.createMany).toHaveBeenCalledWith({ data: [{ memberId: "a", sectorId: S, subsectorId: null, weekId: "w9", experimentVariantId: null }] });
+  });
+
+  it("copy keeps the target week's own variant (maybe the only record of the hunter in a test), else inherits", async () => {
+    db.week.findUnique.mockImplementation(({ where }: { where: { id: string } }) => Promise.resolve(week({ id: where.id })));
+    db.allocation.findMany
+      .mockResolvedValueOnce([{ memberId: "a", sectorId: S, subsectorId: null }, { memberId: "b", sectorId: S, subsectorId: null }]) // source
+      .mockResolvedValueOnce([{ memberId: "a", experimentVariantId: "vA" }]) // target's variants before the delete
+      .mockResolvedValueOnce([]);
+    db.allocation.findFirst.mockResolvedValue({ experimentVariantId: "vB" }); // b inherits
+    await copyAllocations("w9", "w8");
+    expect(db.allocation.createMany.mock.calls[0][0].data.map((x: { memberId: string; experimentVariantId: string }) => [x.memberId, x.experimentVariantId])).toEqual([["a", "vA"], ["b", "vB"]]);
   });
 
   it("refuses copying across cycles or onto itself", async () => {

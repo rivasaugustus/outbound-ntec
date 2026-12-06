@@ -122,7 +122,7 @@ erDiagram
 Tabelas `pd_deal`, `pd_deal_stage`, `pd_task` e `pipedrive_webhook_log`. São escritas apenas pelo webhook, pelo sync diário e pelo botão "Sincronizar agora". O hunter é resolvido para `memberId`, que antes era texto solto; o campo bruto fica em `hunterOptionId`/`hunterRaw` para resolver depois (A4c). O log do webhook é purgado aos 90 dias.
 
 ### 7. Teste A/B e competição (B15, B23)
-- `experiment` e `experiment_variant`: o teste vai da semana X à semana Y, com variantes A e B. Cada variante tem os seus `message_template` e os hunters são ligados a ela pela `allocation`. Como cada toque guarda o template, a comparação sai direto.
+- `experiment` e `experiment_variant`: o teste vai da semana X à semana Y, com variantes A e B. Cada variante tem os seus `message_template` e os hunters são ligados a ela pela `allocation` (uma alocação criada depois numa semana do teste herda a variante do hunter, A5d). A comparação (A5d) atribui o toque pela variante da alocação do hunter na semana do envio, a resposta pelo toque de origem e a AT pela resposta positiva.
 - `scoring_rule` e `cycle_snapshot`: o ranking é calculado por consulta usando os pesos. No fechamento do ciclo, o resultado é congelado em `cycle_snapshot`.
 
 ## Como o modelo responde ao dashboard semanal (context.md, seção 16)
