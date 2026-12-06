@@ -11,6 +11,7 @@ import {
 import { getHunterWeek, mondayOf } from "./hunter-week";
 import { advanceCards, cycleHunters, lateTodayBy } from "./shared";
 export { getEvolution } from "./evolution";
+export { getCompetition } from "./competition";
 export { getHome, type HomeActor } from "./home";
 export { getHunterWeek, getHunterScoreConfig, updateHunterScoreConfig } from "./hunter-week";
 import { conversionCounts, replyCounts, touchCounts, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";

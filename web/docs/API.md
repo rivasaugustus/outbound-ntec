@@ -309,4 +309,14 @@ Nota   = Pontos × F
 | Método | Rota | Descrição |
 |---|---|---|
 | GET | `/api/metrics/evolution?cycleId=` | Liderança → `{ today, cycle, summary: { ats, perWeek, best, targetMet, closedWithTarget }, weeks: [{ weekId, number, startsOn, endsOn, partial, ats, atTarget, targetMet, companiesPerHunter, companyTarget, touches, onTime, lateOpen, replyRate, positiveToAt, advanced }], hunters: [{ memberId, name, login, ats[], companies[], onTime[] }] }` |
+| GET | `/api/metrics/competition?cycleId=` | Liderança (os hunters não veem) → Competição (A5c; decisão do usuário 2026-12-05: a competição é **semanal**, o ciclo é a **soma das Notas semanais**). `{ today, cycle: { id, code, name, kind } \| null, config, weeks: [{ weekId, number, monday, sunday, partial, pending, winner, ranking }], ranking: [{ position, memberId, name, login, score, points, M, C, R, A, P, noShows, weeks, weeksWon }] }`. Cada semana = o ranking Hunter da Semana da segunda a domingo da semana do ciclo, só com os hunters do ciclo (posições renumeradas); semana sem eventos soma 0. Desempate do ciclo igual ao da semana (mais A+P, menos no-shows, mais M) |
 | GET | `/api/metrics/home` | Qualquer papel → `{ today, week: { number, atTarget, companyTarget, businessDaysLeft, … }, team: { ats, missing }, me: { ats, companies, lateToday, resumptionsDue, sector } \| null, leadership: { hunters, companies, companiesPerHunter, lateTouches, atsWithoutCard, meetings: { past, done, noShows }, reconciliation, nextWeek: { id, number, startsOn, endsOn, atTarget, companyTarget, allocated, toAllocate } \| null } \| null }`. `nextWeek` (checklist do LO, B6c): a semana seguinte do ciclo (null = ainda não criada); `allocated` de `toAllocate` = hunters com meta de empresas que já têm setor nela |
+
+## Export CSV (backup, A5c)
+
+O Google Sheets lê com `IMPORTDATA("https://<app>/api/exports/contatos?token=<SHEET_EXPORT_TOKEN>")`. Sem `token`, a rota exige sessão da liderança (download pelo app). Token errado → 401; variável ausente → 503 dizendo qual. Datas no formato brasileiro (horários em São Paulo), decimais com vírgula.
+
+| Método | Rota | Descrição |
+|---|---|---|
+| GET | `/api/exports/contatos` | Uma linha por abordagem (pessoa × ciclo): ciclo, hunter, contato, empresa, setor, subsetor, persona, telefone, LinkedIn, situação, rodada, conexão, início da cadência, a data de envio de cada passo na rodada atual ("pulado" quando pulado), toques atrasados, resposta (tipo, dia, toque), a última AT (situação, reunião), encerramento e importação |
+| GET | `/api/exports/ranking?view=ciclo\|semanas&cycleId=` | Competição: `ciclo` (padrão) = soma das Notas por hunter; `semanas` = o ranking de cada semana. Ciclo padrão: o atual |

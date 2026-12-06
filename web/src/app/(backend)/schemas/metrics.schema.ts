@@ -14,3 +14,6 @@ export { hunterScoreConfigSchema } from "@/lib/outbound/hunter-score";
 
 // Evolução: the header's cycle, else the active one.
 export const evolutionQuery = z.object({ cycleId: z.string().uuid().optional() });
+export const competitionQuery = evolutionQuery;
+/** CSV exports (backup, B25): the ranking per cycle or per week of the cycle. */
+export const rankingCsvQuery = z.object({ view: z.enum(["ciclo", "semanas"]).default("ciclo"), cycleId: z.string().uuid().optional(), token: z.string().optional() });

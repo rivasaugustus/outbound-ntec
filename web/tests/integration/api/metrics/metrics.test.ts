@@ -2,12 +2,13 @@ import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 import * as metrics from "@/backend/services/metrics";
 import { as, ID, loggedOut, req } from "../../mocks/access";
 
-vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(), getEvolution: vi.fn(), getHome: vi.fn() }));
+vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(), getEvolution: vi.fn(), getHome: vi.fn(), getCompetition: vi.fn() }));
 
 import * as weekRoute from "@/backend/api/metrics/week/route";
 import * as hunterWeekRoute from "@/backend/api/metrics/hunter-week/route";
 import * as evolutionRoute from "@/backend/api/metrics/evolution/route";
 import * as homeRoute from "@/backend/api/metrics/home/route";
+import * as competitionRoute from "@/backend/api/metrics/competition/route";
 import * as configRoute from "@/backend/api/metrics/hunter-week/config/route";
 import { DEFAULT_HUNTER_SCORE } from "@/lib/outbound/hunter-score";
 
@@ -84,5 +85,19 @@ describe("Evolução and Início", () => {
     as(["CN"]);
     await homeRoute.GET(req("metrics/home"));
     expect(metrics.getHome).toHaveBeenLastCalledWith({ memberId: "m", leader: true, cycleId: "c" });
+  });
+});
+
+describe("GET /api/metrics/competition", () => {
+  it("leadership only (hunters don't see it); passes the cycle; rejects a bad id", async () => {
+    (metrics.getCompetition as Mock).mockResolvedValue({ today: "2026-12-09", cycle: null, weeks: [], ranking: [] });
+    loggedOut();
+    expect((await competitionRoute.GET(req("metrics/competition"))).status).toBe(401);
+    as(["HUNTER"]);
+    expect((await competitionRoute.GET(req("metrics/competition"))).status).toBe(403);
+    as(["CN"]);
+    expect((await competitionRoute.GET(req(`metrics/competition?cycleId=${ID}`))).status).toBe(200);
+    expect(metrics.getCompetition).toHaveBeenCalledWith({ cycleId: ID });
+    expect((await competitionRoute.GET(req("metrics/competition?cycleId=x"))).status).toBe(400);
   });
 });

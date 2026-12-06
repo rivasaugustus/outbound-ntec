@@ -22,6 +22,14 @@ export function checkBearer(request: Request, name: string): SecretCheck {
   return m && same(m[1].trim(), secret) ? "ok" : "denied";
 }
 
+/** `?token=<value of env>` (Google Sheets IMPORTDATA can't send headers). */
+export function checkQueryToken(request: Request, name: string): SecretCheck {
+  const secret = env(name);
+  if (!secret) return "not_configured";
+  const given = (new URL(request.url).searchParams.get("token") ?? "").trim();
+  return given && same(given, secret) ? "ok" : "denied";
+}
+
 /** Basic auth with user and password from two env variables (Pipedrive webhook, A4b). */
 export function checkBasic(request: Request, userEnv: string, passEnv: string): SecretCheck {
   const user = env(userEnv);
