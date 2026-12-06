@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { hunterProfile, hunterRows, sectorLine, statusCounts } from "@/frontend/(user-protected)/hunters/_utils/hunters";
 import { obligationSignal } from "@/lib/goal-signal";
 import { SAMPLE_PANEL } from "@/frontend/componentes/_components/GalleryPainel";
-import { SAMPLE_EVOLUTION } from "@/frontend/componentes/_components/GalleryEvolucao";
+import { SAMPLE_HUNTERS_EVOLUTION as EVO } from "@/frontend/componentes/_components/GalleryHunters";
 
 describe("obligationSignal (Situação)", () => {
   it("companies at the target and nothing late; up to 30% below or < 5 late is near", () => {
@@ -29,14 +29,20 @@ describe("hunterRows", () => {
 });
 
 describe("hunterProfile", () => {
+  it("the gallery's current week agrees with the panel rows (one source for both APIs)", () => {
+    for (const h of SAMPLE_PANEL.hunters) {
+      const w = hunterProfile(EVO, h.memberId, SAMPLE_PANEL.week.id)!.weeks.find((x) => x.current)!;
+      expect([w.ats, w.companies, w.onTime]).toEqual([h.ats, h.companies, h.onTime.pct]);
+    }
+  });
   it("weeks of the cycle, the panel's week marked, ATs summed", () => {
-    const p = hunterProfile(SAMPLE_EVOLUTION, "ana", "w3")!;
-    expect(p.weeks.map((w) => w.ats)).toEqual([2, 3, 4, 3, 2]);
-    expect(p.weeks.find((w) => w.current)?.label).toBe("S03");
-    expect([p.cycleAts, p.maxAts]).toEqual([14, 4]);
+    const p = hunterProfile(EVO, "ana", "w3")!;
+    expect(p.weeks.map((w) => w.ats)).toEqual([2, 3, 3]);
+    expect(p.weeks.find((w) => w.current)).toMatchObject({ label: "S03", partial: true });
+    expect([p.cycleAts, p.maxAts]).toEqual([8, 3]);
   });
   it("loading → null; a hunter absent from the series → zeros", () => {
     expect(hunterProfile(undefined, "ana", "w3")).toBeNull();
-    expect(hunterProfile(SAMPLE_EVOLUTION, "diego", "w3")).toMatchObject({ cycleAts: 0, maxAts: 1 });
+    expect(hunterProfile(EVO, "zed", "w3")).toMatchObject({ cycleAts: 0, maxAts: 1 });
   });
 });

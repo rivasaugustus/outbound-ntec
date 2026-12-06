@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { fmtF, fmtScore } from "@/lib/outbound/hunter-score";
+import { fmtF, fmtRate, fmtScore } from "@/lib/outbound/hunter-score";
 import { plural, weekName, wk } from "../_utils/competicao";
 import type { CompetitionWeek } from "../actions/competicao";
 import { Initials, Panel, Select, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
@@ -28,7 +28,8 @@ export function WeekResults({ weeks }: { weeks: CompetitionWeek[] }) {
                 <Th align="right" title="ATs marcadas na semana">M</Th><Th align="right" title="ATs agendadas para a semana">C</Th>
                 <Th align="right" title="ATs realizadas">R</Th><Th align="right" title="No-shows (C − R)">No-show</Th>
                 <Th align="right" title="Aprofundamentos">A</Th><Th align="right" title="Propostas">P</Th>
-                <Th align="right">Pontos</Th><Th align="right" title="Fator de comparecimento">F</Th><Th align="right">Nota</Th>
+                <Th align="right">Pontos</Th><Th align="right" title="Comparecimento: realizadas ÷ agendadas">Taxa bruta</Th>
+                <Th align="right" title="Comparecimento suavizado com K e o esperado">Taxa suavizada</Th><Th align="right" title="Fator de comparecimento">F</Th><Th align="right">Nota</Th>
               </tr>
             </thead>
             <tbody>
@@ -39,7 +40,8 @@ export function WeekResults({ weeks }: { weeks: CompetitionWeek[] }) {
                   <Td align="right">{r.M}</Td><Td align="right">{r.C}</Td><Td align="right">{r.R}</Td>
                   <Td align="right" className={r.noShows > 0 ? "text-danger-text" : undefined}>{r.noShows}</Td>
                   <Td align="right">{r.A}</Td><Td align="right">{r.P}</Td>
-                  <Td align="right">{fmtScore(r.points)}</Td><Td align="right">{fmtF(r.f)}</Td>
+                  <Td align="right">{fmtScore(r.points)}</Td><Td align="right">{fmtRate(r.rawRate)}</Td>
+                  <Td align="right">{fmtRate(r.smoothedRate)}</Td><Td align="right">{fmtF(r.f)}</Td>
                   <Td align="right" className="font-bold text-heading">{fmtScore(r.score)}</Td>
                 </Tr>
               ))}

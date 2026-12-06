@@ -41,7 +41,7 @@ export function weightItems(c: HunterScoreConfig) {
   ];
 }
 
-export const FORMULA = "Nota = Pontos × F. Pontos = M·peso + R·peso + A·peso + P·peso. F compara o comparecimento da semana (realizadas ÷ agendadas, suavizado) com o esperado: acima dele a nota sobe, abaixo dela cai.";
+export const FORMULA = "Nota = Pontos × F. Pontos = M·peso + R·peso + A·peso + P·peso. F compara o comparecimento da semana (realizadas ÷ agendadas, suavizado) com o esperado: acima dele a nota sobe, abaixo dele cai.";
 
 /** Weights form ⇄ config. Decimal comma accepted; capP empty = no cap. */
 export type WeightsForm = Record<keyof HunterScoreConfig, string>;
