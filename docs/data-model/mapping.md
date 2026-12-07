@@ -28,7 +28,7 @@ criado: 2026-11-29
 5. ATs: `ats` + `at_eventos` → `at` + `at_event` + `at_pipedrive_activity`.
 6. Espelho: `pd_cards`, `pd_card_etapas`, `pd_tasks`, `pipedrive_webhook_log`.
 7. Competição: `period_snapshots` → `cycle_snapshot`.
-8. Recalcular os caches: `lastActivityAt`, `approach.status` e o resumo de `at`.
+8. Recalcular os caches: `lastActivityAt`, `approach.status` e o resumo de `at`. (C2d: o resumo de `at` já sai do log na fase 5; `lastActivityAt` = o mais recente entre criação, importação, envio, resposta e AT marcada; cadência de rodada 1 terminada → DONE/CADENCE_FINISHED, `closedAt` = último envio. Depois: comparação por ciclo e hunter e religar os logins por e-mail.)
 
 ---
 

@@ -40,6 +40,6 @@ O dump e o relatório têm dados pessoais. Os dois vão para `~/Documents/outbou
 | 4 | `phases/prospection.ts` | Empresas (juntadas por `nameKey`), prospecções, contatos, abordagens (mesmo id do contato antigo), toques, respostas e retomadas. |
 | 5 | `phases/ats.ts` | Espelho do Pipedrive (cards, etapas, tasks, webhooks dos últimos 90 dias); `ats` + `at_eventos` (mesmos ids) + tasks da AT; uma AT `IMPORT` por contato com `at_marcada_em` sem linha em `ats`, ligada ao card só quando o título tem exatamente a empresa e o prospect. |
 | 6 | `phases/snapshots.ts` | `period_snapshots` → `cycle_snapshot` dos ciclos encerrados. As semanas do ciclo aberto não entram: o LO as fecha no app novo. |
-| C2d | (a fazer) | Caches, comparação e religar os logins. |
+| 7 | `phases/finish.ts` | Caches (cadência terminada em `em_cadencia` → DONE/CADENCE_FINISHED; `lastActivityAt` das prospecções pela última atividade), comparação antigo × novo por ciclo e hunter (contatos, envios, respostas, ATs), propostas/aprovações/vendas × espelho, e religa `member.userId` aos logins mantidos pela limpeza (por e-mail). |
 
-As regras puras ficam em `lib/transforms.ts`, `lib/prospection.ts` e `lib/ats.ts`, testadas em `tests/unit/lib/etl-*.test.ts`.
+As regras puras ficam em `lib/transforms.ts`, `lib/prospection.ts`, `lib/ats.ts` e `lib/finish.ts`, testadas em `tests/unit/lib/etl-*.test.ts`.

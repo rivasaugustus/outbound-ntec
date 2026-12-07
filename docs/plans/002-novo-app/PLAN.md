@@ -111,6 +111,7 @@ Per screen:
   - C2a ✅ 2026-12-07 (#47, #48): runner, backup/restore, wipe, defaults, phases 1–3, report; first real dry-run passes;
   - C2b code ✅ 2026-12-07 (`feat/c2b-prospection`): companies (merge by `nameKey`, typed names → "Não classificado", no prospection), contacts → contact/approach/touch/response/resumption, closed-hackathon archive; dry-run: 656 companies, 170 prospections, 4,095 approaches, 10,978 sends (= old), 421 replies;
   - C2c code ✅ 2026-12-07 (`feat/c2c-ats`): Pipedrive mirror (748 cards, 2,141 stage visits, 4,565 tasks, 10,276 webhooks), 16 old ATs + 56 events (status from the log), 70 IMPORT ATs (19 linked to their only exact card, status by the A4b rules; 51 pending), 17 Hacka snapshots (open-cycle week snapshots not loaded: old formula);
+  - C2d code ✅ 2026-12-07 (`feat/c2d-finish`): phase 7 (caches, comparison, relink logins); totals old = new for contacts 4,095, sends 10,978, ATs 86; replies 386 → 421 (all 35 = AT without a recorded reply, C2b rule); 0 finished cadences left open; relink tested on a rolled-back user;
   - the ETL reads the **local restore**, never the live old database (`OLD_DATABASE_URL` is only for `pg_dump`);
   - user decision 2026-12-07: the old app **stays in use** while the ETL is built, so the ETL only **reads** the old database (never writes) and is **re-runnable**: dry-runs load a fresh copy into the dev database, and the same script runs again on fresh data at the cutover (a second migration);
   - `pg_dump` the old project first;
