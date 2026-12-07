@@ -17,6 +17,7 @@ import { loadTime } from "./phases/time";
 import { loadProspection } from "./phases/prospection";
 import { loadAts } from "./phases/ats";
 import { loadSnapshots } from "./phases/snapshots";
+import { finish } from "./phases/finish";
 
 async function main() {
   const cutover = process.argv.includes("--cutover");
@@ -48,7 +49,8 @@ async function main() {
     await loadAts(src, db, report, people);
     console.log("6. Snapshots");
     await loadSnapshots(src, db, report, people, time);
-    // C2d (caches, comparação, religar logins) entra aqui.
+    console.log("7. Caches, comparação e logins");
+    await finish(src, db, report, time);
   } finally {
     const file = report.write();
     console.log(`Relatório: ${file}`);

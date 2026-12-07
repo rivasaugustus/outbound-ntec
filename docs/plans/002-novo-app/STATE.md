@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (C2a/C2b/B8 merged; C2c PR open).
-- **Current step:** C2 (data import). C2a merged (#47, #48). C2b (#49) and B8 (#50) merged. C2c (ATs, Pipedrive mirror, snapshots) done in code on `feat/c2c-ats` (no migration); the dry-run into local `outbound_dev` loads everything.
-- **Last completed:** C2c: `phases/ats.ts` + `phases/snapshots.ts`, pure rules `lib/ats.ts` (7 unit tests). Dry-run: 748 cards, 2,141 stage visits, 4,565 tasks, 10,276 webhooks (all within 90 days); 16 old ATs + their 56 events (summary from the log, no diffs); 70 IMPORT ATs for `at_marcada_em` without an `ats` row: 19 linked to their only exact card (status by `eventsFromPipedrive`: 14 done, 3 canceled, 2 still scheduled at the AT stage), 51 pending SCHEDULED; 47 AT tasks; 17 Hacka 26.2 cycle snapshots. Approach statuses untouched (the discarded-with-AT one stays DISCARDED). 231 cards keep `hunterRaw` (21 old logins outside the team).
+- **Updated:** 2026-12-07 (C2a/C2b/B8/C2c merged; C2d PR open).
+- **Current step:** C2 (data import). C2a merged (#47, #48). C2b (#49) and B8 (#50) merged. C2c (#51) merged. C2d (caches, comparison, relink logins) done in code on `feat/c2d-finish` (no migration): the ETL is complete; the dry-run into local `outbound_dev` loads everything.
+- **Last completed:** C2d: `phases/finish.ts` + pure rules `lib/finish.ts` (3 unit tests). Dry-run: old vs new totals equal for contacts (4,095), sends (10,978) and ATs (86); replies 386 → 421, all 35 extra = contacts with an AT and no recorded reply (C2b rule), the only per-hunter differences (11 lines, in the report). 0 IN_CADENCE approaches with a finished round (the old app had moved them to concluido). 170 prospections' `lastActivityAt` recomputed. Relink by e-mail tested in a rolled-back transaction (local DB has no logins). The 2 proposal/approval/sale contacts are listed with their card.
 - **Next action (resume checklist):**
-  1. User: merge the C2c PR (no migration). Then C2d (caches incl. `lastActivityAt`, recompute `approach.status`, comparison per cycle/hunter incl. the old Mc Leadinho S1–S3 snapshot points from the report, the 2 proposal/approval/sale contacts vs the mirror, relink logins).
+  1. User: merge the C2d PR (no migration). Then C3 cutover (retryable): fresh `pg_dump` of the old app → restore `outbound_old` → ETL with `--cutover` into the live DB (only test data there; logins kept and relinked) → register the Pipedrive webhook + switch the skill. Before C3, agree a time window with the team (the old app stays in use until then).
   2. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
-  3. Later (C3): register the Pipedrive webhook + skill cutover. (Vercel env vars set by the user 2026-12-07.)
+  3. (Vercel env vars set by the user 2026-12-07.)
   4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -116,3 +116,4 @@
 | 2026-12-07 | B8 | Two cadence tracks: engine (`nexts`, per-track chaining, WhatsApp never late), queue per due touch, mark/undo per track, Contatos `dueSteps`; galleries + e2e; 741 unit/integration + 46 e2e (Chromium). No migration | feat/cadence-tracks |
 | 2026-12-07 | B8 rebase | Rebased on #49; ETL `isLate` from the engine; C2b ETL tests to two-track dates; dry-run: sends 10,978, late 686 (LinkedIn) / 0 (WhatsApp); 752 tests | PR #50 |
 | 2026-12-07 | C2c | ATs + events + AT tasks, IMPORT ATs (19 linked to an exact card, 51 pending), Pipedrive mirror, Hacka snapshots; 7 unit tests; dry-run clean. No migration | feat/c2c-ats |
+| 2026-12-07 | C2d | Phase 7: finished cadences, lastActivityAt, old/new comparison (totals equal but replies +35, explained), proposals vs mirror, relink logins; 3 unit tests. No migration | feat/c2d-finish |
