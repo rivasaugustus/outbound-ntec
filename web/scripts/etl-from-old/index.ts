@@ -14,6 +14,7 @@ import { seedDefaults } from "./phases/seed";
 import { loadPeople } from "./phases/people";
 import { loadConfig } from "./phases/config";
 import { loadTime } from "./phases/time";
+import { loadProspection } from "./phases/prospection";
 
 async function main() {
   const cutover = process.argv.includes("--cutover");
@@ -36,10 +37,12 @@ async function main() {
     console.log("1. Pessoas");
     const people = await loadPeople(src, db, report);
     console.log("2. Configuração");
-    await loadConfig(src, db, report);
+    const config = await loadConfig(src, db, report);
     console.log("3. Tempo");
-    await loadTime(src, db, report, people, overrides);
-    // C2b (prospecção), C2c (ATs, espelho, snapshots) e C2d (caches, comparação, religar logins) entram aqui.
+    const time = await loadTime(src, db, report, people, overrides);
+    console.log("4. Prospecção");
+    await loadProspection(src, db, report, people, config, time);
+    // C2c (ATs, espelho, snapshots) e C2d (caches, comparação, religar logins) entram aqui.
   } finally {
     const file = report.write();
     console.log(`Relatório: ${file}`);
