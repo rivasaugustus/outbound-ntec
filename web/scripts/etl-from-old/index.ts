@@ -3,7 +3,9 @@
 //   pnpm exec tsx scripts/etl-from-old/index.ts --cutover    the real switch (C3): allows a remote target
 // Re-runnable: every run wipes the domain tables of the target first (logins are kept). Never touches
 // the old app: it reads only the local restore. The ⚠ report goes to ~/Documents/outbound-backups.
-import { assertSafeTarget, describeUrl, isLocal, loadEnv } from "./lib/env";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { assertSafeTarget, BACKUP_DIR, describeUrl, isLocal, loadEnv } from "./lib/env";
 import { sourceClient, targetClient } from "./lib/db";
 import { createReport } from "./lib/report";
 import { parseRoleOverrides } from "./lib/transforms";
@@ -45,7 +47,14 @@ async function main() {
   }
 }
 
+// Errors (Prisma's above all) can quote whole rows with personal data: the full text goes to a
+// private file next to the report, the console gets only the last line.
 main().catch((e) => {
-  console.error(e instanceof Error ? e.message : e);
+  const full = e instanceof Error ? `${e.name}: ${e.message}\n${e.stack ?? ""}` : String(e);
+  const file = join(BACKUP_DIR, "etl-last-error.log");
+  mkdirSync(BACKUP_DIR, { recursive: true, mode: 0o700 });
+  writeFileSync(file, full, { mode: 0o600 });
+  const last = (e instanceof Error ? e.message : String(e)).trim().split("\n").filter(Boolean).pop();
+  console.error(`Erro: ${last}\nDetalhes (podem ter dados pessoais): ${file}`);
   process.exit(1);
 });
