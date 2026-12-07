@@ -2,7 +2,7 @@ import Link from "next/link";
 import { peopleSummary, plural, ROLE_LABEL } from "../_utils/inicio";
 import type { Person } from "../../pessoas/actions/people";
 
-import { Badge, Initials, Panel, Stat } from "@/components/app/ui";
+import { Badge, Avatar, Panel, Stat } from "@/components/app/ui";
 
 // Início of the GC: who participates in the cycle (roles), who is waiting for a role, who hasn't logged in.
 
@@ -18,7 +18,7 @@ export function gcStats(members: Person[]) {
 
 const PersonRow = ({ p, text }: { p: Person; text: string }) => (
   <Link href="/pessoas" className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-[10px] px-2 py-2 hover:bg-chip">
-    <Initials name={p.displayName} />
+    <Avatar memberId={p.id} name={p.displayName} />
     <div className="min-w-0"><b className="block text-[13.5px] text-heading">{p.displayName}</b><div className="truncate text-[12.5px] text-muted-foreground">{text}</div></div>
   </Link>
 );
@@ -45,7 +45,7 @@ export function GcHomeView({ members, cycleCode }: { members: Person[]; cycleCod
           {s.byRole.map(({ role, people }) => (
             <li key={role} className="grid grid-cols-[110px_minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-1 py-2.5 last:border-0">
               <b className="text-[13.5px] text-heading">{ROLE_LABEL[role]}</b>
-              <span className="flex -space-x-1.5" aria-label={people.map((p) => p.displayName).join(", ") || "ninguém"}>{people.slice(0, 8).map((p) => <Initials key={p.id} name={p.displayName} />)}</span>
+              <span className="flex -space-x-1.5" aria-label={people.map((p) => p.displayName).join(", ") || "ninguém"}>{people.slice(0, 8).map((p) => <Avatar key={p.id} memberId={p.id} name={p.displayName} />)}</span>
               <b className="text-heading tabular-nums" aria-label={plural(people.length, "pessoa", "pessoas")}>{people.length}</b>
             </li>
           ))}

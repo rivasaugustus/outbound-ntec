@@ -33,6 +33,7 @@ export const auth = betterAuth({
             clientId: process.env.GOOGLE_ID as string,
             clientSecret: process.env.GOOGLE_SECRET as string,
             hd: getAllowedEmailDomain(), // sugere a conta do domínio na tela do Google (não é validação)
+            overrideUserInfoOnSignIn: true, // B1c: name and photo (user.image) refreshed at every login
         },
     },
     databaseHooks: {

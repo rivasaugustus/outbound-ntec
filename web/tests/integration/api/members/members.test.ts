@@ -3,7 +3,7 @@ import * as svc from "@/backend/services/members";
 import { as, ctx, ID, loggedOut, req } from "../../mocks/access";
 
 vi.mock("@/backend/services/members", () => ({
-  listMembers: vi.fn(), createMember: vi.fn(), updateMember: vi.fn(), setRoles: vi.fn(),
+  listMembers: vi.fn(), createMember: vi.fn(), updateMember: vi.fn(), setRoles: vi.fn(), memberAvatars: vi.fn(),
 }));
 
 import { GET, POST } from "@/backend/api/members/route";
@@ -87,5 +87,21 @@ describe("/api/members/[id] and roles", () => {
     expect((await PUT(req("x", "PUT", { roles: ["HUNTER"] }), ctx({ id: ID }))).status).toBe(200);
     expect(svc.setRoles).toHaveBeenCalledWith(ID, ["HUNTER"], undefined, "m");
     expect((await PUT(req("x", "PUT", { roles: ["ADMIN"] }), ctx({ id: ID }))).status).toBe(400);
+  });
+});
+
+describe("/api/members/avatars", () => {
+  it("401 logged out; any logged-in role gets the photos", async () => {
+    const { GET: AVATARS } = await import("@/backend/api/members/avatars/route");
+    loggedOut();
+    expect((await AVATARS(req("members/avatars"))).status).toBe(401);
+    expect(svc.memberAvatars).not.toHaveBeenCalled();
+    (svc.memberAvatars as Mock).mockResolvedValue({ a: "https://x" });
+    for (const role of ["HUNTER", "INGRESSANTE", "CN", "LO", "GC"] as const) {
+      as([role]);
+      const res = await AVATARS(req("members/avatars"));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ a: "https://x" });
+    }
   });
 });

@@ -2,7 +2,7 @@ import { CalendarClock, Link2, Reply, Send, SquareCheck, Users, CircleAlert, Inf
 import { Button } from "@/components/ui/button";
 import {
   ApproachStatusBadge, AtStatusBadge, Badge, Banner, CadenceLegend, CadenceTrack, Card, ChannelBadge, DashBar,
-  EmptyState, ErrorState, FlagBadge, GoalMeter, Initials, KpiCard, KpiStrip, LoadingState, Panel, PersonaBadge,
+  EmptyState, ErrorState, FlagBadge, GoalMeter, Avatar, KpiCard, KpiStrip, LoadingState, Panel, PersonaBadge,
   Signal, Stat, Timeline,
 } from "@/components/app/ui";
 
@@ -78,7 +78,7 @@ export function GalleryStatic() {
             <Card attention><b className="text-heading">Marina Coelho</b><div className="text-[13px] text-muted-foreground">atrasado desde 21/11</div></Card>
             <Banner icon={<CircleAlert />}>1 pessoa entrou mas está sem papel.</Banner>
             <Banner tone="info" icon={<Info />}>Seu acesso ainda não foi liberado.</Banner>
-            <div className="flex gap-2"><Initials name="Ana Ribeiro" /><Initials name="Bruno Lima" /><Initials name="Carla Nunes" size="lg" /></div>
+            <div data-testid="avatars" className="flex gap-2"><Avatar memberId="ana" name="Ana Ribeiro" /><Avatar memberId="bruno" name="Bruno Lima" /><Avatar name="Carla Nunes" size="lg" /></div>
           </div>
         </Panel>
       </div>

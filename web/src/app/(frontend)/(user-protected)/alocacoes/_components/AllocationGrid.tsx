@@ -1,7 +1,7 @@
 'use client';
 
 import { Pencil } from "lucide-react";
-import { Badge, Initials, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
+import { Badge, Avatar, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
 import { weekCode } from "@/lib/period-label";
 import { cn } from "@/lib/utils";
 import { cellKey, cellLabel } from "../_utils/grid";
@@ -27,7 +27,7 @@ export function AllocationGrid({ hunters, weeks, currentWeekId, cells, editable,
         <tbody>
           {hunters.map((h) => (
             <Tr key={h.id}>
-              <Td><span className="flex items-center gap-2"><Initials name={h.displayName} /><b className="text-heading">{h.displayName}</b></span></Td>
+              <Td><span className="flex items-center gap-2"><Avatar memberId={h.id} name={h.displayName} /><b className="text-heading">{h.displayName}</b></span></Td>
               {weeks.map((w) => {
                 const label = cellLabel(cells.get(cellKey(w.id, h.id)));
                 return (

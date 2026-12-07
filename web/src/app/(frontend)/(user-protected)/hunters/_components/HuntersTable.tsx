@@ -1,5 +1,5 @@
 import { pctText, type HunterRow } from "../_utils/hunters";
-import { GoalMeter, Initials, Signal, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
+import { GoalMeter, Avatar, Signal, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
 import { cn } from "@/lib/utils";
 
 const low = (pct: number | null) => pct !== null && pct < 80;
@@ -21,7 +21,7 @@ export function HuntersTable({ rows, onOpen }: { rows: HunterRow[]; onOpen: (mem
               <Tr key={h.memberId} className="cursor-pointer" onClick={() => onOpen(h.memberId)}>
                 <Td>
                   <button type="button" className="flex items-center gap-2 text-left" onClick={(e) => { e.stopPropagation(); onOpen(h.memberId); }}>
-                    <Initials name={h.name} /><b className="text-heading underline-offset-2 hover:underline">{h.name}</b>
+                    <Avatar memberId={h.memberId} name={h.name} /><b className="text-heading underline-offset-2 hover:underline">{h.name}</b>
                   </button>
                 </Td>
                 <Td>{h.sector ?? <span className="text-subtle">sem alocação</span>}</Td>

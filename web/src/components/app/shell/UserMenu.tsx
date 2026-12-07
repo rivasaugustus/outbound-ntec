@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { LogoutButton } from "@/components/auth/LogoutButton";
-import { Initials } from "@/components/app/Initials";
+import { Avatar } from "@/components/app/Avatar";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { useApp } from "./AppContext";
 
@@ -32,7 +32,7 @@ export function UserMenu({ expanded }: { expanded: boolean }) {
         aria-label={`${me.name}: menu da conta`}
         className="flex cursor-pointer items-center gap-2.5 rounded-full text-left"
       >
-        <Initials name={me.name} size="lg" />
+        <Avatar src={me.image} name={me.name} size="lg" />
         {expanded && (
           <span className="min-w-0 leading-4">
             <b className="block truncate text-[13px] text-heading">{me.name}</b>

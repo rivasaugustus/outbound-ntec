@@ -15,6 +15,7 @@ export * from "./toast";
 export { LinkedinIcon } from "./LinkedinIcon";
 export { Banner } from "../Banner";
 export { Initials } from "../Initials";
+export { Avatar, AvatarProvider } from "../Avatar";
 export { Mascot } from "../Mascot";
 export * from "./table";
 export * from "./DataTable";

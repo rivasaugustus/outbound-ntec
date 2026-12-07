@@ -7,7 +7,7 @@ import type { HunterScoreConfig } from "@/lib/outbound/hunter-score";
 import type { CompetitionWeek } from "../actions/competicao";
 import { Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog, Initials, Panel, Select, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
+import { ConfirmDialog, Avatar, Panel, Select, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
 import { cn } from "@/lib/utils";
 
 export type WeekActions = { onClose: (weekId: string) => Promise<void>; onReopen: (weekId: string) => Promise<void> };
@@ -58,7 +58,7 @@ export function WeekResults({ weeks, config, lo }: { weeks: CompetitionWeek[]; c
               {week.ranking.map((r) => (
                 <Tr key={r.memberId}>
                   <Td className="font-bold text-heading tabular-nums">{r.position}º</Td>
-                  <Td><span className="flex items-center gap-2"><Initials name={r.name} /><b className="text-heading">{r.name}</b></span></Td>
+                  <Td><span className="flex items-center gap-2"><Avatar memberId={r.memberId} name={r.name} /><b className="text-heading">{r.name}</b></span></Td>
                   <Td align="right">{r.M}</Td><Td align="right">{r.C}</Td><Td align="right">{r.R}</Td>
                   <Td align="right" className={r.noShows > 0 ? "text-danger-text" : undefined}>{r.noShows}</Td>
                   <Td align="right">{r.A}</Td><Td align="right">{r.P}</Td>

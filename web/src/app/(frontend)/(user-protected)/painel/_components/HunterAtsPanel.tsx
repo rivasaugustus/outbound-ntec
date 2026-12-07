@@ -1,6 +1,6 @@
 import type { FullPanel } from "../actions/painel";
 import { GoalMeter, Panel, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
-import { Initials } from "@/components/app/Initials";
+import { Avatar } from "@/components/app/Avatar";
 
 const fmt = (v: number) => String(v).replace(".", ",");
 
@@ -15,7 +15,7 @@ export function HunterAtsPanel({ p }: { p: FullPanel }) {
           <tbody>
             {p.hunters.map((h) => (
               <Tr key={h.memberId}>
-                <Td><span className="flex items-center gap-2"><Initials name={h.name} /><b className="text-heading">{h.name}</b></span></Td>
+                <Td><span className="flex items-center gap-2"><Avatar memberId={h.memberId} name={h.name} /><b className="text-heading">{h.name}</b></span></Td>
                 <Td>{h.sector ?? <span className="text-subtle">sem alocação</span>}</Td>
                 <Td align="right" className="font-bold text-heading tabular-nums">{h.ats}</Td>
                 {share !== null && <Td><GoalMeter value={h.ats} goal={share} tone={h.ats >= share ? "ok" : "neutral"} label={`${h.ats} de ${fmt(share)}`} /></Td>}
