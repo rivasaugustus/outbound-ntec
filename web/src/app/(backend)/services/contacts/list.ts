@@ -3,7 +3,7 @@ import prisma from "@/backend/services/db";
 import type { ListContactsQuery } from "@/backend/schemas";
 import { ApiError } from "@/utils/api/server/apiError";
 import type { NextTouch } from "@/lib/outbound/cadence";
-import { loadCadenceContext, nextTouchOf, planSelect } from "@/backend/services/queue/context";
+import { loadCadenceContext, nextTouchesOf, planSelect } from "@/backend/services/queue/context";
 
 // Contatos: one row per approach. A hunter sees only their own (B4); leadership sees everyone's
 // (or one hunter's with memberId). Contacts are never deleted, only discarded.
@@ -53,7 +53,8 @@ export const rowSelect = {
 type Row = Prisma.ApproachGetPayload<{ select: typeof rowSelect }>;
 
 /** Shapes a row for the client: persona = the confirmed one or the suggestion; missing-data flags. */
-export function toItem({ contact, responses, resumptions, ...a }: Row, next: NextTouch | null = null) {
+/** `nexts` = the due touches from the engine, one per track (B10b); `next` = the main one ("Próximo envio"). */
+export function toItem({ contact, responses, resumptions, ...a }: Row, nexts: NextTouch[] = []) {
   const persona = contact.persona ?? contact.personaSuggested;
   const flags = [
     !contact.company && "sem empresa",
@@ -65,7 +66,8 @@ export function toItem({ contact, responses, resumptions, ...a }: Row, next: Nex
     contact: { ...contact, persona, personaConfirmed: !!contact.persona, personaSuggested: undefined },
     response: responses[0] ?? null,
     pendingResumption: resumptions[0] ?? null,
-    next,
+    next: nexts[0] ?? null,
+    dueSteps: nexts.map((n) => ({ step: n.step, late: n.late })),
     flags,
   };
 }
@@ -80,14 +82,14 @@ export async function listContacts(q: ListContactsQuery, actor: Actor) {
     }),
   ]);
   const next = await nextTouches(rows.filter((r) => r.status === "IN_CADENCE").map((r) => r.id));
-  return { total, page: q.page, pageSize: q.pageSize, items: rows.map((r) => toItem(r, next.get(r.id) ?? null)) };
+  return { total, page: q.page, pageSize: q.pageSize, items: rows.map((r) => toItem(r, next.get(r.id) ?? [])) };
 }
 
-/** "Próximo envio" of in-cadence approaches, from the cadence engine (A3). */
-export async function nextTouches(ids: string[]): Promise<Map<string, NextTouch>> {
+/** Due touches of in-cadence approaches (one per track, main first), from the cadence engine (A3, B10b). */
+export async function nextTouches(ids: string[]): Promise<Map<string, NextTouch[]>> {
   if (!ids.length) return new Map();
   const [ctx, rows] = await Promise.all([loadCadenceContext(), prisma.approach.findMany({ where: { id: { in: ids } }, select: planSelect })]);
-  return new Map(rows.flatMap((a) => { const n = nextTouchOf(a, ctx); return n ? [[a.id, n] as const] : []; }));
+  return new Map(rows.map((a) => [a.id, nextTouchesOf(a, ctx)] as const));
 }
 
 /** Ids of every approach matching the filter ("Selecionar todos os N do filtro"), capped. */

@@ -117,7 +117,7 @@ export function touchesOf(c: OldContact, steps: StepDef[], holidays: ReadonlySet
   const byStep = new Map(plan.steps.map((p) => [p.step, p]));
   const touches = facts.map((f) => {
     const p = byStep.get(f.step)!;
-    return { step: f.step, channel: p.channel, plannedOn: p.plannedOn, sentOn: f.sentOn, skipped: f.skipped, isLate: !!f.sentOn && f.sentOn > p.plannedOn };
+    return { step: f.step, channel: p.channel, plannedOn: p.plannedOn, sentOn: f.sentOn, skipped: f.skipped, isLate: !!f.sentOn && p.late };
   });
   return { touches, skippedGaps };
 }

@@ -15,7 +15,7 @@ const steps: StepDef[] = [
 ];
 const C = (id: string, name: string, o: Partial<ContactItem> = {}, c: Partial<ContactItem["contact"]> = {}): ContactItem => ({
   id, status: "IN_CADENCE", currentRound: 1, connectedOn: D("18"), cadenceStartOn: D("19"), importedAt: D("18"), week: { id: "w7", number: 7 },
-  member: { id: "ana", displayName: "Ana Ribeiro" }, touches: [], response: null, pendingResumption: null, next: null, flags: [], ...o,
+  member: { id: "ana", displayName: "Ana Ribeiro" }, touches: [], response: null, pendingResumption: null, next: null, dueSteps: o.next ? [{ step: o.next.step, late: o.next.late }] : [], flags: [], ...o,
   contact: {
     id, name, jobTitle: "Gerente de Operações", headline: "", phone: "(11) 98765-1020", noWhatsapp: false,
     company: { id: "h", name: "Hospital Santa Aurora", sector: { name: "Saúde" }, subsector: { name: "Hospitais" } },
@@ -26,7 +26,7 @@ const sent = (step: number, d: string) => ({ step, round: 1, skipped: false, isL
 const items: ContactItem[] = [
   C("1", "Leticia Moraes", { touches: [sent(1, "19"), sent(2, "24")], status: "CONVERSATION", response: { kind: "POSITIVE", respondedOn: D("25"), originStep: 2, round: 1 } }),
   C("2", "Thiago Rocha", { status: "WAITING", cadenceStartOn: null, flags: ["sem empresa", "sem cargo"] }, { company: null, jobTitle: "", personaConfirmed: false }),
-  C("3", "Amanda Furtado", { touches: [sent(1, "19")], flags: ["sem telefone"], next: { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", plannedOn: "2026-11-20", late: true } }, { phone: null }),
+  C("3", "Amanda Furtado", { touches: [sent(1, "19")], flags: ["sem telefone"], next: { step: 3, label: "LinkedIn 2", channel: "LINKEDIN", plannedOn: "2026-11-21", late: true }, dueSteps: [{ step: 3, late: true }, { step: 2, late: false }] }, { phone: null }),
   C("5", "Rafael Duarte", { touches: [sent(1, "24")], next: { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", plannedOn: "2026-11-25", late: false } }),
   C("4", "Pedro Antunes", { currentRound: 2, pendingResumption: { resumeOn: "2027-01-12T00:00:00.000Z" }, touches: [{ ...sent(1, "19"), round: 1 }] }, { noWhatsapp: true }),
 ];
@@ -37,9 +37,10 @@ const detail: ContactDetail = {
     cycle: { code: "26.2" },
     touches: [
       { step: 1, round: 1, channel: "LINKEDIN", plannedOn: D("19"), sentOn: D("19"), isLate: false, skipped: false, template: { code: "IN01", version: 3 } },
-      { step: 2, round: 1, channel: "WHATSAPP", plannedOn: D("21"), sentOn: D("24"), isLate: true, skipped: false, template: { code: "WT01", version: 2 } },
+      { step: 2, round: 1, channel: "WHATSAPP", plannedOn: D("20"), sentOn: D("20"), isLate: false, skipped: false, template: { code: "WT01", version: 2 } },
+      { step: 3, round: 1, channel: "LINKEDIN", plannedOn: D("21"), sentOn: D("24"), isLate: true, skipped: false, template: { code: "IN02", version: 2 } },
     ],
-    responses: [{ kind: "POSITIVE", respondedOn: D("25"), originStep: 2, round: 1 }],
+    responses: [{ kind: "POSITIVE", respondedOn: D("25"), originStep: 3, round: 1 }],
     resumptions: [{ resumeOn: "2027-01-12T00:00:00.000Z", reason: "pediu para falar depois das férias", createdAt: "2026-11-24T15:00:00.000Z", resumedAt: null, startedRound: null }],
     followUps: [{ id: "f", title: "Mandar horários para AT", dueOn: D("26"), doneAt: "2026-11-26T14:00:00.000Z" }],
   },

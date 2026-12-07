@@ -49,7 +49,12 @@ export function planOf(a: PlanApproach, ctx: CadenceContext): RoundPlan | null {
 /** The pending retomada (B13), if any: while it waits, the approach is out of the cadence queue. */
 export const pendingResumption = (a: PlanApproach) => a.resumptions.find((r) => !r.resumedAt) ?? null;
 
-/** The next touch the hunter should send, or null: no plan, round finished or paused by a pending retomada. */
+/** The next touch the hunter should send (main track first, B10b), or null: no plan, round finished or paused by a pending retomada. */
 export function nextTouchOf(a: PlanApproach, ctx: CadenceContext) {
   return pendingResumption(a) ? null : planOf(a, ctx)?.next ?? null;
+}
+
+/** Every due touch, one per track (B10b); empty when paused or finished. */
+export function nextTouchesOf(a: PlanApproach, ctx: CadenceContext) {
+  return pendingResumption(a) ? [] : planOf(a, ctx)?.nexts ?? [];
 }

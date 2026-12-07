@@ -45,7 +45,7 @@ export async function getContactDetail(id: string, actor: Actor, now = new Date(
       select: { id: true, status: true, importedAt: true, closedAt: true, cycle: { select: { code: true } }, member: { select: { displayName: true } }, _count: { select: { touches: true } } },
     }),
   ]);
-  const next = row.status === "IN_CADENCE" ? (await nextTouches([id])).get(id) ?? null : null;
+  const next = row.status === "IN_CADENCE" ? (await nextTouches([id])).get(id) ?? [] : [];
   const replyable = a.memberId === actor.memberId && canReply({ status: row.status, closeReason: history.closeReason });
   return { ...toItem(row, next), today: ctx.today, canReply: replyable, history, otherApproaches: others };
 }

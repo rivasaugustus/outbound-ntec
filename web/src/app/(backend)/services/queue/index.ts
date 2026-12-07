@@ -6,12 +6,13 @@ import { loadCadenceContext, pendingResumption, planOf, planSelect } from "./con
 import { messageContactSelect, messageMaker, type ItemMessage } from "./messages";
 
 export { markSent, markFirstTouchSent, undoTouch, templatePicker } from "./touches";
-export { loadCadenceContext, nextTouchOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
+export { loadCadenceContext, nextTouchOf, nextTouchesOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
 export { ownerOnly, type Actor } from "./actor";
 export { reconcileCadence } from "./reconcile";
 
-// Envios de hoje (A3, B10). The queue is the hunter's IN_CADENCE approaches from every cycle
-// (ingressantes keep their cadence after the hackathon, B20) whose next touch is due.
+// Envios de hoje (A3, B10). The queue is the due touches of the hunter's IN_CADENCE approaches from
+// every cycle (ingressantes keep their cadence after the hackathon, B20): one per track, so a contact
+// can have its LinkedIn and its WhatsApp touch due on the same day (B10b).
 
 // one select for the plan, the message and the card (company replaces planSelect's narrower one)
 const contactSelect = {
@@ -32,13 +33,14 @@ async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = f
   const make = withMessages ? await messageMaker(memberId, ctx, now) : null;
   const entries = rows.flatMap((a) => {
     const plan = pendingResumption(a) ? null : planOf(a, ctx);
-    const next = plan?.next;
-    if (!next) return [];
+    if (!plan?.nexts.length) return [];
     const { id, name, jobTitle, headline, phone, noWhatsapp, company, persona, personaSuggested } = a.contact;
     const contact: QueueContact = { id, name, jobTitle, headline, phone, noWhatsapp, company: company && { id: company.id, name: company.name, sector: company.sector.name, subsector: company.subsector?.name ?? null }, persona: persona ?? personaSuggested, personaConfirmed: !!persona };
     const track = plan.steps.map(({ step, label, state, late, sentOn }) => ({ step, label, state, late, sentOn }));
-    const item: QueueItem = { approachId: a.id, round: a.currentRound, contact, track, ...next, ...(make && { message: make(a, next.step) }) };
-    return [{ item, next }];
+    return plan.nexts.map((next) => {
+      const item: QueueItem = { approachId: a.id, round: a.currentRound, contact, track, ...next, ...(make && { message: make(a, next.step) }) };
+      return { item, next };
+    });
   });
   return { ctx, queue: dueOn(entries, date, (i) => i.contact.name).map((e) => e.item) };
 }

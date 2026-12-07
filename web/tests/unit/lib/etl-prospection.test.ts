@@ -72,13 +72,14 @@ describe("ETL prospection: touches", () => {
     expect(touchesOf(c({}), steps, new Set()).touches).toEqual([]);
   });
 
-  it("chains planned dates by the real sends and marks late ones", () => {
-    // Mon 11/09 start; step 2 planned Tue 11/10 but sent Thu 11/12 (late); step 3 planned Fri 11/13
+  it("chains planned dates per track by the real sends; only LinkedIn can be late (B10b)", () => {
+    // Mon 11/09 start; WhatsApp 1 planned Tue 11/10, sent Thu 11/12 (never late); LinkedIn 2 planned
+    // from LinkedIn 1 (Wed 11/11), sent Fri 11/13 → late
     const { touches } = touchesOf(c({ step1Date: "2026-11-09", sent: ["2026-11-09", "2026-11-12", "2026-11-13", null, null] }), steps, new Set());
     expect(touches.map((t) => [t.step, t.plannedOn, t.sentOn, t.isLate])).toEqual([
       [1, "2026-11-09", "2026-11-09", false],
-      [2, "2026-11-10", "2026-11-12", true],
-      [3, "2026-11-13", "2026-11-13", false],
+      [2, "2026-11-10", "2026-11-12", false],
+      [3, "2026-11-11", "2026-11-13", true],
     ]);
   });
 
@@ -93,7 +94,7 @@ describe("ETL prospection: touches", () => {
 
   it("starts from the earliest send when step 1 and its date are missing", () => {
     const { touches } = touchesOf(c({ sent: [null, "2026-11-10", "2026-11-11", null, null] }), steps, new Set());
-    expect(touches.map((t) => [t.step, t.skipped, t.plannedOn])).toEqual([[1, true, "2026-11-10"], [2, false, "2026-11-11"], [3, false, "2026-11-11"]]);
+    expect(touches.map((t) => [t.step, t.skipped, t.plannedOn])).toEqual([[1, true, "2026-11-10"], [2, false, "2026-11-11"], [3, false, "2026-11-12"]]);
   });
 
   it("skips holidays when planning", () => {

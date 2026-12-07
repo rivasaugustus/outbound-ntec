@@ -2,7 +2,7 @@
 
 import { Check } from "lucide-react";
 import type { QueueToday } from "../actions/envios";
-import { compose, stepTabs, trackStates } from "../_utils/envios";
+import { compose, manualKey, stepTabs, trackStates } from "../_utils/envios";
 import { ddmm } from "@/lib/date-only";
 
 import { Button } from "@/components/ui/button";
@@ -29,9 +29,9 @@ export function QueueBoard({ q, busy, sent, handlers }: { q: QueueToday; busy: S
                   const c = compose(i);
                   // like the Fila: only missing contact data blocks it (no template doesn't)
                   const missing = !!c && c.data.length > 0;
-                  const done = sent.has(i.approachId);
+                  const done = sent.has(manualKey(i));
                   return (
-                    <BoardCard key={i.approachId} label={i.contact.name} attention={i.late}>
+                    <BoardCard key={manualKey(i)} label={i.contact.name} attention={i.late}>
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex gap-1.5">
                           {i.round > 1 && <Badge tone="warn">Rodada {i.round}</Badge>}

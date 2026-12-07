@@ -146,7 +146,7 @@ Uma linha por abordagem (contato × hunter × ciclo). Hunter vê só as suas; li
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/api/contacts?q=&status=&response=POSITIVE\|NEGATIVE\|NONE&pending=company\|jobTitle\|phone&weekId=&memberId=&cycleId=&resumption=true&page=&pageSize=` | `{ total, page, pageSize, items }`; cada item traz contato, empresa/setor, hunter, persona (`personaConfirmed` falso = "sugerida"), toques, última resposta, retomada pendente e `flags` (sem empresa/cargo/telefone) |
+| GET | `/api/contacts?q=&status=&response=POSITIVE\|NEGATIVE\|NONE&pending=company\|jobTitle\|phone&weekId=&memberId=&cycleId=&resumption=true&page=&pageSize=` | `{ total, page, pageSize, items }`; cada item traz contato, empresa/setor, hunter, persona (`personaConfirmed` falso = "sugerida"), toques, última resposta, retomada pendente e `flags` (sem empresa/cargo/telefone); em cadência, `next` (o toque da trilha do LinkedIn, senão o do WhatsApp: "Próximo envio") e `dueSteps` (`[{ step, late }]`, um por trilha, B10b) |
 | GET | `/api/contacts/ids?…` | Ids de tudo que casa com o filtro (até 1000), para "Selecionar todos os N" |
 | GET | `/api/contacts/:approachId` | Ficha: dados + histórico (toques com modelo/versão, respostas, retomadas, follow-ups, `closeReason`) + outras abordagens da mesma pessoa; `today` (do servidor) e `canReply` (o próprio hunter, em espera, em cadência ou com a cadência concluída: "Registrar resposta" na ficha) |
 | PATCH | `/api/contacts/:approachId` | `name`, `jobTitle`, `phone`, `companyId` (do hunter e não bloqueada; num contato "sem empresa" começa a cadência hoje), `personaId` (`null` volta a "sugerida"), `noWhatsapp` |
@@ -158,8 +158,8 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/api/touches/queue?date=` | Hoje: fila (atrasados primeiro), `progress`, `withMissingData`, `doneToday`; cada item traz `track` (os passos da rodada com estado), a empresa com setor/subsetor e `message` (modelo, valores, campos manuais, `missing`). Dia passado: enviados por passo. Dia futuro: previsão por passo |
-| POST | `/api/touches` | `{ approachId, step }`: grava o próximo toque, enviado hoje (outro passo, fora de cadência ou com retomada pendente → 409) |
+| GET | `/api/touches/queue?date=` | Hoje: fila (atrasados primeiro), `progress`, `withMissingData`, `doneToday`; cada item traz `track` (os passos da rodada com estado), a empresa com setor/subsetor e `message` (modelo, valores, campos manuais, `missing`). Dia passado: enviados por passo. Dia futuro: previsão por passo. Um item por **toque devido**: o mesmo contato pode ter o LinkedIn e o WhatsApp no mesmo dia (duas trilhas, B10b); WhatsApp nunca vem `late` |
+| POST | `/api/touches` | `{ approachId, step }`: grava um dos toques devidos (um por trilha, B10b), enviado hoje; `isLate` nunca para WhatsApp (passo não devido, fora de cadência ou com retomada pendente → 409). Desfazer: só o último toque da trilha, no mesmo dia; o LinkedIn 1 com WhatsApp já enviado → 409 |
 | POST | `/api/touches/first-step` | `{ approachIds }` (até 1000): "Marcar LinkedIn 1 como enviado hoje"; os que não estão no passo 1 são pulados |
 | DELETE | `/api/touches/:id` | Desfaz o envio de hoje (só o último toque do contato) |
 | POST | `/api/responses` | `{ approachId, kind: POSITIVE\|NEGATIVE, respondedOn, originStep }` (0 = antes do 1º toque; senão um passo enviado na rodada). Positiva → `CONVERSATION`; negativa → `DONE` (`NEGATIVE_REPLY`). Aceita depois do fim da cadência. Uma por rodada (409). Resolve a retomada pendente |

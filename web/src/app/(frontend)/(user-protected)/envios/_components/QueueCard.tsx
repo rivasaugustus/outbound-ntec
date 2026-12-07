@@ -3,7 +3,7 @@
 import { Check, Clock, Copy, Ellipsis, Eye, EyeOff, MessageCircle, Pencil, Reply, RotateCcw, TriangleAlert } from "lucide-react";
 import type { Values } from "@/lib/outbound/message";
 import type { QueueItem } from "../actions/envios";
-import { itemFlags, missingLabel, trackStates, type Composed } from "../_utils/envios";
+import { itemFlags, manualKey, missingLabel, trackStates, type Composed } from "../_utils/envios";
 import { ddmm } from "@/lib/date-only";
 
 import { Button } from "@/components/ui/button";
@@ -77,7 +77,7 @@ export function QueueCard({ item, composed, manual, open, busy, sent = false, wh
           </Note>
         )}
         {composed && (open || composed.manualMissing.length > 0) && (
-          <MessageBox id={item.approachId} composed={composed} manual={manual} onManual={onManual} showPreview={open} />
+          <MessageBox id={manualKey(item)} composed={composed} manual={manual} onManual={onManual} showPreview={open} />
         )}
         {composed && !open && !fixData && composed.manualMissing.length === 0 && (
           <p className="truncate text-[13px] text-subtle">“{firstLine}”</p>

@@ -1,17 +1,18 @@
 import type { Channel } from "@/generated/prisma/enums";
 
 // The cadence engine (A3), pure and on "YYYY-MM-DD" strings with UTC math (no timezone drift).
-// Rules (docs/data-model/context.md B10, B11; README `touch`):
+// Rules (docs/data-model/context.md B10, B10b, B11; README `touch`):
 // - One structure for everyone; only active steps count, in step order (B8, B9).
-// - Future touches are not stored: each step's planned date is the previous step's real day
-//   (sent, or skipped) + its `offsetBusinessDays`, in business days without holidays. So the next
-//   touches "move along" when one is late (B10, R5).
-// - Late = past its own (chained) planned date. A touch sent after it is "cumprido (atrasado)".
-//   This differs from the old app, which compared with the original schedule and kept every later
-//   touch late after one slip (decision 2026-12-05, from README `touch` and question 5).
-// - Only the first open step is due: the cadence stops until it is done (B10).
+// - Two parallel tracks (user decision 2026-12-07, B10b): WhatsApp steps form one track, every other
+//   channel the main track. Each step is planned from the real day of the previous step of ITS track
+//   (sent, or skipped), applying the offsets of every step in between, so with everything on time the
+//   dates are the single chain's. WhatsApp 1 waits for the main step before it (LinkedIn 1) to be done.
+// - Future touches are not stored: the next touches "move along" when one is late (B10, R5).
+// - Late = past its own planned date, main track only: a WhatsApp touch is never late (B10b).
+// - In each track only the first open step is due: that track stops until it is done (B10). A late
+//   WhatsApp never holds the main track back. The round finishes when both tracks are done.
 // - "Sem WhatsApp": WhatsApp steps don't apply and are not pending (B11). They are computed, not
-//   stored, so the flag can be undone; the chain passes through their planned date (old app).
+//   stored, so the flag can be undone.
 
 export type Ymd = string;
 export type Holidays = ReadonlySet<Ymd>;
@@ -24,7 +25,11 @@ export type TouchFact = { step: number; round: number; sentOn: Ymd | null; skipp
 export type StepState = "sent" | "skipped" | "not_applicable" | "next" | "upcoming";
 export type StepPlan = { step: number; label: string; channel: Channel; plannedOn: Ymd; state: StepState; sentOn: Ymd | null; late: boolean };
 export type NextTouch = { step: number; label: string; channel: Channel; plannedOn: Ymd; late: boolean };
-export type RoundPlan = { steps: StepPlan[]; next: NextTouch | null; finished: boolean };
+/**
+ * `nexts` = the due touch of each track (main first). `next` = the main track's, else WhatsApp's: the
+ * one the single-touch views show ("Próximo envio", late counts), so a late main touch is never hidden.
+ */
+export type RoundPlan = { steps: StepPlan[]; next: NextTouch | null; nexts: NextTouch[]; finished: boolean };
 
 function addDays(ymd: Ymd, days: number): Ymd {
   const d = new Date(`${ymd}T00:00:00.000Z`);
@@ -53,9 +58,11 @@ export function addBusinessDays(ymd: Ymd, days: number, holidays: Holidays = NON
 
 export const stepApplies = (s: Pick<StepDef, "channel">, noWhatsapp: boolean) => !(noWhatsapp && s.channel === "WHATSAPP");
 
+export const isWhatsappTrack = (s: Pick<StepDef, "channel">) => s.channel === "WHATSAPP";
+
 /**
- * One round of one approach: every active step with its planned date and state, the next touch
- * (null when the round is finished) and whether every applicable step is done.
+ * One round of one approach: every active step with its planned date and state, the due touch of each
+ * track and whether every applicable step is done.
  * `roundStart` = the day the round started (round 1: `approach.cadenceStartOn`; later rounds: the
  * resumption day, A3c). `today` decides "late".
  */
@@ -63,32 +70,47 @@ export function planRound({ steps, touches, round, roundStart, noWhatsapp, today
   steps: StepDef[]; touches: TouchFact[]; round: number; roundStart: Ymd; noWhatsapp: boolean; today: Ymd; holidays?: Holidays;
 }): RoundPlan {
   const done = new Map(touches.filter((t) => t.round === round).map((t) => [t.step, t]));
+  const ordered = [...steps].filter((x) => x.active).sort((a, b) => a.step - b.step);
   const out: StepPlan[] = [];
-  let next: NextTouch | null = null;
-  let base = roundStart.slice(0, 10);
-  for (const s of [...steps].filter((x) => x.active).sort((a, b) => a.step - b.step)) {
-    const plannedOn = addBusinessDays(base, s.offsetBusinessDays, holidays);
+  // per step: the day the chain continues from (real day when done, else the planned day) and whether it is done
+  const reach: { day: Ymd; done: boolean }[] = [];
+  const open = { main: false, wa: false }; // a track already has its due (or blocked) step
+  const nexts: NextTouch[] = [];
+  ordered.forEach((s, i) => {
+    const wa = isWhatsappTrack(s);
+    // anchor: the previous step of the same track; WhatsApp's first step anchors on the main step before it
+    let a = i - 1;
+    while (a >= 0 && isWhatsappTrack(ordered[a]) !== wa) a--;
+    if (a < 0 && wa) { a = i - 1; while (a >= 0 && isWhatsappTrack(ordered[a])) a--; }
+    let plannedOn = a < 0 ? roundStart.slice(0, 10) : reach[a].day;
+    for (let k = a + 1; k <= i; k++) plannedOn = addBusinessDays(plannedOn, ordered[k].offsetBusinessDays, holidays);
+    const anchorDone = a < 0 || reach[a].done;
     const t = done.get(s.step);
     const head = { step: s.step, label: s.label, channel: s.channel, plannedOn };
+    const track = wa ? "wa" : "main";
     if (t?.sentOn) {
-      out.push({ ...head, state: "sent", sentOn: t.sentOn, late: t.sentOn > plannedOn });
-      base = t.sentOn;
+      out.push({ ...head, state: "sent", sentOn: t.sentOn, late: !wa && t.sentOn > plannedOn });
+      reach.push({ day: t.sentOn, done: true });
     } else if (t?.skipped) {
       out.push({ ...head, state: "skipped", sentOn: null, late: false });
-      base = t.skippedOn ?? plannedOn;
+      reach.push({ day: t.skippedOn ?? plannedOn, done: true });
     } else if (!stepApplies(s, noWhatsapp)) {
       out.push({ ...head, state: "not_applicable", sentOn: null, late: false });
-      base = plannedOn;
-    } else if (!next) {
-      next = { ...head, late: plannedOn < today };
-      out.push({ ...head, state: "next", sentOn: null, late: next.late });
-      base = plannedOn;
+      reach.push({ day: plannedOn, done: true });
+    } else if (!open[track] && anchorDone) {
+      open[track] = true;
+      const late = !wa && plannedOn < today;
+      nexts.push({ ...head, late });
+      out.push({ ...head, state: "next", sentOn: null, late });
+      reach.push({ day: plannedOn, done: false });
     } else {
+      open[track] = true;
       out.push({ ...head, state: "upcoming", sentOn: null, late: false });
-      base = plannedOn;
+      reach.push({ day: plannedOn, done: false });
     }
-  }
-  return { steps: out, next, finished: !next };
+  });
+  nexts.sort((x, y) => Number(isWhatsappTrack(x)) - Number(isWhatsappTrack(y)));
+  return { steps: out, next: nexts[0] ?? null, nexts, finished: !out.some((p) => p.state === "next" || p.state === "upcoming") };
 }
 
 export type QueueEntry<T> = { item: T; next: NextTouch };
@@ -100,7 +122,7 @@ export function dueOn<T>(entries: QueueEntry<T>[], date: Ymd, name: (t: T) => st
     .sort((a, b) => Number(b.next.late) - Number(a.next.late) || a.next.plannedOn.localeCompare(b.next.plannedOn) || name(a.item).localeCompare(name(b.item), "pt-BR"));
 }
 
-/** Header numbers (R6): touches done that day, approaches still pending (each once), late ones among them. */
+/** Header numbers (R6): touches done that day, touches still due (a contact can have one per track), late ones among them. */
 export function dayProgress(doneToday: number, queue: { late: boolean }[]) {
   const late = queue.filter((q) => q.late).length;
   return { done: doneToday, pending: queue.length, late, total: doneToday + queue.length };
