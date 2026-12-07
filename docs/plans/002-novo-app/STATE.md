@@ -1,24 +1,24 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-06 (PR #39 merged; B6d PR open).
-- **Current step:** B6d done (PR `feat/b6d-hunters` → `dev`, no migration). Next: B6e Testes A/B screen.
-- **Last completed:** B6d: Hunters screen (`/hunters`: week table per hunter with Situação, replies and positives, drawer with the hunter's weeks) and Competição screen (`/competicao`: Hunter da Semana hero, cycle ranking bars, per-week ranking table, scoring constants with "Editar pesos" for the LO, CSV links). Week API adds `replies`/`positive` per hunter. No migration.
+- **Updated:** 2026-12-07 (B6d PR #40 merged; A5e PR #41 rebased on it; B1c expanded in the plan).
+- **Current step:** A5e done (PR `feat/a5e-freeze-ab-members` → `dev`, **migration** `20261206000100_week_score_experiment_member`), on top of B6d (PR #40, merged). Next: B6e Testes A/B screen, then the "Fechar semana" button in Competição.
+- **Last completed:** A5e (user answers 2026-12-06): the LO closes each Competição week after its Sunday (frozen ranking with the weights of that moment, reopen while the cycle is open, both in audit_log); closed weeks read the freeze in Competição, the ranking CSV and the Painel Q2. A/B tests are set up before allocating: hunters per variant in `experiment_member` (backfilled from allocations), allocations (new and copied) get the variant from it; no more 400 for a hunter without allocation.
 - **Next action (resume checklist):**
-  1. User: review/merge the B6d PR (no migration). Answer the open questions (below).
-  2. Agent: B6e (`feat/b6e-testes-ab`): Testes A/B screen on `/api/experiments` (list, create/edit for the LO, comparison per variant).
-  3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge B6d (PR #40, no migration) and A5e (migration). After A5e merges: agent applies `prisma migrate deploy` from `web/`.
+  2. Agent: rebase whichever PR merges second on `dev`. Both touch PLAN/STATE **and code** (`services/metrics/index.ts`, `tests/integration/services/metrics.test.ts`): after resolving, rerun the full unit + integration suite and the `hunters-competicao` e2e before pushing.
+  3. Agent: B6e (`feat/b6e-testes-ab`): Testes A/B screen (hunters chosen before allocating; `missing` shown as "recebe a variante quando for alocado"). Competição: "Fechar semana"/"Reabrir" for the LO; a "fechada" mark with who and when; a hint on past weeks not closed yet ("ainda muda até o LO fechar"); new WeightsDialog copy (new weights change only open weeks).
+  4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
+  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
 
 ## Open questions for the user
-- Testes A/B: are tests set up before the week is allocated? Today a hunter must already be allocated in a week of the test (the variant lives in the allocation). If not, a small `experiment_member` table (migration) would hold the hunters.
-- Competição: should a week's result freeze when it closes (official snapshot), or keep recomputing (new weights or late AT outcomes change past weeks)? The model already has `cycle_snapshot` (one row per hunter at cycle close, `data` JSON): freezing at the cycle close needs no migration; freezing each week does (or the weeks go into `data` at the close).
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
+- User answers 2026-12-06: a Competição week freezes when the **LO closes it** (button), and afterwards shows the **official result only** (no live column). A/B tests are **set up before** the weeks are allocated (`experiment_member`).
 - Competição (user decision 2026-12-05): the competition is weekly (Hunter da Semana ranking per week); the cycle view is the sum of each hunter's weekly Notas.
 - Scoring (user decision 2026-12-05, P2): Hunter da Semana formula as given by the user (Nota = Pontos × F; spec in `web/docs/API.md`). Follow-up decisions: an AT canceled before its time leaves C; a past AT with no outcome is pending (out of C and R); the lead belongs to the AT's hunter (card's Hunter only without an AT). `scoring_rule` is unused.
 - Old app code (`~/Documents/siteProspec-o`): user allowed read-only access on 2026-11-30 to port the import parser and its tests.
@@ -91,3 +91,5 @@
 | 2026-12-05 | A5c | Competição (GET /api/metrics/competition: weekly rankings + cycle sum) and CSV export (GET /api/exports/contatos, /api/exports/ranking; token or leadership session); A/B split to A5d (+14 tests; live read-only smoke ok) | 9feb133, PR #38 |
 | 2026-12-05 | A5d | Testes A/B: /api/experiments CRUD (LO) + comparison per variant (leadership); variant written on the hunters' allocations of the test weeks, inherited by new/copied allocations (copy keeps the target's own); a chosen hunter must be allocated in a test week; conclusion editable after the cycle closes; comparison on Mon–Fri week dates (+14 tests; live read-only smoke ok) | 029de06, PR #39 |
 | 2026-12-06 | B6d | Hunters screen (/hunters: week table with Situação, replies (pos.), drawer with weekly evolution) and Competição screen (/competicao: hero, cycle ranking bars, per-week table, weights + LO dialog, CSV links); week API adds replies/positive per hunter; Situação rule shared in lib/goal-signal; spec §6 columns in the week table (raw and smoothed rate); Testes A/B split to B6e (+14 unit, +4 e2e) | 3a40164, PR #40 |
+| 2026-12-06 | A5e | Week close for Competição (week_score + week_score_row, POST/DELETE /api/metrics/competition/weeks/:weekId/close, LO, audit_log; frozen in Competição, CSV, Painel Q2) and experiment_member (A/B set up before allocating; backfill; composite FK); migration 20261206000100 (+5 tests, 6 rewritten) | 4221097, PR #41 |
+| 2026-12-07 | plan | B1c expanded (user request): Google account photo everywhere Initials is used, refreshed at every login (`overrideUserInfoOnSignIn`), `GET /api/members/avatars` + `Avatar` with initials fallback; no migration. Order unchanged | (this commit) |

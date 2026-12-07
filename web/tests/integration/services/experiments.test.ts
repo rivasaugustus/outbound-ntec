@@ -1,8 +1,8 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn() });
-  const db = { member: m(), cadenceStep: m(), holiday: m(), orgConfig: m(), week: m(), cycleMember: m(), allocation: m(), experiment: m(), touch: m(), contactResponse: m(), at: m(), $transaction: vi.fn() };
+  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn(), updateMany: vi.fn(), delete: vi.fn(), deleteMany: vi.fn(), createMany: vi.fn() });
+  const db = { member: m(), cadenceStep: m(), holiday: m(), orgConfig: m(), week: m(), cycleMember: m(), allocation: m(), experiment: m(), experimentMember: m(), touch: m(), contactResponse: m(), at: m(), $transaction: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -24,6 +24,7 @@ const W9 = W("w9", 9, "2026-12-07"), W10 = W("w10", 10, "2026-12-14");
 const EXP = {
   id: "e1", name: "Abertura com pergunta", description: null, status: "RUNNING", conclusion: null, createdAt: d("2026-12-01"),
   startWeek: W9, endWeek: W10, variants: [{ id: "vA", label: "A", _count: { templates: 2 } }, { id: "vB", label: "B", _count: { templates: 0 } }],
+  members: [{ memberId: "ana", variantId: "vA", member: { displayName: "Ana" } }, { memberId: "bruno", variantId: "vB", member: { displayName: "Bruno" } }],
 };
 
 beforeEach(() => {
@@ -35,13 +36,15 @@ beforeEach(() => {
 });
 
 describe("create / update / delete", () => {
-  it("creates A and B, writes the variant on the chosen hunters' allocations and lists hunter-weeks still without one", async () => {
+  it("creates A and B, saves the hunters (experiment_member), writes the variant on their allocations and lists hunter-weeks still without one", async () => {
     db.experiment.create.mockResolvedValue({ id: "e1", variants: [{ id: "vA", label: "A" }, { id: "vB", label: "B" }] });
     db.cycleMember.findMany.mockResolvedValue([{ memberId: "ana" }, { memberId: "bruno" }]);
     db.week.findMany.mockImplementation(async ({ where }: { where: { number?: unknown } }) => (where.number ? [W9, W10] : []));
     db.allocation.findMany.mockImplementation(allocs([{ weekId: "w9", memberId: "ana" }, { weekId: "w10", memberId: "ana" }, { weekId: "w9", memberId: "bruno" }]));
     const r = await createExperiment({ name: "Abertura com pergunta", startWeekId: "w9", endWeekId: "w10", variants: { A: ["ana"], B: ["bruno"] } });
     expect(db.experiment.create.mock.calls[0][0].data.variants).toEqual({ create: [{ label: "A", sort: 0 }, { label: "B", sort: 1 }] });
+    expect(db.experimentMember.deleteMany).toHaveBeenCalledWith({ where: { experimentId: "e1" } });
+    expect(db.experimentMember.createMany).toHaveBeenCalledWith({ data: [{ experimentId: "e1", variantId: "vA", memberId: "ana" }, { experimentId: "e1", variantId: "vB", memberId: "bruno" }] });
     expect(db.allocation.updateMany.mock.calls[0][0]).toEqual({ where: { experimentVariantId: { in: ["vA", "vB"] } }, data: { experimentVariantId: null } });
     expect(db.allocation.updateMany.mock.calls[1][0]).toEqual({ where: { weekId: { in: ["w9", "w10"] }, memberId: { in: ["ana"] } }, data: { experimentVariantId: "vA" } });
     expect(r.missing).toEqual([{ weekNumber: 10, memberId: "bruno" }]); // inherits when allocated
@@ -56,12 +59,18 @@ describe("create / update / delete", () => {
     await expect(createExperiment({ name: "x", startWeekId: "w9", endWeekId: "w10", variants: { A: ["cn"], B: [] } })).rejects.toMatchObject({ status: 400 });
     db.cycleMember.findMany.mockResolvedValue([{ memberId: "ana" }]);
     db.week.findMany.mockResolvedValue([W9, W10]);
-    // chosen but not allocated in any test week: would be lost, so 400 naming the hunter
-    db.member.findMany.mockResolvedValue([{ displayName: "Ana" }]);
-    await expect(createExperiment({ name: "x", startWeekId: "w9", endWeekId: "w10", variants: { A: ["ana"], B: [] } })).rejects.toMatchObject({ status: 400, message: "Aloque Ana em uma semana do teste antes de colocá-lo numa variante" });
-    db.allocation.findMany.mockImplementation(allocs([{ weekId: "w9", memberId: "ana" }]));
-    db.allocation.findFirst.mockResolvedValue({ member: { displayName: "Ana" }, week: { number: 9 } });
-    await expect(createExperiment({ name: "x", startWeekId: "w9", endWeekId: "w10", variants: { A: ["ana"], B: [] } })).rejects.toMatchObject({ status: 409, message: "Ana já está em outro teste A/B em S09" });
+    db.experimentMember.findFirst.mockResolvedValue({ member: { displayName: "Ana" }, experiment: { name: "Assinatura curta" } });
+    await expect(createExperiment({ name: "x", startWeekId: "w9", endWeekId: "w10", variants: { A: ["ana"], B: [] } })).rejects.toMatchObject({ status: 409, message: 'Ana já está no teste A/B "Assinatura curta" em semanas que se cruzam com estas' });
+    // overlap = another test of the cycle whose weeks cross S09–S10
+    expect(db.experimentMember.findFirst.mock.calls[0][0].where).toMatchObject({ memberId: { in: ["ana"] }, experimentId: { not: "e2" }, experiment: { startWeek: { cycleId: "c1", number: { lte: 10 } }, endWeek: { number: { gte: 9 } } } });
+  });
+  it("set up before allocating (user decision 2026-12-06): a hunter with no allocation yet is saved and listed as missing", async () => {
+    db.experiment.create.mockResolvedValue({ id: "e3", variants: [{ id: "vA", label: "A" }, { id: "vB", label: "B" }] });
+    db.cycleMember.findMany.mockResolvedValue([{ memberId: "ana" }]);
+    db.week.findMany.mockResolvedValue([W9, W10]);
+    const r = await createExperiment({ name: "x", startWeekId: "w9", endWeekId: "w10", variants: { A: ["ana"], B: [] } });
+    expect(db.experimentMember.createMany).toHaveBeenCalledWith({ data: [{ experimentId: "e3", variantId: "vA", memberId: "ana" }] });
+    expect(r.missing).toEqual([{ weekNumber: 9, memberId: "ana" }, { weekNumber: 10, memberId: "ana" }]);
   });
   it("after the cycle closes: conclusion and status still editable, weeks and hunters not", async () => {
     const closed = { ...EXP, startWeek: { ...W9, cycle: { status: "CLOSED", code: "26.2" } }, endWeek: { ...W10, cycle: { status: "CLOSED", code: "26.2" } } };
@@ -85,14 +94,14 @@ describe("create / update / delete", () => {
 });
 
 describe("list with the comparison", () => {
-  it("hunters from the allocations; touch → reply → AT by variant; small sample", async () => {
+  it("hunters from experiment_member; touch → reply → AT by the allocation's variant; small sample", async () => {
     (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: { id: "c1" } });
     db.experiment.findMany.mockResolvedValue([EXP]);
     db.week.findMany.mockResolvedValue([W9, W10]);
     db.allocation.findMany.mockResolvedValue([
-      { weekId: "w9", memberId: "ana", experimentVariantId: "vA", member: { displayName: "Ana" } },
-      { weekId: "w10", memberId: "ana", experimentVariantId: "vA", member: { displayName: "Ana" } },
-      { weekId: "w10", memberId: "bruno", experimentVariantId: "vB", member: { displayName: "Bruno" } },
+      { weekId: "w9", memberId: "ana", experimentVariantId: "vA" },
+      { weekId: "w10", memberId: "ana", experimentVariantId: "vA" },
+      { weekId: "w10", memberId: "bruno", experimentVariantId: "vB" },
     ]);
     db.touch.findMany.mockResolvedValue([
       { approachId: "a1", round: 1, step: 1, sentOn: d("2026-12-08"), approach: { memberId: "ana" } },
@@ -110,8 +119,9 @@ describe("list with the comparison", () => {
 
 describe("inheritedVariant", () => {
   it("the hunter's variant of a test covering the week; none → null", async () => {
-    db.allocation.findFirst.mockResolvedValueOnce({ experimentVariantId: "vA" });
+    db.experimentMember.findFirst.mockResolvedValueOnce({ variantId: "vA" });
     expect(await inheritedVariant("w10", "ana")).toBe("vA");
+    expect(db.experimentMember.findFirst.mock.calls[0][0].where).toEqual({ memberId: "ana", experiment: { startWeek: { cycleId: "c1", number: { lte: 10 } }, endWeek: { number: { gte: 10 } } } });
     expect(await inheritedVariant("w10", "bruno")).toBeNull();
     expect(await inheritedVariant("nope", "ana")).toBeNull();
   });

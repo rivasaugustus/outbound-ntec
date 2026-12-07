@@ -11,7 +11,8 @@ import {
 import { getHunterWeek, mondayOf } from "./hunter-week";
 import { advanceCards, cycleHunters, lateTodayBy } from "./shared";
 export { getEvolution } from "./evolution";
-export { getCompetition } from "./competition";
+export { getCompetition, closeCompetitionWeek, reopenCompetitionWeek } from "./competition";
+import { frozenWeeks } from "./competition";
 export { getHome, type HomeActor } from "./home";
 export { getHunterWeek, getHunterScoreConfig, updateHunterScoreConfig } from "./hunter-week";
 import { conversionCounts, replyCounts, touchCounts, weekRepliesByMember, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";
@@ -157,7 +158,9 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   }
 
   const todayStart = dayStartUtc(ctx.today, ctx.timezone);
-  const [rateRows, conv, hunterWeek] = await Promise.all([rates(week.cycle.id), conversion(week.cycle.id), getHunterWeek(mondayOf(startsOn), now)]);
+  // a week the LO closed shows its frozen winner (A5e); an open one, the live ranking
+  const frozen = (await frozenWeeks([week.id])).get(week.id);
+  const [rateRows, conv, hunterWeek] = await Promise.all([rates(week.cycle.id), conversion(week.cycle.id), frozen ? { ranking: frozen.ranking } : getHunterWeek(mondayOf(startsOn), now)]);
   return {
     today: ctx.today,
     week: { id: week.id, number: week.number, startsOn, endsOn, atTarget: week.atTarget, companyTarget: week.companyTarget, cycle: week.cycle, partial: ctx.today <= endsOn },

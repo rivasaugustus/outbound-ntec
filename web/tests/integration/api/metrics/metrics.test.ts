@@ -1,8 +1,8 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 import * as metrics from "@/backend/services/metrics";
-import { as, ID, loggedOut, req } from "../../mocks/access";
+import { as, ctx, ID, loggedOut, req } from "../../mocks/access";
 
-vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(), getEvolution: vi.fn(), getHome: vi.fn(), getCompetition: vi.fn() }));
+vi.mock("@/backend/services/metrics", () => ({ getWeekPanel: vi.fn(), getHunterWeek: vi.fn(), getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(), getEvolution: vi.fn(), getHome: vi.fn(), getCompetition: vi.fn(), closeCompetitionWeek: vi.fn(), reopenCompetitionWeek: vi.fn() }));
 
 import * as weekRoute from "@/backend/api/metrics/week/route";
 import * as hunterWeekRoute from "@/backend/api/metrics/hunter-week/route";
@@ -10,6 +10,7 @@ import * as evolutionRoute from "@/backend/api/metrics/evolution/route";
 import * as homeRoute from "@/backend/api/metrics/home/route";
 import * as competitionRoute from "@/backend/api/metrics/competition/route";
 import * as configRoute from "@/backend/api/metrics/hunter-week/config/route";
+import * as closeRoute from "@/backend/api/metrics/competition/weeks/[weekId]/close/route";
 import { DEFAULT_HUNTER_SCORE } from "@/lib/outbound/hunter-score";
 
 beforeEach(() => vi.clearAllMocks());
@@ -99,5 +100,29 @@ describe("GET /api/metrics/competition", () => {
     expect((await competitionRoute.GET(req(`metrics/competition?cycleId=${ID}`))).status).toBe(200);
     expect(metrics.getCompetition).toHaveBeenCalledWith({ cycleId: ID });
     expect((await competitionRoute.GET(req("metrics/competition?cycleId=x"))).status).toBe(400);
+  });
+});
+
+describe("POST/DELETE /api/metrics/competition/weeks/[weekId]/close", () => {
+  const path = `metrics/competition/weeks/${ID}/close`;
+  it("LO only (and admin); passes the week and the actor; rejects a bad id", async () => {
+    (metrics.closeCompetitionWeek as Mock).mockResolvedValue({ weekId: ID });
+    (metrics.reopenCompetitionWeek as Mock).mockResolvedValue({ weekId: ID, reopened: true });
+    loggedOut();
+    expect((await closeRoute.POST(req(path, "POST"), ctx({ weekId: ID }))).status).toBe(401);
+    for (const role of ["CN", "GC", "HUNTER"] as const) {
+      as([role]);
+      expect((await closeRoute.POST(req(path, "POST"), ctx({ weekId: ID }))).status).toBe(403);
+      expect((await closeRoute.DELETE(req(path, "DELETE"), ctx({ weekId: ID }))).status).toBe(403);
+    }
+    expect(metrics.closeCompetitionWeek).not.toHaveBeenCalled();
+    as(["LO"]);
+    expect((await closeRoute.POST(req(path, "POST"), ctx({ weekId: ID }))).status).toBe(200);
+    expect(metrics.closeCompetitionWeek).toHaveBeenCalledWith(ID, "m");
+    expect((await closeRoute.DELETE(req(path, "DELETE"), ctx({ weekId: ID }))).status).toBe(200);
+    expect(metrics.reopenCompetitionWeek).toHaveBeenCalledWith(ID, "m");
+    expect((await closeRoute.POST(req("metrics/competition/weeks/x/close", "POST"), ctx({ weekId: "x" }))).status).toBe(400);
+    as([], true);
+    expect((await closeRoute.POST(req(path, "POST"), ctx({ weekId: ID }))).status).toBe(200);
   });
 });

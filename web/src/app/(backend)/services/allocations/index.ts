@@ -59,7 +59,7 @@ export async function setAllocation(weekId: string, memberId: string, data: SetA
   return prisma.allocation.upsert({
     where: { weekId_memberId: { weekId, memberId } },
     update: values,
-    // a week allocated after the A/B test was set up gets the hunter's variant of that test
+    // a hunter of an A/B test gets the variant on the test's weeks (tests are set up before allocating)
     create: { weekId, memberId, ...values, experimentVariantId: await inheritedVariant(weekId, memberId) },
     select: allocationSelect,
   });
@@ -82,11 +82,10 @@ export async function copyAllocations(weekId: string, fromWeekId: string) {
 
   const source = await prisma.allocation.findMany({ where: { weekId: fromWeekId }, select: { memberId: true, sectorId: true, subsectorId: true } });
   await prisma.$transaction(async (tx) => {
-    // the target week's own variant first: it may be the only record of the hunter in a test
-    const kept = new Map((await tx.allocation.findMany({ where: { weekId, NOT: { experimentVariantId: null } }, select: { memberId: true, experimentVariantId: true } })).map((a) => [a.memberId, a.experimentVariantId]));
     await tx.allocation.deleteMany({ where: { weekId } });
     const data = [];
-    for (const a of source) data.push({ ...a, weekId, experimentVariantId: kept.get(a.memberId) ?? await inheritedVariant(weekId, a.memberId, tx) });
+    // the variant comes from the tests' hunters (experiment_member), never from the source week
+    for (const a of source) data.push({ ...a, weekId, experimentVariantId: await inheritedVariant(weekId, a.memberId, tx) });
     await tx.allocation.createMany({ data });
   });
   return listAllocations(weekId);

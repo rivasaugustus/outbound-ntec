@@ -134,3 +134,8 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, aut
 
 -- A3c: uma retomada pendente por abordagem (B13).
 CREATE UNIQUE INDEX resumption_one_pending ON "resumption" ("approachId") WHERE "resumedAt" IS NULL;
+
+-- Testes A/B (A5e, migration 20261206000100): a member's variant belongs to the same experiment.
+CREATE UNIQUE INDEX "experiment_variant_id_experimentId_key" ON "experiment_variant"("id", "experimentId");
+ALTER TABLE "experiment_member" ADD CONSTRAINT "experiment_member_variant_same_experiment_fkey"
+  FOREIGN KEY ("variantId", "experimentId") REFERENCES "experiment_variant"("id", "experimentId") ON DELETE CASCADE ON UPDATE CASCADE;
