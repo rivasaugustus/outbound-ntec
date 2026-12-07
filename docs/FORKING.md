@@ -64,6 +64,12 @@ pnpm --filter web exec prisma migrate deploy   # cria as tabelas e as regras de 
 pnpm --filter web exec prisma db seed          # configuração inicial (abaixo)
 ```
 
+Fora do Supabase (um Postgres local, por exemplo), crie antes os papéis que a migration de integridade usa nos `GRANT`s:
+
+```sql
+CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN;
+```
+
 As regras de integridade que o Prisma não expressa (checks, exclusões, gatilhos) estão na migration `20261129000100_integrity` e documentadas em [`docs/data-model/integrity.sql`](data-model/integrity.sql). Um `prisma migrate diff` futuro vai tentar removê-las: isso é esperado, não aplique essa parte.
 
 ### O seed
