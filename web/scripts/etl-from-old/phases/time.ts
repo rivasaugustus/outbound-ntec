@@ -2,7 +2,7 @@ import type { Source, Target } from "../lib/db";
 import type { Report } from "../lib/report";
 import type { People } from "./people";
 import {
-  cycleEnds, cycleKindOf, cycleStatusOf, experimentStatusOf, latestBy, localYmd, modeOf, type CycleSpan, type Role,
+  cycleEnds, cycleKindOf, cycleStatusOf, mergeWeekPeriods, experimentStatusOf, latestBy, localYmd, modeOf, type CycleSpan, type Role,
 } from "../lib/transforms";
 
 // Phase 3 (mapping.md "Tempo"): periods → cycle, period_members → cycle_member, safras → week,
@@ -13,7 +13,8 @@ type Period = { id: string; name: string; kind: string; status: string; started_
 type Safra = { id: string; period_id: string; numero: number; inicio: string; fim: string };
 type Alocacao = { safra_id: string; user_id: string; sector_id: string; subsector_id: string | null; meta_empresas: number; vigente_desde: Date };
 
-export type Time = { cycleIds: Set<string>; currentCycleId: string | null; weekIds: Set<string> };
+/** `cycleOf` maps every old period id to its cycle: itself, or the host it was merged into (C2b/C2c use it). */
+export type Time = { cycleIds: Set<string>; currentCycleId: string | null; weekIds: Set<string>; cycleOf: Map<string, string> };
 
 const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
 
@@ -36,10 +37,15 @@ export async function loadTime(src: Source, db: Target, report: Report, people: 
     // the later of the last week and the closing day (an open cycle ends at its last week, if any)
     endsOn: [lastFim.get(p.id), p.closed_at ? localYmd(p.closed_at) : undefined].filter(Boolean).sort().at(-1) ?? null,
   }));
-  const { spans: ended, capped } = cycleEnds(spans);
+  // week-only periods inside the cycle that holds the weeks are merged into it (Mc Leadinho)
+  const alias = mergeWeekPeriods(spans.map((sp) => ({ ...sp, kind: valid.find((p) => p.id === sp.id)!.kind, hasWeeks: lastFim.has(sp.id) })));
+  const codeOf = new Map(spans.map((sp) => [sp.id, sp.code]));
+  for (const [from, to] of alias) report.warn("Período de uma semana juntado ao ciclo que tem as semanas (contatos, empresas e participantes vão para ele)", `${codeOf.get(from)} → ${codeOf.get(to)}`);
+  const cycleOf = new Map(spans.map((sp) => [sp.id, alias.get(sp.id) ?? sp.id]));
+  const { spans: ended, capped } = cycleEnds(spans.filter((sp) => !alias.has(sp.id)));
   for (const c of capped) report.warn("Períodos com datas sobrepostas (fim ajustado; o LO revisa em Ciclos)", `${c.code}: ${c.from} → ${c.to}`);
 
-  const active = valid.filter((p) => cycleStatusOf(p.status) === "ACTIVE").sort((a, b) => +b.started_at - +a.started_at);
+  const active = valid.filter((p) => !alias.has(p.id) && cycleStatusOf(p.status) === "ACTIVE").sort((a, b) => +b.started_at - +a.started_at);
   if (active.length > 1) report.warn("Mais de um período ativo (só o mais recente ficou ativo)", active.slice(1).map((p) => p.name).join(", "));
   const currentCycleId = active[0]?.id ?? null;
   const usedCodes = new Set<string>();
@@ -68,13 +74,15 @@ export async function loadTime(src: Source, db: Target, report: Report, people: 
     const k = `${cycleId}|${memberId}`;
     const cur = roster.get(k) ?? { cycleId, memberId, roles: new Set<Role>(), joinedAt };
     for (const r of roles) cur.roles.add(r);
+    if (joinedAt && (!cur.joinedAt || joinedAt < cur.joinedAt)) cur.joinedAt = joinedAt; // merged periods: earliest
     roster.set(k, cur);
   };
   for (const m of members) {
-    const kind = kindOf.get(m.period_id);
-    if (!kind) continue;
+    const cycleId = cycleOf.get(m.period_id);
+    const kind = cycleId && kindOf.get(cycleId);
+    if (!cycleId || !kind) continue;
     if (!people.ids.has(m.user_id)) { report.warn("Participante de período sem pessoa (não migrado)", m.user_id); continue; }
-    add(m.period_id, m.user_id, [kind === "CYCLE" ? "HUNTER" : "INGRESSANTE"], m.joined_at);
+    add(cycleId, m.user_id, [kind === "CYCLE" ? "HUNTER" : "INGRESSANTE"], m.joined_at);
   }
   if (currentCycleId) {
     for (const [memberId, role] of people.papel) add(currentCycleId, memberId, [role]);
@@ -162,5 +170,5 @@ export async function loadTime(src: Source, db: Target, report: Report, people: 
     report.note(`competition_settings: ${c.start_date} a ${c.end_date ?? "(sem fim)"}; conferir com o hackathon em Ciclos.`);
   }
 
-  return { cycleIds: new Set(ended.map((s) => s.id)), currentCycleId, weekIds };
+  return { cycleIds: new Set(ended.map((s) => s.id)), currentCycleId, weekIds, cycleOf };
 }

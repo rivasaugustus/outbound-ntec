@@ -1,12 +1,12 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (B7 #46 merged; C2a PR open).
-- **Current step:** C2 (data import). C2a done in code (PR #47 `feat/c2-etl` → `dev`, no migration); the first real dry-run waits for `OLD_DATABASE_URL`. C1 done with a local Postgres (Supabase org at its project limit).
+- **Updated:** 2026-12-07 (C2a #47 merged; first real dry-run passes on `fix/c2-etl-merge-periods`).
+- **Current step:** C2 (data import). C2a merged (#47). The real old DB was dumped and restored locally (18 auth users, 35 tables; 25 expected restore errors: FKs to auth.users and RLS policies using auth.uid()). The first real dry-run into `outbound_dev` passes after the fix PR (bigint ids, overlapping Mc Leadinho periods merged). C1 done with a local Postgres.
 - **Last completed:** C2a: `web/scripts/etl-from-old/` with the backup (`pg_dump` → `~/Documents/outbound-backups/`, mode 600) and local restore `outbound_old`; the guarded runner (local target only unless `--cutover`; reads only `web/.env.dev`; own PrismaClient); the wipe (keeps logins); NTec defaults; phases people/config/time; the ⚠ report (written to the backups folder, console shows counts only); unit tests for the transforms. A smoke run against a fake old schema loaded everything and reported every planted problem.
 - **Next action (resume checklist):**
-  1. User: paste `OLD_DATABASE_URL` (old project `ctxsmboaqbjgslctojeq`, **Session pooler**; a read-only user preferred) into `web/.env.dev`. Then the agent runs `pnpm exec tsx scripts/etl-from-old/backup.ts` (dump + local restore) and a dry-run `index.ts` into `outbound_dev`, and checks the report with the user (it lists people, so it stays in `~/Documents/outbound-backups/`).
-  2. User: merge the C2a PR #47 (no migration). Then C2b (prospection), C2c (ATs, mirror, snapshots), C2d (caches, comparison, relink), each its own PR.
+  1. User: merge the fix PR (`fix/c2-etl-merge-periods`, no migration). User: **re-add `ETL_ROLE_OVERRIDES`** to `web/.env.dev` (it was lost when the file was re-saved; without it the current cycle has no LO/GC). Agent re-runs the dry-run (`pnpm exec tsx scripts/etl-from-old/index.ts` from `web/`).
+  2. C2b (prospection: contacts/companies use `time.cycleOf` so merged periods land in Oficial), C2c (ATs, mirror, snapshots: snapshots of the merged week periods go to Oficial's weeks by date), C2d (caches, comparison, relink), each its own PR.
   3. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
   4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
@@ -15,10 +15,10 @@
 - None.
 
 ## Open questions for the user
-- C2 (to settle on the first real ETL report): in the current cycle, `period_members` makes every participant a HUNTER and `time_comercial.papel` adds CN etc. on top (e.g. HUNTER+CN). Should a CN/LO/GC who was auto-joined to the active period keep HUNTER (shows in Alocação and Hunter da Semana) or get only the `papel` role? The report lists every such mix.
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
+- User decision 2026-12-07 (C2, first real report): the old "Mc Leadinho", "Semana 2" and "Semana 3 (+provas)" periods (week-only, inside "Mc Leadinho (Oficial)", which holds S1–S3) are **merged into Oficial** (`mergeWeekPeriods`): their contacts, companies and members go to it, their snapshots map to its weeks. The HUNTER+CN question is moot: the real data has no mixes (6 HUNTER, 5 CN in the current cycle).
 - User answers 2026-12-07 (C2): the new app's live DB has **only test data**, so the cutover may wipe and reload the domain tables (logins `user`/`account`/`session` are kept and members relinked by e-mail). Old-app admins: the user **named the roles per person** in the current cycle (one LO+CN, two GC); the list lives in `web/.env.dev` as `ETL_ROLE_OVERRIDES` (kept out of git: personal e-mails).
 - User answers 2026-12-07 (A6): 1-hour slots; copied text "terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"; a CN without calendar access is unavailable; OK to add the free/busy scope and re-login everyone. Data import: the old app stays in use, so the ETL only reads the old DB and must be re-runnable (second migration at the cutover).
 - User answers 2026-12-06: a Competição week freezes when the **LO closes it** (button), and afterwards shows the **official result only** (no live column). A/B tests are **set up before** the weeks are allocated (`experiment_member`).
@@ -107,3 +107,4 @@
 | 2026-12-07 | B7 | Calendário tab (agendas, free-slot grid, chosen/all text, Copiar; leadership picks a hunter) + Envios "Sugerir da agenda"; gallery + unit + e2e. No migration; rebased on #45 | 71896b5, 61f965d, PR #46 |
 | 2026-12-07 | B7 deploy | PR #46 merged; no migration | 8c02151 |
 | 2026-12-07 | C2a | ETL foundation: backup/restore, guarded runner, wipe, defaults, phases people/config/time, private report; transforms unit tests; FORKING note on anon/authenticated roles. No migration | 6bab4c3, e01da71, PR #47 |
+| 2026-12-07 | C2a dry-run | Real dump + restore; dry-run fixed: bigint Pipedrive ids cast, error details to a private file, week-only periods merged into their cycle (user decision) (+1 unit test). No migration | fix/c2-etl-merge-periods |

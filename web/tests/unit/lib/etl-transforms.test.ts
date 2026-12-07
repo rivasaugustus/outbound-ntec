@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  cycleEnds, cycleKindOf, cycleStatusOf, displayNameOf, experimentStatusOf, genderOf, latestBy, localYmd, modeOf,
+  cycleEnds, cycleKindOf, mergeWeekPeriods, cycleStatusOf, displayNameOf, experimentStatusOf, genderOf, latestBy, localYmd, modeOf,
   parseRoleOverrides, pendingEmail, roleOfPapel, sizeCode,
 } from "../../../scripts/etl-from-old/lib/transforms";
 
@@ -82,5 +82,19 @@ describe("ETL transforms (mapping.md)", () => {
     expect(sizeCode("51-200 funcionários")).toBe("51_200_funcionarios");
     expect(sizeCode("  ")).toBe("sem_porte");
     expect(pendingEmail("João.S")).toBe("joao.s@pendente.invalid");
+  });
+
+  it("merges week-only periods into the cycle with weeks that contains them", () => {
+    const span = (id: string, startsOn: string, endsOn: string | null, hasWeeks = false, kind = "CYCLE") =>
+      ({ id, code: id, startsOn, endsOn, hasWeeks, kind });
+    const alias = mergeWeekPeriods([
+      span("oficial", "2026-11-09", "2026-11-27", true),
+      span("s1", "2026-11-09", "2026-11-13"),
+      span("s3", "2026-11-23", "2026-11-26"),
+      span("after", "2026-11-25", "2026-12-02"), // runs past the host: stays a cycle
+      span("hacka", "2026-11-10", "2026-11-12", false, "HACKATHON"), // other kind
+      span("open", "2026-11-10", null), // no end: not a week
+    ]);
+    expect([...alias]).toEqual([["s1", "oficial"], ["s3", "oficial"]]);
   });
 });
