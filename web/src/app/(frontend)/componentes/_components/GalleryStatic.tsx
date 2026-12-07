@@ -78,7 +78,7 @@ export function GalleryStatic() {
             <Card attention><b className="text-heading">Marina Coelho</b><div className="text-[13px] text-muted-foreground">atrasado desde 21/11</div></Card>
             <Banner icon={<CircleAlert />}>1 pessoa entrou mas está sem papel.</Banner>
             <Banner tone="info" icon={<Info />}>Seu acesso ainda não foi liberado.</Banner>
-            <div data-testid="avatars" className="flex gap-2"><Avatar memberId="ana" name="Ana Ribeiro" /><Avatar memberId="bruno" name="Bruno Lima" /><Avatar name="Carla Nunes" size="lg" /></div>
+            <div data-testid="avatars" className="flex gap-2"><Avatar memberId="ana" name="Ana Ribeiro" /><Avatar memberId="bruno" name="Bruno Lima" /><Avatar memberId="diego" name="Diego Souza" /><Avatar name="Carla Nunes" size="lg" /></div>
           </div>
         </Panel>
       </div>
