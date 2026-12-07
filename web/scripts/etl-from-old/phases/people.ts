@@ -73,7 +73,8 @@ export async function loadPeople(src: Source, db: Target, report: Report, domain
   // team members who never created an account: a member without login, e-mail to be fixed by the LO
   for (const t of team.filter((x) => !x.user_id || !userIds.has(x.user_id))) {
     const id = randomUUID();
-    const email = pendingEmail(t.login);
+    let email = pendingEmail(t.login);
+    for (let n = 2; people.byEmail.has(email); n++) email = pendingEmail(`${t.login}${n}`); // "João" and "Joao"
     report.warn("Pessoa do time comercial sem conta (e-mail provisório: o GC corrige em Pessoas e papéis)", `${t.nome} (${t.login}) → ${email}`);
     rows.push({
       id, email, displayName: t.nome.trim() || t.login, gender: "SEM_ARTIGO", login: t.login.trim(), aliases: (t.apelidos ?? []).filter(Boolean),

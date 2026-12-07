@@ -86,6 +86,12 @@ export async function loadTime(src: Source, db: Target, report: Report, people: 
       add(currentCycleId, memberId, roles);
     }
   }
+  // open question for the user: period_members makes everyone HUNTER; papel adds CN etc. on top
+  if (currentCycleId) for (const r of roster.values()) {
+    if (r.cycleId === currentCycleId && r.roles.has("HUNTER") && (["CN", "LO", "GC"] as Role[]).some((x) => r.roles.has(x))) {
+      report.warn("Ciclo atual: HUNTER junto com CN/LO/GC (confirmar com o Augustus)", `${r.memberId}: ${[...r.roles].join("+")}`);
+    }
+  }
   await db.cycleMember.createMany({ data: [...roster.values()].map((r) => ({ cycleId: r.cycleId, memberId: r.memberId, roles: [...r.roles], ...(r.joinedAt && { joinedAt: r.joinedAt }) })) });
   report.count("Participações em ciclos (cycle_member)", roster.size);
 
@@ -107,6 +113,11 @@ export async function loadTime(src: Source, db: Target, report: Report, people: 
     }
   }
   report.count("Semanas (week)", weekIds.size);
+  const range = new Map(ended.map((c) => [c.id, c]));
+  for (const s of safras.filter((x) => weekIds.has(x.id))) {
+    const c = range.get(s.period_id)!;
+    if (s.inicio < c.startsOn || (c.endsOn && s.fim > c.endsOn)) report.warn("Semana fora das datas do ciclo (o LO ajusta em Ciclos)", `${c.code} S${s.numero} ${s.inicio}–${s.fim} (ciclo ${c.startsOn}–${c.endsOn ?? "sem fim"})`);
+  }
 
   // ── team AT target (goals without user and group) → weeks of the current cycle
   const goals = await src.rows<{ ats_semana: number | null; updated_at: Date }>(`SELECT ats_semana, updated_at FROM public.goals WHERE user_id IS NULL AND group_id IS NULL`);

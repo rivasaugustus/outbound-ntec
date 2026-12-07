@@ -15,6 +15,7 @@
 - None.
 
 ## Open questions for the user
+- C2 (to settle on the first real ETL report): in the current cycle, `period_members` makes every participant a HUNTER and `time_comercial.papel` adds CN etc. on top (e.g. HUNTER+CN). Should a CN/LO/GC who was auto-joined to the active period keep HUNTER (shows in Alocação and Hunter da Semana) or get only the `papel` role? The report lists every such mix.
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
