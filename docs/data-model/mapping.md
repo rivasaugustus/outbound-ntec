@@ -103,7 +103,7 @@ criado: 2026-11-29
 | `contacts.id` | `approach.id` (mesmo id) | Preserva o vínculo `ats.contact_id` → `at.approachId`. |
 | `contacts.name` | `contact.name` + `nameKey` | Contatos com o mesmo nome + empresa **reaproveitam** um único `contact` (B6). |
 | `contacts.company_id` | `contact.companyId` (empresa da prospecção) + `approach.companyProspectionId` | |
-| `contacts.company` (texto), `company_gender` | ✂ ou ⚠ | Se `company_id` for nulo, cria-se `company` + `company_prospection` a partir do texto (setor "Não classificado", ⚠ lista para o LO). |
+| `contacts.company` (texto), `company_gender` | ⚠ | Se `company_id` for nulo: o texto é ligado à empresa de mesmo `nameKey`; senão cria-se `company` (setor "Não classificado", ⚠ lista para o LO) + `company_prospection` do hunter do contato (decisão do usuário 2026-12-07). Texto vazio → contato "sem empresa". |
 | `contacts.sector` (texto livre antigo) | ✂ | Fica no dump. O setor vem da empresa (B19). |
 | `SECTOR_PAIN` (código, dor por área do contato: TI, RH…) | ✂ | Não migra: a dor agora é por setor da empresa (`sector.pain`, A3b) e começa vazia; o LO preenche em Setores e portes. |
 | `contacts.job_title`, `headline`, `phone` | `contact.jobTitle`, `headline`, `phone` | |
@@ -115,7 +115,7 @@ criado: 2026-11-29
 | `contacts.connected_at` | `approach.connectedOn` | |
 | `contacts.step1_date` | `approach.cadenceStartOn` | |
 | `contacts.sent1_at..sent5_at` | `touch` (um por passo preenchido, `round = 1`: step, canal de `STEPS`, `sentAt`, `sentOn`) | `plannedOn` é recalculado com o motor novo (`lib/outbound/cadence.ts`: data encadeada pelo envio real do passo anterior, em dias úteis com feriados); `isLate = sentOn > plannedOn` (decisão 2026-12-05, A3a). Passo de WhatsApp vazio com `sem_whatsapp` **não** vira linha: o motor calcula esses passos como "não se aplica" a partir de `contact.noWhatsapp` (uma linha `skipped` encadearia do dia da migração). `templateId` é ⚠ desconhecido no histórico (fica nulo, exceto o toque de origem da resposta, abaixo). |
-| `contacts.status` | `approach.status` + `closeReason` | aguardando→WAITING; em_cadencia→IN_CADENCE; respondeu+positiva sem AT→CONVERSATION; respondeu+negativa→DONE/NEGATIVE_REPLY; respondeu sem tipo→CONVERSATION ⚠; com AT→AT_BOOKED; concluido→DONE/CADENCE_FINISHED; descartado→DISCARDED. |
+| `contacts.status` | `approach.status` + `closeReason` | aguardando→WAITING; em_cadencia→IN_CADENCE; respondeu+positiva sem AT→CONVERSATION; respondeu+negativa→DONE/NEGATIVE_REPLY; respondeu sem tipo→CONVERSATION ⚠; com AT→AT_BOOKED; concluido→DONE/CADENCE_FINISHED; descartado→DISCARDED. Prioridade (C2b): descartado › AT (`ats` ou `at_marcada_em`) › resposta › status. **Resposta sem data** (antes de 15/11, quando `respondeu_em` passou a existir) → POSITIVE no dia do último envio (decisão do usuário 2026-12-07); `lead_em` e `at_marcada_em` também geram uma resposta POSITIVE quando não houver outra. Passo vazio antes de um enviado → toque `skipped` (exceto WhatsApp de "sem WhatsApp"). Início da rodada = `step1_date`, senão o primeiro envio. |
 | `contacts.respondeu_em`, `resposta_tipo`, `resposta_etapa` | `contact_response` (round 1: respondedOn, kind, originStep) | O app antigo não tinha rodadas: todo o histórico é rodada 1. |
 | `contacts.resposta_modelo` | `touch.templateId` do passo `resposta_etapa` (por `code`) | ⚠ Quando o code não for encontrado, fica nulo. |
 | `contacts.retomar_em`, `retomar_motivo`, `retomada_marcada_em`, `retomado_em` | `resumption` (resumeOn, reason, createdAt, resumedAt) | |

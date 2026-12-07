@@ -1,15 +1,14 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (C2a #47 merged; first real dry-run passes on `fix/c2-etl-merge-periods`).
-- **Current step:** C2 (data import). C2a merged (#47). The real old DB was dumped and restored locally (18 auth users, 35 tables; 25 expected restore errors: FKs to auth.users and RLS policies using auth.uid()). The first real dry-run into `outbound_dev` passes after the fix PR (bigint ids, overlapping Mc Leadinho periods merged). C1 done with a local Postgres.
-- **Last completed:** C2a: `web/scripts/etl-from-old/` with the backup (`pg_dump` → `~/Documents/outbound-backups/`, mode 600) and local restore `outbound_old`; the guarded runner (local target only unless `--cutover`; reads only `web/.env.dev`; own PrismaClient); the wipe (keeps logins); NTec defaults; phases people/config/time; the ⚠ report (written to the backups folder, console shows counts only); unit tests for the transforms. A smoke run against a fake old schema loaded everything and reported every planted problem.
+- **Updated:** 2026-12-07 (C2a #47 + #48 merged; C2b PR open).
+- **Current step:** C2 (data import). C2a merged (#47, #48). C2b (prospection) done in code on `feat/c2b-prospection` (no migration); the dry-run into local `outbound_dev` loads everything.
+- **Last completed:** C2b: `phases/prospection.ts` + pure rules `lib/prospection.ts` (status, response, touches via the cadence engine). Dry-run: 656 companies (509 created in "Não classificado" from typed names), 708 prospections, 4,087 contacts, 4,095 approaches, 11,095 touches (10,978 sent = old app; 114 skipped gaps), 421 replies (328 positive), 2 resumptions. Also carries `0a42d8f` (role overrides on placeholder e-mails, local DB fallback), which missed the #48 merge.
 - **Next action (resume checklist):**
-  1. User: merge PR #48 (no migration). The dry-run with `ETL_ROLE_OVERRIDES` passes: current cycle 6 HUNTER, 3 CN, 1 LO+CN, 2 GC. Vercel env vars all set by the user (2026-12-07).
-  2. C2b (prospection: contacts/companies use `time.cycleOf` so merged periods land in Oficial), C2c (ATs, mirror, snapshots: snapshots of the merged week periods go to Oficial's weeks by date), C2d (caches, comparison, relink), each its own PR.
-  3. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
-  4. Later (C3): register the Pipedrive webhook + skill cutover. (Vercel env vars set by the user 2026-12-07.)
-  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: merge the C2b PR (no migration). Then C2c (ATs + at_event + at_pipedrive_activity, IMPORT ATs for `at_marcada_em` without an `ats` row, the Pipedrive mirror, snapshots: merged week periods' snapshots go to Oficial's weeks by date), then C2d (caches incl. `lastActivityAt`, comparison per cycle/hunter, relink logins), each its own PR.
+  2. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
+  3. Later (C3): register the Pipedrive webhook + skill cutover. (Vercel env vars set by the user 2026-12-07.)
+  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -18,6 +17,7 @@
 - Which database does the Vercel preview use? If it is the real Supabase, data created there while testing is real (asked since B2a, still unanswered).
 
 ## Notes
+- User decisions 2026-12-07 (C2b): contacts without `company_id` → the typed name becomes a company in "Não classificado" (prospected by the contact's hunter; the LO classifies ~509); undated old replies (211, before 2026-11-15) → POSITIVE on the last send (raises Hacka/Mc Leadinho reply rates vs the old dashboards, which ignored them). Contacts are reused by name only when they have a company.
 - User decision 2026-12-07 (C2, first real report): the old "Mc Leadinho", "Semana 2" and "Semana 3 (+provas)" periods (week-only, inside "Mc Leadinho (Oficial)", which holds S1–S3) are **merged into Oficial** (`mergeWeekPeriods`): their contacts, companies and members go to it, their snapshots map to its weeks. The HUNTER+CN question is moot: the real data has no mixes (6 HUNTER, 5 CN in the current cycle).
 - User answers 2026-12-07 (C2): the new app's live DB has **only test data**, so the cutover may wipe and reload the domain tables (logins `user`/`account`/`session` are kept and members relinked by e-mail). Old-app admins: the user **named the roles per person** in the current cycle (one LO+CN, two GC); the list lives in `web/.env.dev` as `ETL_ROLE_OVERRIDES` (kept out of git: personal e-mails).
 - User answers 2026-12-07 (A6): 1-hour slots; copied text "terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"; a CN without calendar access is unavailable; OK to add the free/busy scope and re-login everyone. Data import: the old app stays in use, so the ETL only reads the old DB and must be re-runnable (second migration at the cutover).
@@ -109,3 +109,4 @@
 | 2026-12-07 | C2a | ETL foundation: backup/restore, guarded runner, wipe, defaults, phases people/config/time, private report; transforms unit tests; FORKING note on anon/authenticated roles. No migration | 6bab4c3, e01da71, PR #47 |
 | 2026-12-07 | C2a dry-run | Real dump + restore; dry-run fixed: bigint Pipedrive ids cast, error details to a private file, week-only periods merged into their cycle (user decision) (+1 unit test). No migration | fix/c2-etl-merge-periods |
 | 2026-12-07 | C2a dry-run | Role overrides: an override e-mail whose local part is a pending login replaces the `@pendente.invalid` placeholder; empty DIRECT_URL in .env.dev falls back to local outbound_dev | PR #48 |
+| 2026-12-07 | C2b | Prospection phase: companies + typed-name companies, contacts/approaches/touches/responses/resumptions; pure rules + 10 unit tests; dry-run sends = old (10,978). No migration | feat/c2b-prospection |
