@@ -1,15 +1,14 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (B6d PR #40 merged; A5e PR #41 rebased on it; B1c expanded in the plan).
-- **Current step:** A5e done (PR `feat/a5e-freeze-ab-members` → `dev`, **migration** `20261206000100_week_score_experiment_member`), on top of B6d (PR #40, merged). Next: B6e Testes A/B screen, then the "Fechar semana" button in Competição.
-- **Last completed:** A5e (user answers 2026-12-06): the LO closes each Competição week after its Sunday (frozen ranking with the weights of that moment, reopen while the cycle is open, both in audit_log); closed weeks read the freeze in Competição, the ranking CSV and the Painel Q2. A/B tests are set up before allocating: hunters per variant in `experiment_member` (backfilled from allocations), allocations (new and copied) get the variant from it; no more 400 for a hunter without allocation.
+- **Updated:** 2026-12-07 (PR #41 merged, migration 20261206000100 applied; B6e PR open).
+- **Current step:** B6e done (PR `feat/b6e-testes-ab` → `dev`, no migration). B6 complete. Next: the next unchecked item in plan order.
+- **Last completed:** B6e: Testes A/B screen (`/testes-ab`: variants side by side with rates and leader, small-sample warning, conclusion; LO creates/edits with hunters chosen before allocating, status, delete) and Competição week close ("Fechar semana" / "Reabrir" for the LO, status line per week, WeightsDialog copy). Every planned screen is built; the under-construction catch-all has no routes left.
 - **Next action (resume checklist):**
-  1. User: review/merge B6d (PR #40, no migration) and A5e (migration). After A5e merges: agent applies `prisma migrate deploy` from `web/`.
-  2. Agent: rebase whichever PR merges second on `dev`. Both touch PLAN/STATE **and code** (`services/metrics/index.ts`, `tests/integration/services/metrics.test.ts`): after resolving, rerun the full unit + integration suite and the `hunters-competicao` e2e before pushing.
-  3. Agent: B6e (`feat/b6e-testes-ab`): Testes A/B screen (hunters chosen before allocating; `missing` shown as "recebe a variante quando for alocado"). Competição: "Fechar semana"/"Reabrir" for the LO; a "fechada" mark with who and when; a hint on past weeks not closed yet ("ainda muda até o LO fechar"); new WeightsDialog copy (new weights change only open weeks).
-  4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
-  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: review/merge the B6e PR (no migration).
+  2. Agent: next unchecked item in PLAN order (B1c Google photo avatar is planned, no migration; A6/B7 calendar; C1–C4).
+  3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
+  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -93,3 +92,5 @@
 | 2026-12-06 | B6d | Hunters screen (/hunters: week table with Situação, replies (pos.), drawer with weekly evolution) and Competição screen (/competicao: hero, cycle ranking bars, per-week table, weights + LO dialog, CSV links); week API adds replies/positive per hunter; Situação rule shared in lib/goal-signal; spec §6 columns in the week table (raw and smoothed rate); Testes A/B split to B6e (+14 unit, +4 e2e) | 3a40164, PR #40 |
 | 2026-12-06 | A5e | Week close for Competição (week_score + week_score_row, POST/DELETE /api/metrics/competition/weeks/:weekId/close, LO, audit_log; frozen in Competição, CSV, Painel Q2) and experiment_member (A/B set up before allocating; backfill; composite FK); migration 20261206000100 (+5 tests, 6 rewritten) | 4221097, PR #41 |
 | 2026-12-07 | plan | B1c expanded (user request): Google account photo everywhere Initials is used, refreshed at every login (`overrideUserInfoOnSignIn`), `GET /api/members/avatars` + `Avatar` with initials fallback; no migration. Order unchanged | (this commit) |
+| 2026-12-07 | A5e deploy | PR #41 merged; migration 20261206000100_week_score_experiment_member applied (migrate status clean; diff only shows the raw integrity objects of integrity.sql) | e374796 |
+| 2026-12-07 | B6e | Testes A/B screen (/testes-ab: cards with variants, rates, leader, small sample, conclusion; LO create/edit/status/delete, hunters before allocating) + Competição Fechar/Reabrir semana with confirmation and status line, WeightsDialog copy; B6 complete (+8 unit, +3 e2e) | (pending) |

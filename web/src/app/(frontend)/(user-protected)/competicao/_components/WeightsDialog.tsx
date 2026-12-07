@@ -27,7 +27,7 @@ export function WeightsDialog({ config, onClose, onSave }: { config: HunterScore
     try { await onSave(parsed.config); onClose(); } catch { /* toast */ } finally { setBusy(false); }
   };
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title="Editar pesos" description="A nova regra recalcula todas as semanas da competição, inclusive as que já fecharam."
+    <Dialog open onOpenChange={(o) => !o && onClose()} title="Editar pesos" description="Os novos pesos valem para as semanas abertas. Semanas que o LO já fechou mantêm os pesos do fechamento."
       footer={<><Button variant="secondary" onClick={onClose}>Cancelar</Button><Button disabled={!("config" in parsed) || busy} onClick={submit}>Salvar pesos</Button></>}>
       <div className="grid gap-3 sm:grid-cols-2">
         {FIELDS.map((x) => (

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { countsLine, csvLinks, fromForm, heroWeek, rankingBars, toForm, weekName, weeksLine, weightItems } from "@/frontend/(user-protected)/competicao/_utils/competicao";
+import { closeConfirmText, countsLine, csvLinks, fromForm, heroWeek, pendingText, rankingBars, toForm, weekName, weekStatus, weeksLine, weightItems } from "@/frontend/(user-protected)/competicao/_utils/competicao";
 import { DEFAULT_HUNTER_SCORE } from "@/lib/outbound/hunter-score";
 import { SAMPLE_COMPETITION } from "@/frontend/componentes/_components/GalleryCompeticao";
 
@@ -43,5 +43,21 @@ describe("weights form", () => {
     expect(fromForm({ ...f, tBar: "1,2" })).toHaveProperty("error");
     expect(fromForm({ ...f, tBar: "0" })).toHaveProperty("error");
     expect(fromForm({ ...f, capP: "1,5" })).toHaveProperty("error");
+  });
+});
+
+describe("week close (A5e)", () => {
+  const [s1, s2] = SAMPLE_COMPETITION.weeks;
+  it("status: closed (who, when), past and open, running", () => {
+    expect(weekStatus(s1)).toEqual({ tone: "ok", text: "Fechada por Lia Moura em 15/12: resultado oficial, não muda mais." });
+    expect(weekStatus(s2).tone).toBe("warn");
+    expect(weekStatus({ closed: null, closable: false, partial: true }).text).toBe("Semana em andamento: a nota ainda muda.");
+  });
+  it("pending in the week's tense; the confirmation says what stays out", () => {
+    expect(pendingText(s2)).toBe("1 AT passada sem resultado fica fora de agendadas e realizadas até o resultado chegar.");
+    expect(pendingText({ ...s1, pending: 2 })).toBe("2 ATs estavam sem resultado no fechamento e ficaram fora de agendadas e realizadas.");
+    expect(pendingText(s1)).toBeNull();
+    expect(closeConfirmText(s2)).toContain("1 AT ainda está sem resultado e fica fora de agendadas e realizadas para sempre");
+    expect(closeConfirmText({ number: 1, pending: 0 })).toBe("O ranking de S01 fica congelado com os pesos atuais. Dá para reabrir enquanto o ciclo estiver aberto.");
   });
 });

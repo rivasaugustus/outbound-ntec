@@ -1,4 +1,4 @@
-import { ddmm } from "@/lib/date-only";
+import { ddmm, ddmmAt } from "@/lib/date-only";
 import { fmtRate, fmtScore, type HunterScoreConfig } from "@/lib/outbound/hunter-score";
 import type { Competition, CompetitionWeek, Counts, CycleRow } from "../actions/competicao";
 
@@ -66,3 +66,22 @@ export const csvLinks = (cycleId: string) => [
 ];
 
 export const hasData = (c: Competition) => c.weeks.some((w) => w.ranking.length > 0);
+
+/** Where a week stands (A5e): frozen by the LO, past and still open, or running. */
+export function weekStatus(w: Pick<CompetitionWeek, "closed" | "closable" | "partial">): { tone: "ok" | "warn" | "neutral"; text: string } {
+  if (w.closed) return { tone: "ok", text: `Fechada${w.closed.by ? ` por ${w.closed.by}` : ""} em ${ddmmAt(w.closed.at)}: resultado oficial, não muda mais.` };
+  if (w.closable) return { tone: "warn", text: "Semana passada, ainda aberta: o resultado muda até o LO fechar." };
+  return { tone: "neutral", text: w.partial ? "Semana em andamento: a nota ainda muda." : "Semana aberta." };
+}
+
+/** The pending note, in the week's tense. */
+export function pendingText(w: Pick<CompetitionWeek, "closed" | "pending">) {
+  if (!w.pending) return null;
+  return w.closed
+    ? `${plural(w.pending, "AT estava sem resultado no fechamento e ficou", "ATs estavam sem resultado no fechamento e ficaram")} fora de agendadas e realizadas.`
+    : `${plural(w.pending, "AT passada sem resultado fica", "ATs passadas sem resultado ficam")} fora de agendadas e realizadas até o resultado chegar.`;
+}
+
+/** Confirmation before freezing: what stays out for good. */
+export const closeConfirmText = (w: Pick<CompetitionWeek, "number" | "pending">) =>
+  `O ranking de ${wk(w.number)} fica congelado com os pesos atuais.${w.pending ? ` ${plural(w.pending, "AT ainda está", "ATs ainda estão")} sem resultado e ${w.pending === 1 ? "fica" : "ficam"} fora de agendadas e realizadas para sempre. Registre os desfechos antes, se puder.` : ""} Dá para reabrir enquanto o ciclo estiver aberto.`;

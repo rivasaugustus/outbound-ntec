@@ -13,6 +13,7 @@ import { GalleryPainel } from "./_components/GalleryPainel";
 import { GalleryEvolucao } from "./_components/GalleryEvolucao";
 import { GalleryHunters } from "./_components/GalleryHunters";
 import { GalleryCompeticao } from "./_components/GalleryCompeticao";
+import { GalleryTestesAb } from "./_components/GalleryTestesAb";
 import { GalleryInicio } from "./_components/GalleryInicio";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
@@ -37,6 +38,7 @@ export default function ComponentesPage() {
       <GalleryEvolucao />
       <GalleryHunters />
       <GalleryCompeticao />
+      <GalleryTestesAb />
       <GalleryContatos />
       <GalleryProspeccao />
       <GalleryCadencia />
