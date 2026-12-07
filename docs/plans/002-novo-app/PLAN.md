@@ -116,7 +116,7 @@ Per screen:
   - switch the skill URL, the Pipedrive webhook and the CSV links;
   - hunters log in with Google;
   - old app read-only for one cycle.
-- [ ] **C4** `docs/FORKING.md` (env, org_config, seed, branding); close the plan.
+- [ ] **C4** `docs/FORKING.md` (env, org_config, seed, branding); close the plan. Draft ✅ 2026-12-07 (written while A6/B7 wait on the user); revisit after C3 (cutover steps, anything A6 adds to the env/OAuth scopes), then close the plan.
 
 ## Verification
 - Brief: self-contained, every screen/role, all B1–B27 rules and the 12 questions, no real personal data.
