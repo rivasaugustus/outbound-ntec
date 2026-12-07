@@ -20,3 +20,8 @@ export function sourceClient(url: string): Source {
     close: () => c.$disconnect(),
   };
 }
+
+/** createMany in parts, so a big load stays under the driver's parameter limit. */
+export async function chunked<T>(rows: T[], write: (part: T[]) => Promise<unknown>, size = 1000) {
+  for (let i = 0; i < rows.length; i += size) await write(rows.slice(i, i + size));
+}

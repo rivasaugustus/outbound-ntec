@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Source, Target } from "../lib/db";
+import { chunked, type Source, type Target } from "../lib/db";
 import type { Report } from "../lib/report";
 import type { People } from "./people";
 import type { Config } from "./config";
@@ -30,12 +30,6 @@ type OldContactRow = {
 
 const day = (ymd: string) => new Date(`${ymd}T00:00:00Z`);
 const UNCLASSIFIED = "Não classificado";
-const CHUNK = 1000;
-
-async function chunked<T>(rows: T[], write: (part: T[]) => Promise<unknown>) {
-  for (let i = 0; i < rows.length; i += CHUNK) await write(rows.slice(i, i + CHUNK));
-}
-
 export async function loadProspection(src: Source, db: Target, report: Report, people: People, config: Config, time: Time) {
   const weeks = await db.week.findMany({ select: { id: true, cycleId: true, startsOn: true, endsOn: true } });
   const ymd = (d: Date) => d.toISOString().slice(0, 10);

@@ -37,6 +37,9 @@ O dump e o relatório têm dados pessoais. Os dois vão para `~/Documents/outbou
 | 1 | `phases/people.ts` | `member`, com o mesmo id do app antigo. Pessoas do time sem conta recebem um e-mail provisório `@pendente.invalid`. |
 | 2 | `phases/config.ts` | Setores (mesmos ids), portes, mensagens (uma ativa por passo/setor/persona), feriados e metas de tempo por etapa. |
 | 3 | `phases/time.ts` | Ciclos (mesmo id do período), participações, semanas (mesmo id da safra), meta de ATs da equipe, alocações e testes A/B (só o registro). |
-| C2b–C2d | (a fazer) | Prospecção, ATs e espelho do Pipedrive, snapshots, caches, comparação e religar os logins. |
+| 4 | `phases/prospection.ts` | Empresas (juntadas por `nameKey`), prospecções, contatos, abordagens (mesmo id do contato antigo), toques, respostas e retomadas. |
+| 5 | `phases/ats.ts` | Espelho do Pipedrive (cards, etapas, tasks, webhooks dos últimos 90 dias); `ats` + `at_eventos` (mesmos ids) + tasks da AT; uma AT `IMPORT` por contato com `at_marcada_em` sem linha em `ats`, ligada ao card só quando o título tem exatamente a empresa e o prospect. |
+| 6 | `phases/snapshots.ts` | `period_snapshots` → `cycle_snapshot` dos ciclos encerrados. As semanas do ciclo aberto não entram: o LO as fecha no app novo. |
+| C2d | (a fazer) | Caches, comparação e religar os logins. |
 
-As regras puras ficam em `lib/transforms.ts`, testadas em `tests/unit/lib/etl-transforms.test.ts`.
+As regras puras ficam em `lib/transforms.ts`, `lib/prospection.ts` e `lib/ats.ts`, testadas em `tests/unit/lib/etl-*.test.ts`.
