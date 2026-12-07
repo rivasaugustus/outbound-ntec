@@ -9,7 +9,8 @@ import { Badge, Banner, Field, Panel, Select, Textarea } from "@/components/app/
 import { VariantCard } from "./VariantCard";
 
 export type CardActions = {
-  onEdit: () => void; onDelete: () => void;
+  /** absent in a closed cycle (weeks and hunters are locked; status and conclusion stay editable) */
+  onEdit?: () => void; onDelete: () => void;
   onSave: (patch: { status?: ExperimentStatus; conclusion?: string | null }) => Promise<void>;
 };
 
@@ -34,7 +35,7 @@ export function ExperimentCard({ e, actions }: { e: Experiment; actions?: CardAc
               <Select aria-label={`Status de ${e.name}`} className="h-8 w-auto" value={e.status} disabled={busy} onChange={(ev) => save({ status: ev.target.value as ExperimentStatus })}>
                 {(Object.keys(STATUS) as ExperimentStatus[]).map((s) => <option key={s} value={s}>{STATUS[s].label}</option>)}
               </Select>
-              {e.status !== "FINISHED" && <Button variant="outline" size="sm" onClick={actions.onEdit}><Pencil />Editar</Button>}
+              {e.status !== "FINISHED" && actions.onEdit && <Button variant="outline" size="sm" onClick={actions.onEdit}><Pencil />Editar</Button>}
               <Button variant="ghost" size="icon" aria-label={`Excluir ${e.name}`} onClick={actions.onDelete}><Trash2 /></Button>
             </>
           ) : <Badge tone={STATUS[e.status].tone}>{STATUS[e.status].label}</Badge>}

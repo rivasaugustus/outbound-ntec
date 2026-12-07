@@ -20,6 +20,7 @@ export default function TestesAbPage() {
   const cycleId = period.cycle?.id;
   const list = useExperiments(cycleId);
   const isLo = me.isAdmin || me.roles.includes("LO");
+  const openCycle = period.cycle?.status !== "CLOSED"; // a closed cycle keeps its tests' weeks and hunters
   const cycle = useCycle(isLo ? cycleId ?? null : null);
   const people = useCyclePeople(isLo ? cycleId ?? null : null);
   const [dialog, setDialog] = useState<{ editing: Experiment | null } | null>(null);
@@ -41,7 +42,7 @@ export default function TestesAbPage() {
     } catch (e) { report(e); throw e; }
   };
   const actionsFor = (e: Experiment) => isLo ? {
-    onEdit: () => setDialog({ editing: e }),
+    onEdit: openCycle ? () => setDialog({ editing: e }) : undefined,
     onDelete: () => setRemoving(e),
     onSave: async (patch: { status?: Experiment["status"]; conclusion?: string | null }) => {
       try { await updateExperiment(e.id, patch); toast.success("Teste salvo."); await list.mutate(); } catch (err) { report(err); throw err; }
@@ -53,7 +54,7 @@ export default function TestesAbPage() {
       <PageHeader
         title="Testes A/B"
         sub="Mesma cadência, mensagens diferentes. Decidem a taxa de resposta, as respostas positivas e as ATs."
-        actions={isLo && cycleId && <Button variant="light" onClick={() => setDialog({ editing: null })} disabled={!weeks.length}><Plus />Criar teste</Button>}
+        actions={isLo && cycleId && openCycle && <Button variant="light" onClick={() => setDialog({ editing: null })} disabled={!weeks.length}><Plus />Criar teste</Button>}
       />
       {list.error ? <ErrorState onRetry={() => list.mutate()} />
         : !list.data ? <LoadingState rows={4} />

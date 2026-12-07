@@ -6,9 +6,10 @@
 - **Last completed:** B6e: Testes A/B screen (`/testes-ab`: variants side by side with rates and leader, small-sample warning, conclusion; LO creates/edits with hunters chosen before allocating, status, delete) and Competição week close ("Fechar semana" / "Reabrir" for the LO, status line per week, WeightsDialog copy). Every planned screen is built; the under-construction catch-all has no routes left.
 - **Next action (resume checklist):**
   1. User: review/merge the B6e PR (no migration).
-  2. Agent: next unchecked item in PLAN order (B1c Google photo avatar is planned, no migration; A6/B7 calendar; C1–C4).
-  3. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  2. Agent: **B1c** (`feat/b1c-google-photo`): Google account photo as the avatar, as specified in PLAN (no migration, nothing needed from the user). Chosen because A6 (and B7, which depends on it) is blocked on the user (below).
+  3. User, before A6/B7 can start: (a) slot length for the available times; (b) the exact copied-text format; (c) what to show for a CN who hasn't granted calendar access yet; (d) adding the Google Calendar read scope (free/busy) to the OAuth consent screen of the Google Cloud project, and re-login of everyone to grant it.
+  4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
+  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -93,4 +94,4 @@
 | 2026-12-06 | A5e | Week close for Competição (week_score + week_score_row, POST/DELETE /api/metrics/competition/weeks/:weekId/close, LO, audit_log; frozen in Competição, CSV, Painel Q2) and experiment_member (A/B set up before allocating; backfill; composite FK); migration 20261206000100 (+5 tests, 6 rewritten) | 4221097, PR #41 |
 | 2026-12-07 | plan | B1c expanded (user request): Google account photo everywhere Initials is used, refreshed at every login (`overrideUserInfoOnSignIn`), `GET /api/members/avatars` + `Avatar` with initials fallback; no migration. Order unchanged | (this commit) |
 | 2026-12-07 | A5e deploy | PR #41 merged; migration 20261206000100_week_score_experiment_member applied (migrate status clean; diff only shows the raw integrity objects of integrity.sql) | e374796 |
-| 2026-12-07 | B6e | Testes A/B screen (/testes-ab: cards with variants, rates, leader, small sample, conclusion; LO create/edit/status/delete, hunters before allocating) + Competição Fechar/Reabrir semana with confirmation and status line, WeightsDialog copy; B6 complete (+8 unit, +3 e2e) | (pending) |
+| 2026-12-07 | B6e | Testes A/B screen (/testes-ab: cards with variants, rates, leader, small sample, conclusion; LO create/edit/status/delete, hunters before allocating) + Competição Fechar/Reabrir semana with confirmation and status line (opens on the week waiting to be closed; closing weights shown when they differ), WeightsDialog copy; reshaping hidden in a closed cycle; B6 complete (+11 unit, +3 e2e) | (pending) |

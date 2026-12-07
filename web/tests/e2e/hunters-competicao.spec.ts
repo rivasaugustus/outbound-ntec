@@ -39,8 +39,9 @@ test('competicao: hero, cycle ranking, week results and the weights dialog', asy
   const ranking = sec.getByRole('list', { name: 'Ranking do ciclo' })
   await expect(ranking.getByRole('listitem').first()).toContainText('Bruno Lima')
   await expect(ranking.getByRole('listitem').first()).toContainText('30,6')
-  // latest week first; switch to S01
+  // opens on the week waiting for the LO (S02), not on the one that just started (S03, still in the picker)
   await expect(sec.getByRole('table', { name: 'Ranking de S02' })).toBeVisible()
+  await expect(sec.getByRole('combobox', { name: 'Semana' }).locator('option', { hasText: 'S03' })).toHaveCount(1)
   const s1 = sec.getByRole('table', { name: 'Ranking de S01' })
   await expect(async () => {
     await sec.getByRole('combobox', { name: 'Semana' }).selectOption({ label: 'S01 · 07/12 a 13/12 · Ana Ribeiro · fechada' })
@@ -53,6 +54,7 @@ test('competicao: hero, cycle ranking, week results and the weights dialog', asy
   await expect(s1.getByRole('row').nth(1)).toContainText('16,1')
   // S01 was closed by the LO: official, can be reopened
   await expect(sec.getByRole('status', { name: 'Situação de S01' })).toContainText('Fechada por Lia Moura em 15/12')
+  await expect(sec.getByRole('status', { name: 'Situação de S01' })).toContainText('Pesos do fechamento: M 1,0 · R 1,2 · A 2,5')
   await expect(sec.getByRole('button', { name: 'Reabrir' })).toBeVisible()
   await sec.getByRole('button', { name: 'Editar pesos' }).click()
   const dialog = page.getByRole('dialog', { name: 'Editar pesos' })

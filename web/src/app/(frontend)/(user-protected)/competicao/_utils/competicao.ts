@@ -85,3 +85,19 @@ export function pendingText(w: Pick<CompetitionWeek, "closed" | "pending">) {
 /** Confirmation before freezing: what stays out for good. */
 export const closeConfirmText = (w: Pick<CompetitionWeek, "number" | "pending">) =>
   `O ranking de ${wk(w.number)} fica congelado com os pesos atuais.${w.pending ? ` ${plural(w.pending, "AT ainda está", "ATs ainda estão")} sem resultado e ${w.pending === 1 ? "fica" : "ficam"} fora de agendadas e realizadas para sempre. Registre os desfechos antes, se puder.` : ""} Dá para reabrir enquanto o ciclo estiver aberto.`;
+
+/** The week the table opens on: the latest one waiting for the LO to close it, else the latest week. */
+export const defaultWeek = (weeks: Pick<CompetitionWeek, "weekId" | "closable">[]) =>
+  [...weeks].reverse().find((w) => w.closable)?.weekId ?? weeks.at(-1)?.weekId ?? "";
+
+/** Suffix in the week picker. */
+export const weekTag = (w: Pick<CompetitionWeek, "closed" | "closable">) => (w.closed ? " · fechada" : w.closable ? " · aberta" : "");
+
+/** A closed week computed with other weights than today's: say which (its Pontos and Nota used them). */
+export function closedWeightsText(closed: { config: HunterScoreConfig } | null, current: HunterScoreConfig): string | null {
+  if (!closed) return null;
+  const c = closed.config;
+  const same = (Object.keys(current) as (keyof HunterScoreConfig)[]).every((k) => c[k] === current[k]);
+  if (same) return null;
+  return `Pesos do fechamento: M ${fmtScore(c.wM)} · R ${fmtScore(c.wR)} · A ${fmtScore(c.wA)} · P ${fmtScore(c.wP)} · esperado ${fmtRate(c.tBar)}.`;
+}

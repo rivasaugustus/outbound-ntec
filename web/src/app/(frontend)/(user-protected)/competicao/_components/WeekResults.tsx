@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { fmtF, fmtRate, fmtScore } from "@/lib/outbound/hunter-score";
-import { closeConfirmText, pendingText, weekName, weekStatus, wk } from "../_utils/competicao";
+import { closedWeightsText, closeConfirmText, defaultWeek, pendingText, weekName, weekStatus, weekTag, wk } from "../_utils/competicao";
+import type { HunterScoreConfig } from "@/lib/outbound/hunter-score";
 import type { CompetitionWeek } from "../actions/competicao";
 import { Lock, LockOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,22 +14,23 @@ export type WeekActions = { onClose: (weekId: string) => Promise<void>; onReopen
 const TONE = { ok: "text-ok", warn: "text-warn-text", neutral: "text-muted-foreground" } as const;
 
 /** Hunter da Semana ranking of one week of the cycle (latest first by default). */
-export function WeekResults({ weeks, lo }: { weeks: CompetitionWeek[]; lo?: WeekActions }) {
-  const [id, setId] = useState(weeks.at(-1)?.weekId ?? "");
+export function WeekResults({ weeks, config, lo }: { weeks: CompetitionWeek[]; config: HunterScoreConfig; lo?: WeekActions }) {
+  const [id, setId] = useState(() => defaultWeek(weeks));
   const [confirm, setConfirm] = useState<"close" | "reopen" | null>(null);
   const week = weeks.find((w) => w.weekId === id) ?? weeks.at(-1);
   if (!week) return null;
   const status = weekStatus(week);
   const pending = pendingText(week);
+  const oldWeights = closedWeightsText(week.closed, config);
   return (
     <Panel title="Resultado por semana" description={`Semana de segunda a domingo.${pending ? ` ${pending}` : ""}`}
       actions={(
         <Select aria-label="Semana" className="w-auto" value={week.weekId} onChange={(e) => setId(e.target.value)}>
-          {[...weeks].reverse().map((w) => <option key={w.weekId} value={w.weekId}>{weekName(w)}{w.winner ? ` · ${w.winner.name}` : ""}{w.closed ? " · fechada" : ""}</option>)}
+          {[...weeks].reverse().map((w) => <option key={w.weekId} value={w.weekId}>{weekName(w)}{w.winner ? ` · ${w.winner.name}` : ""}{weekTag(w)}</option>)}
         </Select>
       )}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2" role="status" aria-label={`Situação de ${wk(week.number)}`}>
-        <span className={cn("flex items-center gap-1.5 text-[13px]", TONE[status.tone])}>{week.closed && <Lock className="size-3.5" aria-hidden />}{status.text}</span>
+        <span className={cn("flex items-center gap-1.5 text-[13px]", TONE[status.tone])}>{week.closed && <Lock className="size-3.5" aria-hidden />}{status.text}{oldWeights && <span className="text-muted-foreground"> {oldWeights}</span>}</span>
         {lo && week.closable && <Button size="sm" onClick={() => setConfirm("close")}><Lock />Fechar semana</Button>}
         {lo && week.closed && <Button variant="outline" size="sm" onClick={() => setConfirm("reopen")}><LockOpen />Reabrir</Button>}
       </div>

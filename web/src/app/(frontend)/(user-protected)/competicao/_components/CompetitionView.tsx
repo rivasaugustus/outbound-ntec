@@ -13,7 +13,7 @@ export function CompetitionView({ data, onEditWeights, weekActions }: { data: Co
     <div className="flex flex-col gap-3.5">
       {hero && <WinnerHero week={hero} />}
       <CycleRanking rows={data.ranking} until={ddmm(data.today)} />
-      <WeekResults weeks={data.weeks} lo={weekActions} />
+      <WeekResults weeks={data.weeks} config={data.config} lo={weekActions} />
       <ScoringPanel config={data.config} onEdit={onEditWeights} />
     </div>
   );
