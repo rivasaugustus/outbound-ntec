@@ -38,6 +38,8 @@ test('envios: "Sugerir da agenda" fills the suggested day with the next free slo
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Envios de hoje', exact: true }) })
   const carla = panel.getByRole('article', { name: 'Carla Nunes' })
   await expect(async () => {
+    // the queue opens on the tab with late touches (LinkedIn); Carla is in WhatsApp 1
+    await panel.getByRole('tab', { name: /^WhatsApp 1/ }).click()
     await carla.getByRole('button', { name: 'Sugerir da agenda' }).click()
     // the message now carries the suggestion (the field's card re-renders once it is filled)
     await expect(carla).toContainText('podemos conversar na terça (15/12) às 14h, 15h ou 16h; quarta (16/12) às 9h ou 10h?', { timeout: 2000 })

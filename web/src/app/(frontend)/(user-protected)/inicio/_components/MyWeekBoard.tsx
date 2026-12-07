@@ -33,10 +33,10 @@ export function MyWeekBoard({ late, today, resumptions, followUps, booked }: {
   return (
     <Board label="Minha semana">
       <BoardColumn label="Atrasados" count={late.length} attention={late.length > 0}>
-        {late.length ? <>{late.slice(0, MAX).map((q) => <QueueCard key={q.approachId} q={q} />)}<More n={late.length - MAX} href="/envios" /></> : undefined}
+        {late.length ? <>{late.slice(0, MAX).map((q) => <QueueCard key={`${q.approachId}:${q.step}`} q={q} />)}<More n={late.length - MAX} href="/envios" /></> : undefined}
       </BoardColumn>
       <BoardColumn label="Hoje" count={today.length}>
-        {today.length ? <>{today.slice(0, MAX).map((q) => <QueueCard key={q.approachId} q={q} />)}<More n={today.length - MAX} href="/envios" /></> : undefined}
+        {today.length ? <>{today.slice(0, MAX).map((q) => <QueueCard key={`${q.approachId}:${q.step}`} q={q} />)}<More n={today.length - MAX} href="/envios" /></> : undefined}
       </BoardColumn>
       <BoardColumn label="Retomadas" count={resumptions.length} attention={resumptions.some((r) => r.lateDays > 0)}>
         {resumptions.length ? <>{resumptions.slice(0, MAX).map((r) => (

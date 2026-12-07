@@ -29,9 +29,13 @@ describe("planned dates (chained by the real send day)", () => {
   it("sent on Friday: next step on Monday", () => {
     expect(dates(plan([sent(1, "2026-10-09")]))).toEqual(["2026-10-09", "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15"]);
   });
-  it("a late send in the middle moves the next ones along", () => {
+  it("a late send moves only its own track along (B10b)", () => {
+    // WhatsApp 1 planned 12/10, sent 14/10: WhatsApp 2 moves to 16/10; LinkedIn 2 and 3 keep 13/10 and 15/10
     const p = plan([sent(1, "2026-10-09"), sent(2, "2026-10-14")]);
-    expect(dates(p).slice(2)).toEqual(["2026-10-15", "2026-10-16", "2026-10-19"]);
+    expect(dates(p).slice(2)).toEqual(["2026-10-13", "2026-10-16", "2026-10-15"]);
+    // a late LinkedIn 2 (sent 15/10) moves LinkedIn 3, not WhatsApp 2
+    const q = plan([sent(1, "2026-10-09"), sent(2, "2026-10-12"), sent(3, "2026-10-15")]);
+    expect(dates(q).slice(3)).toEqual(["2026-10-14", "2026-10-19"]);
   });
   it("holiday: Friday 09/10 → WhatsApp 1 on Tuesday 13/10; LinkedIn 1 on a holiday moves to the next business day", () => {
     const hol = new Set(["2026-10-12"]);
@@ -48,20 +52,40 @@ describe("planned dates (chained by the real send day)", () => {
 });
 
 describe("next touch and lateness", () => {
-  it("only the first open step is next; later ones are upcoming", () => {
+  it("each track has its first open step next; later ones are upcoming", () => {
     const p = plan([sent(1, "2026-10-09")], { today: "2026-10-12" });
-    expect(p.steps.map((s) => s.state)).toEqual(["sent", "next", "upcoming", "upcoming", "upcoming"]);
-    expect(p.next).toMatchObject({ step: 2, plannedOn: "2026-10-12", late: false });
+    expect(p.steps.map((s) => s.state)).toEqual(["sent", "next", "next", "upcoming", "upcoming"]);
+    // `next` = the main track's; `nexts` = one per track, main first
+    expect(p.next).toMatchObject({ step: 3, plannedOn: "2026-10-13", late: false });
+    expect(p.nexts.map((n) => [n.step, n.plannedOn])).toEqual([[3, "2026-10-13"], [2, "2026-10-12"]]);
   });
-  it("late = past its own chained date; the send after it is 'cumprido (atrasado)', the following one is on time", () => {
-    // WhatsApp 1 planned 12/10, sent 14/10 → late. LinkedIn 2 planned 15/10 and sent then → on time (andam junto).
-    const p = plan([sent(1, "2026-10-09"), sent(2, "2026-10-14"), sent(3, "2026-10-15")], { today: "2026-10-15" });
-    expect(p.steps.slice(1, 3).map((s) => s.late)).toEqual([true, false]);
-    expect(plan([sent(1, "2026-10-09")], { today: "2026-10-13" }).next?.late).toBe(true);
+  it("WhatsApp 1 waits for LinkedIn 1", () => {
+    const p = plan([], { today: "2026-10-20" });
+    expect(p.steps.map((s) => s.state)).toEqual(["next", "upcoming", "upcoming", "upcoming", "upcoming"]);
+    expect(p.nexts.map((n) => n.step)).toEqual([1]);
+  });
+  it("the round finishes only when both tracks are done", () => {
+    const linkedinDone = plan([sent(1, "2026-10-09"), sent(3, "2026-10-13"), sent(5, "2026-10-15")]);
+    expect(linkedinDone.finished).toBe(false);
+    expect(linkedinDone.next).toMatchObject({ step: 2 });
+    expect(plan([sent(1, "2026-10-09"), sent(2, "2026-10-12"), sent(3, "2026-10-13"), sent(4, "2026-10-14"), sent(5, "2026-10-15")]).finished).toBe(true);
+  });
+  it("late = past its own chained date, main track only; the send after it is on time", () => {
+    // LinkedIn 2 planned 13/10, sent 15/10 → late; LinkedIn 3 planned 19/10 and sent then → on time
+    const p = plan([sent(1, "2026-10-09"), sent(3, "2026-10-15"), sent(5, "2026-10-19")], { today: "2026-10-19" });
+    expect(p.steps.filter((s) => s.channel === "LINKEDIN").map((s) => s.late)).toEqual([false, true, false]);
+    expect(plan([sent(1, "2026-10-09")], { today: "2026-10-14" }).next).toMatchObject({ step: 3, late: true });
+  });
+  it("a WhatsApp touch is never late, open or sent (B10b)", () => {
+    const p = plan([sent(1, "2026-10-09"), sent(2, "2026-10-20")], { today: "2026-10-30" });
+    expect(p.steps[1]).toMatchObject({ state: "sent", late: false });
+    expect(p.nexts.find((n) => n.step === 4)).toMatchObject({ late: false });
+    expect(plan([sent(1, "2026-10-09")], { today: "2026-10-30" }).nexts.find((n) => n.step === 2)).toMatchObject({ late: false });
   });
   it("sending early pulls the next one earlier", () => {
-    // LinkedIn 1 planned 09/10 sent 07/10 (early) → WhatsApp 1 on 08/10.
-    expect(plan([sent(1, "2026-10-07")]).next?.plannedOn).toBe("2026-10-08");
+    // LinkedIn 1 planned 09/10 sent 07/10 (early) → WhatsApp 1 on 08/10, LinkedIn 2 on 09/10.
+    const p = plan([sent(1, "2026-10-07")]);
+    expect(p.nexts.map((n) => [n.step, n.plannedOn])).toEqual([[3, "2026-10-09"], [2, "2026-10-08"]]);
   });
 });
 
@@ -77,10 +101,10 @@ describe("sem WhatsApp and skips", () => {
     expect(p.finished).toBe(true);
     expect(p.next).toBeNull();
   });
-  it("an explicit skip chains from the day it was recorded", () => {
+  it("an explicit skip chains its track from the day it was recorded", () => {
     const p = plan([sent(1, "2026-10-09"), { step: 2, round: 1, sentOn: null, skipped: true, skippedOn: "2026-10-14" }]);
     expect(p.steps[1].state).toBe("skipped");
-    expect(p.next).toMatchObject({ step: 3, plannedOn: "2026-10-15" });
+    expect(p.nexts.map((n) => [n.step, n.plannedOn])).toEqual([[3, "2026-10-13"], [4, "2026-10-16"]]);
   });
 });
 

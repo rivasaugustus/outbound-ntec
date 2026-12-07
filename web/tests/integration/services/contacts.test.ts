@@ -52,23 +52,27 @@ describe("list items", () => {
     expect(args.where.AND).toEqual(expect.arrayContaining([{ responses: { none: {} } }, { contact: { companyId: null } }]));
   });
 
-  it("in-cadence rows carry the next touch from the cadence engine (Próximo envio)", async () => {
+  it("in-cadence rows carry the next touch from the cadence engine (Próximo envio) and the due step of each track", async () => {
     vi.useFakeTimers({ now: new Date("2026-10-13T15:00:00.000Z"), toFake: ["Date"] });
     db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo", companyBlockDays: 90 });
     db.cadenceStep.findMany.mockResolvedValue([
       { step: 1, label: "LinkedIn 1", channel: "LINKEDIN", offsetBusinessDays: 0, active: true },
       { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", offsetBusinessDays: 1, active: true },
+      { step: 3, label: "LinkedIn 2", channel: "LINKEDIN", offsetBusinessDays: 1, active: true },
     ]);
     db.holiday.findMany.mockResolvedValue([]);
     db.approach.count.mockResolvedValue(2);
     const base = { member: { id: "ana", displayName: "Ana" }, week: null, connectedOn: null, importedAt: new Date(), touches: [], responses: [], resumptions: [], contact: { company: null, persona: null, personaSuggested: null, jobTitle: "x", phone: "1", noWhatsapp: false } };
     db.approach.findMany
       .mockResolvedValueOnce([{ ...base, id: "a1", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09") }, { ...base, id: "a2", status: "WAITING", currentRound: 1, cadenceStartOn: null }])
-      .mockResolvedValueOnce([{ id: "a1", memberId: "ana", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false }, touches: [{ id: "t", step: 1, round: 1, sentOn: new Date("2026-10-09"), skipped: false, createdAt: new Date("2026-10-09") }], resumptions: [] }]);
+      .mockResolvedValueOnce([{ id: "a1", memberId: "ana", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: new Date("2026-10-09"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false }, touches: [{ id: "t", step: 1, round: 1, sentOn: new Date("2026-10-08"), skipped: false, createdAt: new Date("2026-10-08") }], resumptions: [] }]);
     const r = await listContacts({ page: 1, pageSize: 50 }, hunter);
     expect(db.approach.findMany.mock.calls[1][0].where).toEqual({ id: { in: ["a1"] } });
-    expect(r.items[0].next).toMatchObject({ step: 2, label: "WhatsApp 1", plannedOn: "2026-10-12", late: true });
+    // LinkedIn 1 sent 08/10: LinkedIn 2 planned 12/10 (late, the main track's); WhatsApp 1 planned 09/10, never late (B10b)
+    expect(r.items[0].next).toMatchObject({ step: 3, label: "LinkedIn 2", plannedOn: "2026-10-12", late: true });
+    expect(r.items[0].dueSteps).toEqual([{ step: 3, late: true }, { step: 2, late: false }]);
     expect(r.items[1].next).toBeNull();
+    expect(r.items[1].dueSteps).toEqual([]);
     vi.useRealTimers();
   });
 

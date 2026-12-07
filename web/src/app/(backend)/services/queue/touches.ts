@@ -4,11 +4,12 @@ import { ApiError, isUniqueViolation, notFound } from "@/utils/api/server/apiErr
 import { resolveTemplate } from "@/lib/outbound/templates";
 import { ymdDate } from "@/lib/outbound/dates";
 import { ddmm } from "@/lib/date-only";
-import { loadCadenceContext, nextTouchOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
+import { isWhatsappTrack } from "@/lib/outbound/cadence";
+import { loadCadenceContext, nextTouchesOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
 import { ownerOnly, type Actor } from "./actor";
 
 // Marking touches (A3). A touch is written only when it is done: plannedOn = its chained planned
-// date at that moment, isLate = sent after it (B10). Each touch stamps the template it used (B9),
+// date at that moment, isLate = sent after it (B10; never for WhatsApp, B10b). Each touch stamps the template it used (B9),
 // extends the company lock (B5), and the last applicable touch closes the approach (CADENCE_FINISHED).
 
 /**
@@ -30,20 +31,21 @@ export async function templatePicker(memberId: string, today: string) {
 type TemplatePick = Awaited<ReturnType<typeof templatePicker>>;
 
 /**
- * The touch row for the approach's next step, sent today, and whether it finishes the round.
- * Throws 409 when the approach isn't in cadence or `step` isn't its next step.
+ * The touch row for one of the approach's due steps (one per track, B10b), sent today, and whether it
+ * finishes the round. Throws 409 when the approach isn't in cadence or `step` isn't due.
  */
 function buildTouch(a: PlanApproach, step: number, ctx: CadenceContext, pick: TemplatePick, now: Date) {
   if (a.status !== "IN_CADENCE") throw new ApiError(409, "Este contato não está em cadência");
   const paused = pendingResumption(a);
   if (paused) throw new ApiError(409, `Este contato tem retomada marcada para ${ddmm(ymdOf(paused.resumeOn))}`);
-  const next = planOf(a, ctx)?.next;
-  if (!next) throw new ApiError(409, "Este contato não tem toque pendente");
-  if (next.step !== step) throw new ApiError(409, `O próximo toque deste contato é ${next.label}`);
+  const nexts = planOf(a, ctx)?.nexts ?? [];
+  if (!nexts.length) throw new ApiError(409, "Este contato não tem toque pendente");
+  const next = nexts.find((n) => n.step === step);
+  if (!next) throw new ApiError(409, `O próximo toque deste contato é ${nexts.map((n) => n.label).join(" ou ")}`);
   const after = planOf({ ...a, touches: [...a.touches, { id: "", step, round: a.currentRound, sentOn: ymdDate(ctx.today), skipped: false, createdAt: now }] }, ctx);
   const data = {
     approachId: a.id, round: a.currentRound, step, channel: next.channel, plannedOn: ymdDate(next.plannedOn),
-    sentAt: now, sentOn: ymdDate(ctx.today), isLate: ctx.today > next.plannedOn, templateId: pick(a, step)?.id ?? null,
+    sentAt: now, sentOn: ymdDate(ctx.today), isLate: next.channel !== "WHATSAPP" && ctx.today > next.plannedOn, templateId: pick(a, step)?.id ?? null,
   };
   return { data, finished: !!after?.finished, nextAfter: after?.next ?? null };
 }
@@ -84,7 +86,7 @@ export async function markFirstTouchSent(approachIds: string[], actor: Actor, no
   const first = ctx.steps.filter((s) => s.active).sort((x, y) => x.step - y.step)[0];
   if (!first) return { marked: [], skipped: rows.length, step: null };
   const pick = await templatePicker(actor.memberId!, ctx.today);
-  const todo = rows.filter((a) => a.status === "IN_CADENCE" && nextTouchOf(a, ctx)?.step === first.step).map((a) => ({ a, ...buildTouch(a, first.step, ctx, pick, now) }));
+  const todo = rows.filter((a) => a.status === "IN_CADENCE" && nextTouchesOf(a, ctx).some((n) => n.step === first.step)).map((a) => ({ a, ...buildTouch(a, first.step, ctx, pick, now) }));
   const prospections = [...new Set(todo.map((x) => x.a.companyProspectionId).filter((id): id is string => !!id))];
   const finished = todo.filter((x) => x.finished).map((x) => x.a.id);
   if (todo.length) {
@@ -98,7 +100,8 @@ export async function markFirstTouchSent(approachIds: string[], actor: Actor, no
 }
 
 /**
- * "Desfazer": only today's touch, the latest of the current round. Reopens an approach the touch
+ * "Desfazer": only today's touch, the latest of its track in the current round (B10b). A main step that
+ * anchors a WhatsApp touch already recorded (LinkedIn 1 → WhatsApp 1) can't be undone. Reopens an approach the touch
  * had closed (CADENCE_FINISHED); a reply or AT recorded since then blocks the undo.
  */
 export async function undoTouch(touchId: string, actor: Actor, now = new Date()) {
@@ -108,8 +111,13 @@ export async function undoTouch(touchId: string, actor: Actor, now = new Date())
   const a = t.approach;
   const ctx = await loadCadenceContext(now);
   if (!t.sentOn || ymdOf(t.sentOn) !== ctx.today) throw new ApiError(409, "Só dá para desfazer um envio no mesmo dia");
-  const latest = Math.max(...a.touches.filter((x) => x.round === a.currentRound).map((x) => x.step));
+  const wa = new Set(ctx.steps.filter(isWhatsappTrack).map((s) => s.step));
+  const round = a.touches.filter((x) => x.round === a.currentRound);
+  const latest = Math.max(...round.filter((x) => wa.has(x.step) === wa.has(t.step)).map((x) => x.step));
   if (t.round !== a.currentRound || t.step !== latest) throw new ApiError(409, "Só dá para desfazer o último toque do contato");
+  const firstWa = Math.min(...wa);
+  const anchor = Math.max(-1, ...ctx.steps.filter((s) => s.active && !wa.has(s.step) && s.step < firstWa).map((s) => s.step));
+  if (t.step === anchor && round.some((x) => wa.has(x.step))) throw new ApiError(409, "Desfaça antes o toque de WhatsApp deste contato");
   const reopens = a.status === "DONE" && a.closeReason === "CADENCE_FINISHED";
   if (a.status !== "IN_CADENCE" && !reopens) throw new ApiError(409, "Este contato já tem uma resposta ou AT registrada");
   await prisma.$transaction(async (tx) => {

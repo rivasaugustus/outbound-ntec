@@ -26,7 +26,7 @@ test('contatos table: selection drives the bulk bar', async ({ page }) => {
 
 test('contact drawer: timeline and the "sem empresa" cadence hint', async ({ page }) => {
   await page.goto('/componentes')
-  await expect(page.getByText('modelo WT01 v2 · cumprido atrasado (previsto 21/11)')).toBeVisible()
+  await expect(page.getByText('modelo IN02 v2 · cumprido atrasado (previsto 21/11)')).toBeVisible()
   await expect(page.getByText('Ciclo 26.1 · Carla Nunes')).toBeVisible()
   await page.locator('#cd-company').selectOption({ label: 'Hospital Santa Aurora' })
   await expect(page.getByText('Ao salvar, a cadência deste contato começa hoje.')).toBeVisible()

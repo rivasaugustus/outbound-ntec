@@ -45,15 +45,16 @@ beforeEach(() => {
 });
 
 describe("markSent", () => {
-  it("writes the next touch: chained plannedOn, late, template of the sector, company lock extended", async () => {
+  it("writes a due touch: chained plannedOn, template of the sector, company lock extended; WhatsApp is never late (B10b)", async () => {
     db.approach.findUnique.mockResolvedValue(approach());
     const r = await markSent({ approachId: "a1", step: 2 }, me, NOW);
     expect(db.touch.create.mock.calls[0][0].data).toMatchObject({
-      approachId: "a1", round: 1, step: 2, channel: "WHATSAPP", plannedOn: D("2026-10-12"), sentOn: D("2026-10-13"), isLate: true, templateId: "saude2",
+      approachId: "a1", round: 1, step: 2, channel: "WHATSAPP", plannedOn: D("2026-10-12"), sentOn: D("2026-10-13"), isLate: false, templateId: "saude2",
     });
     expect(db.companyProspection.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { lastActivityAt: NOW } });
     expect(r.finished).toBe(false);
-    expect(r.next).toMatchObject({ step: 3, plannedOn: "2026-10-14" });
+    // the main track's next is unaffected by the WhatsApp send: LinkedIn 2 from LinkedIn 1 (09/10) + 2
+    expect(r.next).toMatchObject({ step: 3, plannedOn: "2026-10-13" });
     expect(db.approach.update).not.toHaveBeenCalled();
   });
 
@@ -61,7 +62,7 @@ describe("markSent", () => {
     db.approach.findUnique.mockResolvedValue(approach({ memberId: "bia" }));
     await expect(markSent({ approachId: "a1", step: 2 }, me, NOW)).rejects.toMatchObject({ status: 403 });
     db.approach.findUnique.mockResolvedValue(approach());
-    await expect(markSent({ approachId: "a1", step: 3 }, me, NOW)).rejects.toMatchObject({ status: 409, message: "O próximo toque deste contato é WhatsApp 1" });
+    await expect(markSent({ approachId: "a1", step: 4 }, me, NOW)).rejects.toMatchObject({ status: 409, message: "O próximo toque deste contato é LinkedIn 2 ou WhatsApp 1" });
     db.approach.findUnique.mockResolvedValue(approach({ status: "CONVERSATION" }));
     await expect(markSent({ approachId: "a1", step: 2 }, me, NOW)).rejects.toMatchObject({ status: 409 });
   });
@@ -117,8 +118,12 @@ describe("undoTouch", () => {
   it("refuses another day, an older touch, and a contact that already replied", async () => {
     db.touch.findUnique.mockResolvedValue(t({ sentOn: D("2026-10-12") }));
     await expect(undoTouch("t2", me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer um envio no mesmo dia" });
-    db.touch.findUnique.mockResolvedValue(t({ id: "t1", step: 1 }));
+    // an older touch of the same track
+    db.touch.findUnique.mockResolvedValue(t({ id: "t1", step: 1, sentOn: D("2026-10-13") }, { touches: [touch(1, "2026-10-13"), touch(3, "2026-10-13")] }));
     await expect(undoTouch("t1", me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer o último toque do contato" });
+    // LinkedIn 1 anchors WhatsApp 1, already sent (B10b)
+    db.touch.findUnique.mockResolvedValue(t({ id: "t1", step: 1, sentOn: D("2026-10-13") }, { touches: [touch(1, "2026-10-13"), touch(2, "2026-10-13")] }));
+    await expect(undoTouch("t1", me, NOW)).rejects.toMatchObject({ status: 409, message: "Desfaça antes o toque de WhatsApp deste contato" });
     db.touch.findUnique.mockResolvedValue(t({}, { status: "CONVERSATION" }));
     await expect(undoTouch("t2", me, NOW)).rejects.toMatchObject({ status: 409 });
   });
@@ -129,28 +134,29 @@ describe("getQueue", () => {
   const row = (id: string, name: string, touches: object[], co: object | null = company) => ({ ...approach({ id, touches }, { name, id: `c-${id}`, jobTitle: "Gerente", headline: "", phone: "11987651020", persona: null, personaSuggested: { id: "op", label: "Owner da Operação" }, company: co }) });
   beforeEach(() => {
     db.approach.findMany.mockResolvedValue([
-      row("onTime", "Bruno", [touch(1, "2026-10-12")]), // WhatsApp 1 planned 13/10
-      row("late", "Carla", [touch(1, "2026-10-09")]),   // WhatsApp 1 planned 12/10 → late
-      row("later", "Ana", [touch(1, "2026-10-13")]),    // WhatsApp 1 planned 14/10 → not due today
+      row("onTime", "Bruno", [touch(1, "2026-10-12")]), // WhatsApp 1 planned 13/10 (due); LinkedIn 2 14/10
+      row("late", "Carla", [touch(1, "2026-10-08")]),   // WhatsApp 1 planned 09/10 (never late); LinkedIn 2 12/10 → late
+      row("later", "Ana", [touch(1, "2026-10-13")]),    // WhatsApp 1 planned 14/10 → nothing due today
     ]);
     db.touch.findMany.mockResolvedValue([{ id: "t9", step: 1, round: 1, isLate: false, approach: { id: "later", contact: { name: "Ana" } } }]);
   });
-  it("today: due ones, late first; progress counts done + pending; every cycle (no cycle filter)", async () => {
+  it("today: due touches (one per track), late first; progress counts done + pending; every cycle (no cycle filter)", async () => {
     const q = await getQueue("ana", undefined, NOW);
     expect(db.approach.findMany.mock.calls[0][0].where).toEqual({ memberId: "ana", status: "IN_CADENCE" });
     if (q.mode !== "today") throw new Error(q.mode);
-    expect(q.items.map((i) => [i.approachId, i.late])).toEqual([["late", true], ["onTime", false]]);
+    expect(q.items.map((i) => [i.approachId, i.step, i.late])).toEqual([["late", 3, true], ["late", 2, false], ["onTime", 2, false]]);
     expect(q.items[0].contact).toMatchObject({ name: "Carla", persona: { label: "Owner da Operação" }, personaConfirmed: false });
-    expect(q.progress).toEqual({ done: 1, pending: 2, late: 1, total: 3 });
-    expect(q.withMissingData).toBe(0);
+    expect(q.progress).toEqual({ done: 1, pending: 3, late: 1, total: 4 });
+    expect(q.withMissingData).toBe(1); // Carla's LinkedIn 2: this fixture has templates for step 2 only
     // the card's company: id, name and sector names
     expect(q.items[0].contact.company).toEqual({ id: "h", name: "Hospital Santa Aurora", sector: "Saúde", subsector: null });
     // the round's track: sent / next / upcoming, for the card and the reply dialog
-    expect(q.items[0].track.map((s) => [s.step, s.state, s.sentOn])).toEqual([[1, "sent", "2026-10-09"], [2, "next", null], [3, "upcoming", null], [4, "upcoming", null], [5, "upcoming", null]]);
+    expect(q.items[0].track.map((s) => [s.step, s.state, s.sentOn])).toEqual([[1, "sent", "2026-10-08"], [2, "next", null], [3, "next", null], [4, "upcoming", null], [5, "upcoming", null]]);
     expect(q.doneToday).toEqual([{ touchId: "t9", approachId: "later", name: "Ana", step: 1, round: 1, isLate: false }]);
   });
   it("today's items carry the message: same template as the stamp, computed values, manual fields, missing data", async () => {
-    db.approach.findMany.mockResolvedValue([row("late", "Carla", [touch(1, "2026-10-09")]), row("noCo", "Davi", [touch(1, "2026-10-09")], null)]);
+    // LinkedIn 1 sent 12/10: only WhatsApp 1 is due today
+    db.approach.findMany.mockResolvedValue([row("late", "Carla", [touch(1, "2026-10-12")]), row("noCo", "Davi", [touch(1, "2026-10-12")], null)]);
     const q = await getQueue("ana", undefined, NOW);
     if (q.mode !== "today") throw new Error(q.mode);
     const [withCo, noCo] = q.items;
@@ -162,8 +168,8 @@ describe("getQueue", () => {
   });
   it("a subsector's pain overrides its sector's; a missing pain is reported", async () => {
     db.approach.findMany.mockResolvedValue([
-      row("sub", "Carla", [touch(1, "2026-10-09")], { ...company, subsectorId: "hosp", subsector: { pain: "leitos sem controle" } }),
-      row("none", "Davi", [touch(1, "2026-10-09")], { ...company, sector: { pain: null } }),
+      row("sub", "Carla", [touch(1, "2026-10-12")], { ...company, subsectorId: "hosp", subsector: { pain: "leitos sem controle" } }),
+      row("none", "Davi", [touch(1, "2026-10-12")], { ...company, sector: { pain: null } }),
     ]);
     const q = await getQueue("ana", undefined, NOW);
     if (q.mode !== "today") throw new Error(q.mode);
@@ -173,7 +179,8 @@ describe("getQueue", () => {
   });
   it("a future day forecasts by step; a past day shows what was sent", async () => {
     const f = await getQueue("ana", "2026-10-14", NOW);
-    expect(f).toMatchObject({ mode: "forecast", total: 3 });
+    // 14/10: Bruno WhatsApp 1 + LinkedIn 2, Carla both, Ana WhatsApp 1
+    expect(f).toMatchObject({ mode: "forecast", total: 5 });
     const h = await getQueue("ana", "2026-10-09", NOW);
     expect(h).toMatchObject({ mode: "history", sent: 1, late: 0 });
     expect(db.touch.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { sentOn: D("2026-10-09"), skipped: false, approach: { memberId: "ana" } } }));

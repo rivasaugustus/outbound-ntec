@@ -11,8 +11,15 @@ test('envios redirects a logged-out visitor to login', async ({ page }) => {
 test('queue card: copy waits for [DIA_SUGERIDO]; missing data and no template are flagged', async ({ page }) => {
   await page.goto('/componentes')
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Envios de hoje', exact: true }) })
+  // only the LinkedIn track can be late (B10b)
+  await expect(panel.getByRole('article', { name: 'Bruno Lopes' }).getByText('Atrasado · previsto 25/11')).toBeVisible()
+  // the queue opens on the tab with late touches; WhatsApp touches are never late
+  await expect(async () => {
+    await panel.getByRole('tab', { name: /^WhatsApp 1/ }).click()
+    await expect(panel.getByRole('article', { name: 'Carla Nunes' })).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 15000 })
   const carla = panel.getByRole('article', { name: 'Carla Nunes' })
-  await expect(carla.getByText('Atrasado · previsto 25/11')).toBeVisible()
+  await expect(carla.getByText(/Atrasado/)).toHaveCount(0)
   const copy = carla.getByRole('button', { name: 'Copiar mensagem' })
   await expect(copy).toBeDisabled()
   // the gallery is a big client page: on slow CI WebKit a fill before hydration is lost, so retry it

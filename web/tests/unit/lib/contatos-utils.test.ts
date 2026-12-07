@@ -19,19 +19,20 @@ describe("contatos query", () => {
 });
 
 describe("cadence track", () => {
-  it("sent, then next, then pending; inactive steps hidden", () => {
-    const t = trackSteps(steps, [touch(1, { sentOn: "2026-11-19T00:00:00.000Z" })], 1, "IN_CADENCE", false);
+  it("sent, then the engine's due steps, then pending; inactive steps hidden", () => {
+    const t = trackSteps(steps, [touch(1, { sentOn: "2026-11-19T00:00:00.000Z" })], 1, false, [{ step: 2, late: false }]);
     expect(t.map((s) => s.state)).toEqual(["sent", "next", "pending"]);
   });
+  it("one due step per track (B10b)", () => {
+    const t = trackSteps(steps, [touch(1, { sentOn: "x" })], 1, false, [{ step: 3, late: true }, { step: 2, late: false }]);
+    expect(t.map((s) => s.state)).toEqual(["sent", "next", "late"]);
+  });
   it("sem WhatsApp skips WhatsApp steps; only the current round counts", () => {
-    const t = trackSteps(steps, [touch(1, { round: 2, sentOn: "x" })], 1, "IN_CADENCE", true);
+    const t = trackSteps(steps, [touch(1, { round: 2, sentOn: "x" })], 1, true, [{ step: 1, late: false }]);
     expect(t.map((s) => s.state)).toEqual(["next", "skip", "pending"]);
   });
-  it("the next dash turns red when the next touch is overdue", () => {
-    expect(trackSteps(steps, [touch(1, { sentOn: "x" })], 1, "IN_CADENCE", false, true).map((s) => s.state)).toEqual(["sent", "late", "pending"]);
-  });
-  it("no 'next' outside cadence (waiting, conversation)", () => {
-    expect(trackSteps(steps, [], 1, "WAITING", false).map((s) => s.state)).toEqual(["pending", "pending", "pending"]);
+  it("no due steps outside cadence (waiting, conversation)", () => {
+    expect(trackSteps(steps, [], 1, false).map((s) => s.state)).toEqual(["pending", "pending", "pending"]);
   });
 });
 

@@ -5,7 +5,7 @@ import toast from "react-hot-toast";
 
 import { createResponse, createResumption, markSent, undoResponse, undoTouch, useQueue, type QueueItem } from "./actions/envios";
 import { discardContacts, restoreContacts, updateContact } from "@/frontend/(user-protected)/contatos/actions/contacts";
-import { longDay, sentMessage } from "./_utils/envios";
+import { longDay, manualKey, sentMessage } from "./_utils/envios";
 import { ddmm } from "@/lib/date-only";
 
 import { ErrorState, LoadingState, Segmented, Stat, toastUndo } from "@/components/app/ui";
@@ -47,10 +47,10 @@ export default function EnviosPage() {
     onSent: (i: QueueItem) => withBusy(i.approachId, async () => {
       const r = await markSent(i.approachId, i.step);
       // "Enviado" stays on the card for a moment before it leaves (old app / prototype)
-      setSent((s) => new Set(s).add(i.approachId));
+      setSent((s) => new Set(s).add(manualKey(i)));
       await new Promise((ok) => setTimeout(ok, LEAVE_MS));
       await refresh();
-      setSent((s) => { const n = new Set(s); n.delete(i.approachId); return n; });
+      setSent((s) => { const n = new Set(s); n.delete(manualKey(i)); return n; });
       toastUndo(sentMessage(i, r.finished), undoing(() => undoTouch(r.touch.id), "Envio desfeito."));
     }),
     onReplied: (i: QueueItem) => setReply({ approachId: i.approachId, name: i.contact.name, role: i.contact.jobTitle || i.contact.headline, track: i.track }),

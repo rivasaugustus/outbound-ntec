@@ -65,7 +65,7 @@ export function TodayQueue({ q, busy, sent, handlers }: { q: QueueToday; busy: S
           const key = manualKey(i);
           const composed = compose(i, manual[key]);
           return (
-            <QueueCard key={key} item={i} composed={composed} manual={manual[key] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)} sent={sent.has(i.approachId)}
+            <QueueCard key={key} item={i} composed={composed} manual={manual[key] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)} sent={sent.has(key)}
               whatsapp={i.channel === "WHATSAPP" ? whatsappLink(i.contact.phone, composed?.text ?? "") : null}
               onManual={(v, value) => setManual((m) => ({ ...m, [key]: { ...m[key], [v]: value } }))}
               onToggle={() => toggle(key)} onCopy={() => composed && handlers.onCopy(i, composed.text)}

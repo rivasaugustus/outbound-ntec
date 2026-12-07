@@ -21,6 +21,8 @@ export type ContactItem = {
   pendingResumption: { resumeOn: string } | null;
   /** Next touch (in cadence only), from the cadence engine. `plannedOn` is "YYYY-MM-DD". */
   next: { step: number; label: string; channel: Channel; plannedOn: string; late: boolean } | null;
+  /** due steps from the engine, one per track (B10b) */
+  dueSteps: { step: number; late: boolean }[];
   flags: string[];
 };
 export type ContactPage = { total: number; page: number; pageSize: number; items: ContactItem[] };

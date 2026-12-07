@@ -29,20 +29,22 @@ export function contactsQuery(f: ContactFilters, page?: number, pageSize?: numbe
 }
 
 export type StepDef = { step: number; label: string; channel: Channel; active: boolean };
+export type DueStep = { step: number; late: boolean };
 
 /**
  * One dash per active step, in the current round: sent, skipped (or WhatsApp with "sem WhatsApp"),
- * next (first open step while in cadence; red when `overdue`, from the engine's next touch), pending.
+ * next (the engine's due steps, one per track, B10b; red when late), pending.
  */
-export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: number, status: ApproachStatus, noWhatsapp: boolean, overdue = false): { name: string; state: TouchState }[] {
+export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: number, noWhatsapp: boolean, dueSteps: DueStep[] = []): { name: string; state: TouchState }[] {
   const byStep = new Map(touches.filter((t) => t.round === round).map((t) => [t.step, t]));
-  let nextGiven = status !== "IN_CADENCE";
+  const due = new Map(dueSteps.map((d) => [d.step, d]));
   return steps.filter((s) => s.active).sort((a, b) => a.step - b.step).map((s) => {
     const t = byStep.get(s.step);
+    const d = due.get(s.step);
     let state: TouchState = "pending";
     if (t?.sentOn) state = "sent";
     else if (t?.skipped || (noWhatsapp && s.channel === "WHATSAPP")) state = "skip";
-    else if (!nextGiven) { state = overdue ? "late" : "next"; nextGiven = true; }
+    else if (d) state = d.late ? "late" : "next";
     return { name: s.label, state };
   });
 }
