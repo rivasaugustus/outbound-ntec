@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (PR #42 merged, no migration; B1c PR open).
-- **Current step:** B1c done (PR `feat/b1c-google-photo` → `dev`, no migration). Next: A6 + B7 (Calendário), once the user answers the questions below.
-- **Last completed:** B1c: Google account photo as the avatar. `overrideUserInfoOnSignIn` refreshes `user.image` at every login; `GET /api/members/avatars` (any logged-in person, https photos only) loaded once in the shell (`AvatarLoader`); `Avatar` replaces `Initials` on every screen (own session photo in the user menu and Aguardando) and falls back to the initials with no photo, no member id, or a broken image. Gallery: Ana with a photo, Bruno with a broken one.
+- **Updated:** 2026-12-07 (PR #43 merged, no migration; C4 draft PR open).
+- **Current step:** C4 draft done (PR `feat/c4-forking-doc` → `dev`, docs only). C4 stays unchecked until it is revisited after C3 and the plan is closed. Next: A6 + B7 once the user answers the questions below.
+- **Last completed:** C4 draft: `docs/FORKING.md` (services, env table, Google OAuth, migrations + seed run once on an empty DB, org_config/seed blocks, Vercel, Pipedrive, criar-card skill, CSV backup, first access with ADMIN_EMAILS, branding file list, pre-launch checklist). B1c merged (#43).
 - **Next action (resume checklist):**
-  1. User: review/merge the B1c PR #43 (no migration). After the first real logins, check that people without a Google photo don't get Google's generated letter avatar instead of the initials.
+  1. User: review/merge the C4 draft PR (docs only). After the first real logins, check that people without a Google photo don't get Google's generated letter avatar instead of the initials (B1c).
   2. User, before A6/B7 can start: (a) slot length for the available times; (b) the exact copied-text format; (c) what to show for a CN who hasn't granted calendar access yet; (d) adding the Google Calendar read scope (free/busy) to the OAuth consent screen of the Google Cloud project, and re-login of everyone to grant it.
-  3. Agent, once (2) is answered: **A6** (calendar API) then **B7** (Calendário tab). Without answers: C1 (dev Supabase) is the user's, C2 (ETL) needs C1, C3 is the cutover; only the C4 `docs/FORKING.md` draft can go ahead.
+  3. Agent, once (2) is answered: **A6** (calendar API) then **B7** (Calendário tab). Without answers there is no agent work left: C1 (dev Supabase) is the user's, C2 (ETL) needs C1, C3 is the cutover, C4 is revisited after C3.
   4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -96,3 +96,5 @@
 | 2026-12-07 | A5e deploy | PR #41 merged; migration 20261206000100_week_score_experiment_member applied (migrate status clean; diff only shows the raw integrity objects of integrity.sql) | e374796 |
 | 2026-12-07 | B6e | Testes A/B screen (/testes-ab: cards with variants, rates, leader, small sample, conclusion; LO create/edit/status/delete, hunters before allocating) + Competição Fechar/Reabrir semana with confirmation and status line (opens on the week waiting to be closed; closing weights shown when they differ), WeightsDialog copy; reshaping hidden in a closed cycle; B6 complete (+11 unit, +3 e2e) | decf9b8, PR #42 |
 | 2026-12-07 | B1c | Google photo as the avatar: overrideUserInfoOnSignIn, GET /api/members/avatars, Avatar (photo, initials fallback) on every screen + user menu + Aguardando; gallery sample; unit/route/service/e2e tests. No migration | a0c4c12, PR #43 |
+| 2026-12-07 | B1c deploy | PR #43 merged; no migration | bf9b88e |
+| 2026-12-07 | C4 draft | docs/FORKING.md: env, OAuth, migrations + seed (once, empty DB), org_config, Vercel, Pipedrive, skill, CSV, first access, branding, checklist. C4 left open until after C3 | |
