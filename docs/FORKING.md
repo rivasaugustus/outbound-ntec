@@ -53,6 +53,7 @@ Todas estão comentadas em [`web/.env.example`](../web/.env.example). Cadastre a
 2. URI de redirecionamento autorizado: `{BETTER_AUTH_URL}/api/auth/callback/google` (um para local, um para produção, um para o domínio de preview se quiser testar lá).
 3. Tela de consentimento: tipo **Interno** se a organização usa Google Workspace (só contas do domínio).
 4. A foto de cada pessoa no app é a da conta Google, atualizada a cada login. Sem foto, o app mostra as iniciais.
+5. **Agenda cruzada:** ative a **Google Calendar API** no projeto e acrescente o escopo `https://www.googleapis.com/auth/calendar.freebusy` na tela de consentimento. Cada pessoa autoriza no próprio login; quem ainda não autorizou conta como indisponível nos horários livres.
 
 O domínio é conferido no servidor ao criar o usuário (`ALLOWED_EMAIL_DOMAIN`); o parâmetro `hd` na tela do Google é só uma sugestão.
 

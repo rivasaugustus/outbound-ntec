@@ -63,12 +63,12 @@ Pattern for each slice:
   - [x] **A5c**: Competição (`GET /api/metrics/competition`: weekly Hunter da Semana rankings of the cycle + cycle ranking = sum of the weekly Notas, user decision 2026-12-05) and CSV export (backup, B25: `GET /api/exports/contatos`, `/api/exports/ranking`; `?token=` SHEET_EXPORT_TOKEN for Sheets or a leadership session).
   - [x] **A5d** (split from A5c): Testes A/B (`/api/experiments` CRUD + comparison; allocations inherit the variant; no migration): experiments CRUD for the LO (name, weeks, variants A/B, hunters through the allocation, conclusion) and the comparison per variant (reply rate, positive replies, ATs, B15).
   - [x] **A5e** (user decisions 2026-12-06, migration `20261206000100_week_score_experiment_member`): the LO closes a Competição week after its Sunday (`POST/DELETE /api/metrics/competition/weeks/:weekId/close`, `week_score` + `week_score_row`, audit_log); closed weeks show the frozen ranking (weights of that moment) in Competição, the CSV and the Painel Q2, open weeks keep recalculating. A/B tests are set up before allocating: hunters per variant in `experiment_member` (backfilled from allocations), allocations get the variant from it (new and copied).
-- [ ] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4). User decisions 2026-12-05:
+- [x] **A6** Cross calendar (hunter + CNs) and "copiar horários disponíveis" (added 2026-12-05; after A4) ✅ 2026-12-07: `GET /api/calendar/availability` + `lib/outbound/slots.ts`; Google scope `calendar.freebusy` + offline token, tokens encrypted; no migration. User decisions 2026-12-05:
   - Google Calendar free/busy with the **calendar scope asked in each person's Google login** (no domain-wide service account);
   - CNs = the **CNs of the active cycle** (no separate list to configure);
   - available = **free for the hunter and for at least 1 CN**, in the **next 10 business days** (holidays from the cadastro), **business hours 8h–18h**;
   - the copied text can fill [DIA_SUGERIDO], and the hunter can still change it by hand.
-  - Still open (ask before modeling): slot length; exact copied-text format (e.g. "terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"); what to show for a CN who hasn't granted the calendar scope yet.
+  - User answers 2026-12-07: **1-hour slots** (on the hour); copied text **"terça (16/12) às 10h ou 14h; quarta (17/12) às 9h"**; a CN who hasn't granted the calendar scope counts as **unavailable**; OK to add the free/busy scope to the consent screen and have everyone log in again.
 
 ## Track B: Frontend (after the prototype comes back)
 - [x] **B0** Capture the prototype into `docs/frontend/prototype/`; tokens → Tailwind 4 `@theme` + shadcn; freeze the component list. (2026-11-30: artifact "Outbound NTec" → `prototype/source/`; mapping + tokens + components in `prototype/README.md`; screens approved 2026-11-30, decisions in its README.)
