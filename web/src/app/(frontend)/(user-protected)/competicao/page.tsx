@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import toast from "react-hot-toast";
-import { saveScoreConfig, useCompetition } from "./actions/competicao";
+import { closeWeek, reopenWeek, saveScoreConfig, useCompetition } from "./actions/competicao";
 import { csvLinks, heroWeek } from "./_utils/competicao";
 import type { HunterScoreConfig } from "@/lib/outbound/hunter-score";
 
@@ -30,6 +30,17 @@ export default function CompeticaoPage() {
     catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); throw e; }
   };
 
+  const weekActions = isLo ? {
+    onClose: async (weekId: string) => {
+      try { await closeWeek(weekId); toast.success("Semana fechada. O resultado oficial não muda mais."); await comp.mutate(); }
+      catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível fechar."); throw e; }
+    },
+    onReopen: async (weekId: string) => {
+      try { await reopenWeek(weekId); toast.success("Semana reaberta. Ela volta a ser recalculada."); await comp.mutate(); }
+      catch (e) { toast.error(e instanceof Error ? e.message : "Não foi possível reabrir."); throw e; }
+    },
+  } : undefined;
+
   return (
     <>
       <PageHeader
@@ -48,7 +59,7 @@ export default function CompeticaoPage() {
       {comp.error ? <ErrorState onRetry={() => comp.mutate()} />
         : !d ? <LoadingState rows={6} />
         : !d.cycle || !d.weeks.length ? <EmptyState icon={Trophy} title="Nenhuma semana para mostrar" text="A competição aparece quando o ciclo tiver semanas começadas (Ciclos e semanas)." />
-        : <CompetitionView data={d} onEditWeights={isLo ? () => setEditing(true) : undefined} />}
+        : <CompetitionView data={d} onEditWeights={isLo ? () => setEditing(true) : undefined} weekActions={weekActions} />}
       {editing && d && <WeightsDialog config={d.config} onClose={() => setEditing(false)} onSave={save} />}
     </>
   );
