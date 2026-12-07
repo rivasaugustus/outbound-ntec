@@ -76,7 +76,7 @@ criado: 2026-11-29
 | `periods` (id, name, kind, status, started_at, closed_at, created_at) — ⚠ períodos com datas sobrepostas são listados para o LO ajustar (DM-15) | `cycle` (mesmo id; `code`/`name` = name; kind competicao→HACKATHON, ciclo→CYCLE; status active→ACTIVE, closed→CLOSED; `startsOn` = data local de started_at; `closedAt`) | ⚠ `notes` registra o regime de semanas daquele período (pedir ao Augustus, B24). |
 | `period_members` (period_id, user_id, joined_at) | `cycle_member` (roles: HUNTER em ciclo, INGRESSANTE em hackathon) | |
 | `period_members.group_id`, `subgroup_id`, `groups`, `subgroups` | ✂ como tabelas | A competição passa a ser individual (R14). Os nomes dos grupos continuam nos snapshots. |
-| `period_snapshots` (hunter_id, points, frozen_at, demais contagens) | `cycle_snapshot` (memberId, points, frozenAt, `data` = JSON com sent1..5, contacts/leads/ats/propostas/aprovacoes/vendas_count, weekly_wins, first_at_bonus, group_name, subgroup_name, extra) | |
+| `period_snapshots` (hunter_id, points, frozen_at, demais contagens) | `cycle_snapshot` (memberId, points, frozenAt, `data` = JSON com sent1..5, contacts/leads/ats/propostas/aprovacoes/vendas_count, weekly_wins, first_at_bonus, group_name, subgroup_name, extra) | Só ciclos encerrados (C2c). Os snapshots das semanas juntadas ao ciclo aberto (Mc Leadinho S1–S3) **não** entram: a fórmula antiga não tem os campos de `week_score` (M, C, R, A, P…); o LO fecha essas semanas no app novo, que recalcula com os dados importados. Os pontos antigos vão para o relatório (comparação no C2d). |
 | `safras` (period_id, numero, inicio, fim) | `week` (cycleId, number, startsOn, endsOn) | |
 | `safras.cadencia_em`, `usa_alocacao` | ✂ | Conceito de safra (não usado, seção 7 do contexto). |
 | `alocacoes` (safra_id, user_id, sector_id, subsector_id, created_at) | `allocation` (weekId, memberId, sectorId, subsectorId) | |
@@ -119,7 +119,7 @@ criado: 2026-11-29
 | `contacts.respondeu_em`, `resposta_tipo`, `resposta_etapa` | `contact_response` (round 1: respondedOn, kind, originStep) | O app antigo não tinha rodadas: todo o histórico é rodada 1. |
 | `contacts.resposta_modelo` | `touch.templateId` do passo `resposta_etapa` (por `code`) | ⚠ Quando o code não for encontrado, fica nulo. |
 | `contacts.retomar_em`, `retomar_motivo`, `retomada_marcada_em`, `retomado_em` | `resumption` (resumeOn, reason, createdAt, resumedAt) | |
-| `contacts.at_marcada_em`, `at_registrado_em` | ⚠ conciliação com `at` | Contato com `at_marcada_em` e sem linha em `ats` → cria `at` (origin IMPORT, bookedAt = at_registrado_em ou at_marcada_em). Os dois lados são listados para o LO conferir. |
+| `contacts.at_marcada_em`, `at_registrado_em` | ⚠ conciliação com `at` | Contato com `at_marcada_em` e sem linha em `ats` → cria `at` (origin IMPORT, bookedAt = at_registrado_em ou at_marcada_em ao meio-dia; hunter, ciclo, abordagem e contato = os da abordagem; o status da abordagem não muda). **Card (C2c, decisão do usuário 2026-12-07):** liga ao único card outbound cujo título ("[tag] Empresa - Prospect") tem a mesma chave de empresa e de nome, ainda sem AT; o horário vem da task "AT - ..." do card e o status/etapa pelas regras do A4b (`eventsFromPipedrive`, eventos PIPEDRIVE_SYNC com as mesmas refs do sync diário, que então não reescreve nada). Sem card único → fica SCHEDULED (pendente). As duas listas vão para o relatório. |
 | `contacts.lead_em`, `lead_registrado_em` | ⚠ → `contact_response` POSITIVE quando não houver resposta registrada | "Lead" no app antigo = respondeu positivo. |
 | `contacts.proposta_em`, `proposta_registrado_em`, `aprovacao_em`, `aprovacao_registrado_em`, `vendido_em`, `vendido_registrado_em` | ƒ / ✂ | A verdade passa a ser o Pipedrive (`pd_deal_stage`). ⚠ Os casos sem card no espelho são listados (ficam no dump). |
 | `contacts.updated_at` | `approach.updatedAt` | |
@@ -142,7 +142,7 @@ criado: 2026-11-29
 | `ats.pipedrive_deal_id`, `person_id`, `org_id`, `stage_id` | `at.pipedrive*` | |
 | `ats.pipedrive_activity_{at,tp1,tp3,tp4}_id` | `at_pipedrive_activity` (kind = at/tp1/tp3/tp4) | |
 | `ats.created_by`, `created_at`, `updated_at` | ✂ / `at.createdAt` / `at.updatedAt` | |
-| `at_eventos` (at_id, evento, ocorrido_em, horario_anterior, horario_novo, motivo, autor, origem, pipedrive_ref, pipedrive_stage_id, created_at) | `at_event` (mesmos campos; evento marcada→BOOKED, remarcada→RESCHEDULED, no_show, realizada→DONE, cancelada→CANCELED, reaberta→REOPENED, etapa_pipedrive→PIPEDRIVE_STAGE; origem pipedrive_webhook→PIPEDRIVE_WEBHOOK, pipedrive_reconciliacao→PIPEDRIVE_SYNC) | O trigger append-only só é criado **depois** da carga. |
+| `at_eventos` (at_id, evento, ocorrido_em, horario_anterior, horario_novo, motivo, autor, origem, pipedrive_ref, pipedrive_stage_id, created_at) | `at_event` (mesmos campos; evento marcada→BOOKED, remarcada→RESCHEDULED, no_show, realizada→DONE, cancelada→CANCELED, reaberta→REOPENED, etapa_pipedrive→PIPEDRIVE_STAGE; origem pipedrive_webhook→PIPEDRIVE_WEBHOOK, pipedrive_reconciliacao→PIPEDRIVE_SYNC) | O trigger append-only é BEFORE UPDATE/DELETE por linha: não barra o INSERT da carga nem o TRUNCATE da limpeza. Status, horário atual, `statusAt` e etapa da AT vêm do log (`summaryOf`); quando o resumo antigo difere, vale o log (listado). |
 
 ## Espelho do Pipedrive
 | Antigo | Novo | Notas |

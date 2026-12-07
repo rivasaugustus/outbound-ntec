@@ -15,6 +15,8 @@ import { loadPeople } from "./phases/people";
 import { loadConfig } from "./phases/config";
 import { loadTime } from "./phases/time";
 import { loadProspection } from "./phases/prospection";
+import { loadAts } from "./phases/ats";
+import { loadSnapshots } from "./phases/snapshots";
 
 async function main() {
   const cutover = process.argv.includes("--cutover");
@@ -42,7 +44,11 @@ async function main() {
     const time = await loadTime(src, db, report, people, overrides);
     console.log("4. Prospecção");
     await loadProspection(src, db, report, people, config, time);
-    // C2c (ATs, espelho, snapshots) e C2d (caches, comparação, religar logins) entram aqui.
+    console.log("5. ATs e espelho do Pipedrive");
+    await loadAts(src, db, report, people);
+    console.log("6. Snapshots");
+    await loadSnapshots(src, db, report, people, time);
+    // C2d (caches, comparação, religar logins) entra aqui.
   } finally {
     const file = report.write();
     console.log(`Relatório: ${file}`);
