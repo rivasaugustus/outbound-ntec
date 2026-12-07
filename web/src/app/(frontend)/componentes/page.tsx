@@ -18,35 +18,39 @@ import { GalleryInicio } from "./_components/GalleryInicio";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
+import { AvatarProvider } from "@/components/app/Avatar";
+import { SAMPLE_AVATARS } from "./_components/sample-avatars";
 
 // Component gallery with sample data, for reviewing B1b visually. Not in production.
 export default function ComponentesPage() {
   if (process.env.VERCEL_ENV === "production") notFound();
   return (
-    <main className="mx-auto flex max-w-[1240px] flex-col gap-[18px] px-8 py-6">
-      <header>
-        <h1>Componentes</h1>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
-      </header>
-      <GalleryInicio />
-      <GalleryEnvios />
-      <GalleryRetomadas />
-      <GalleryConversas />
-      <GalleryAts />
-      <GalleryConciliacao />
-      <GalleryPainel />
-      <GalleryEvolucao />
-      <GalleryHunters />
-      <GalleryCompeticao />
-      <GalleryTestesAb />
-      <GalleryContatos />
-      <GalleryProspeccao />
-      <GalleryCadencia />
-      <GallerySetoresPersonas />
-      <GalleryPessoasAlocacoes />
-      <GalleryCiclos />
-      <GalleryStatic />
-      <GalleryInteractive />
-    </main>
+    <AvatarProvider urls={SAMPLE_AVATARS}>
+      <main className="mx-auto flex max-w-[1240px] flex-col gap-[18px] px-8 py-6">
+        <header>
+          <h1>Componentes</h1>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">Base do protótipo aprovado, com dados de exemplo. Só fora de produção.</p>
+        </header>
+        <GalleryInicio />
+        <GalleryEnvios />
+        <GalleryRetomadas />
+        <GalleryConversas />
+        <GalleryAts />
+        <GalleryConciliacao />
+        <GalleryPainel />
+        <GalleryEvolucao />
+        <GalleryHunters />
+        <GalleryCompeticao />
+        <GalleryTestesAb />
+        <GalleryContatos />
+        <GalleryProspeccao />
+        <GalleryCadencia />
+        <GallerySetoresPersonas />
+        <GalleryPessoasAlocacoes />
+        <GalleryCiclos />
+        <GalleryStatic />
+        <GalleryInteractive />
+      </main>
+    </AvatarProvider>
   );
 }

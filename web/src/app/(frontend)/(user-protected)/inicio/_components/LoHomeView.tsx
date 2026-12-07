@@ -6,7 +6,7 @@ import type { PanelHunter } from "../../painel/actions/painel";
 
 import Link from "next/link";
 import { Check, ChartLine } from "lucide-react";
-import { Badge, DashBar, Initials, Panel, Signal } from "@/components/app/ui";
+import { Badge, DashBar, Avatar, Panel, Signal } from "@/components/app/ui";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Row, Spark, Tile } from "./bits";
@@ -55,7 +55,7 @@ function TeamList({ hunters, companyTarget }: { hunters: PanelHunter[] | null; c
         <ul className="flex flex-col">
           {rows.map((h) => (
             <li key={h.memberId} className="grid grid-cols-[auto_minmax(0,1fr)_140px_92px] items-center gap-3 border-b border-line px-1 py-2.5 last:border-0">
-              <Initials name={h.name} size="lg" />
+              <Avatar memberId={h.memberId} name={h.name} size="lg" />
               <div className="min-w-0">
                 <b className="text-[14px] text-heading">{h.name}</b>
                 <div className="truncate text-[12.5px] text-muted-foreground">

@@ -5,7 +5,7 @@ import { auth } from "@/auth";
 import { getPeopleAdminNames } from "@/backend/services/auth";
 import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Banner } from "@/components/app/Banner";
-import { Initials } from "@/components/app/Initials";
+import { Avatar } from "@/components/app/Avatar";
 import { Mascot } from "@/components/app/Mascot";
 
 // Logged in but no role in the cycle (the proxy only lets these people in here).
@@ -24,7 +24,7 @@ export default async function AguardandoPage() {
           <p className="mt-1.5 text-muted-foreground">Seu login funcionou, mas falta o GC liberar seu papel no ciclo.</p>
         </div>
         <div className="flex w-full items-center gap-3 rounded-card bg-raised p-3.5">
-          <Initials name={name} size="lg" />
+          <Avatar src={session?.user.image} name={name} size="lg" />
           <div className="min-w-0">
             <b className="text-heading">{session?.user.name}</b>
             <div className="truncate text-[13px] text-muted-foreground">{session?.user.email}</div>

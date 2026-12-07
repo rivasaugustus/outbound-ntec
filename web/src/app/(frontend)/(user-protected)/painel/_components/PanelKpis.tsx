@@ -4,7 +4,7 @@ import { plural } from "../_utils/painel";
 import { ddmm } from "@/lib/date-only";
 
 import { ArrowRight } from "lucide-react";
-import { Initials } from "@/components/app/Initials";
+import { Avatar } from "@/components/app/Avatar";
 import { cn } from "@/lib/utils";
 
 function Kpi({ href, label, value, foot, alert }: { href?: string; label: string; value: React.ReactNode; foot: React.ReactNode; alert?: boolean }) {
@@ -30,7 +30,7 @@ export function PanelKpis({ p }: { p: FullPanel }) {
         foot={<>vencem até {ddmm(p.week.endsOn)}{p.resumptions.overdue > 0 && <span className="text-danger-text"> · {p.resumptions.overdue} vencidas</span>}<ArrowRight className="size-3.5" aria-hidden /></>} />
       <Kpi href="/conciliacao" label="Na fila de conciliação" value={p.reconciliation} alert={p.reconciliation > 0} foot={<>Conciliar<ArrowRight className="size-3.5" aria-hidden /></>} />
       <Kpi label="Hunter da semana"
-        value={best ? <span className="mt-1 flex items-center gap-2 text-base leading-6"><Initials name={best.name} size="lg" /><b className="text-heading">{best.name}</b></span> : <span className="text-base text-subtle">Ninguém ainda</span>}
+        value={best ? <span className="mt-1 flex items-center gap-2 text-base leading-6"><Avatar memberId={best.memberId} name={best.name} size="lg" /><b className="text-heading">{best.name}</b></span> : <span className="text-base text-subtle">Ninguém ainda</span>}
         foot={best ? `Nota ${best.score.toFixed(1).replace(".", ",")} · ${plural(best.M, "AT marcada", "ATs marcadas")}` : "Aparece com a primeira AT da semana"} />
     </div>
   );

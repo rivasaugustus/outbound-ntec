@@ -1,6 +1,6 @@
 import { messagesText, pctText } from "../_utils/testes-ab";
 import type { Variant } from "../actions/testes-ab";
-import { Badge, Card, Initials } from "@/components/app/ui";
+import { Badge, Card, Avatar } from "@/components/app/ui";
 
 /** One variant: its hunters, messages and the three deciding rates (B15). */
 export function VariantCard({ v, lead }: { v: Variant; lead: boolean }) {
@@ -18,7 +18,7 @@ export function VariantCard({ v, lead }: { v: Variant; lead: boolean }) {
             <p className="text-xs text-muted-foreground">{messagesText(v)}</p>
           </div>
           <ul className="flex flex-wrap justify-end gap-1" aria-label={`Hunters da variante ${v.label}`}>
-            {v.hunters.length ? v.hunters.map((h) => <li key={h.memberId} title={h.name} className="flex items-center gap-1 text-xs text-muted-foreground"><Initials name={h.name} />{h.name.split(" ")[0]}</li>)
+            {v.hunters.length ? v.hunters.map((h) => <li key={h.memberId} title={h.name} className="flex items-center gap-1 text-xs text-muted-foreground"><Avatar memberId={h.memberId} name={h.name} />{h.name.split(" ")[0]}</li>)
               : <li className="text-xs text-subtle">sem hunters</li>}
           </ul>
         </div>

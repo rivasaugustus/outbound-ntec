@@ -6,7 +6,7 @@ import type { NavSection } from "@/lib/nav";
 import type { PeriodView } from "@/lib/period-label";
 
 export type AppContextValue = {
-  me: { name: string; email: string; roles: Role[]; isAdmin: boolean };
+  me: { name: string; email: string; image: string | null; roles: Role[]; isAdmin: boolean };
   nav: NavSection[];
   period: PeriodView;
 };

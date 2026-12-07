@@ -66,6 +66,7 @@ Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita só pelo GC (`P
 | Método | Rota | O que faz |
 |---|---|---|
 | GET | `/api/members?cycleId=` | Pessoas com `roles` no ciclo, `hasLoggedIn` e `lastSeenAt` |
+| GET | `/api/members/avatars` | Qualquer pessoa logada. `{ [memberId]: url }`: foto da conta Google (`user.image`, atualizada a cada login) de quem já entrou e tem foto https; quem não aparece usa as iniciais |
 | POST | `/api/members` | Cadastra antes do primeiro login (`email` do domínio permitido, `displayName`, `messageName?`, `gender?`, `login?`, `roles?`, `cycleId?`); e-mail/login repetido → 409 |
 | PATCH | `/api/members/:id` | Nome, nome nas mensagens, gênero, login, apelidos, IDs do Pipedrive, `active`. Sem DELETE e sem trocar e-mail. Não dá para desativar a si mesmo |
 | PUT | `/api/members/:id/roles` | `{ roles, cycleId? }` substitui os papéis no ciclo; lista vazia tira a pessoa do ciclo. O GC não pode tirar o próprio GC; ciclo encerrado → 409 |

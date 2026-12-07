@@ -2,7 +2,7 @@
 
 import { ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge, Initials, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
+import { Badge, Avatar, Table, TableWrap, Td, Th, Tr } from "@/components/app/ui";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { isWaiting, lastSeenLabel } from "../_utils/people";
 import type { Person } from "../actions/people";
@@ -20,7 +20,7 @@ export function PeopleTable({ people, cycleCode, onRoles, onToggleActive }: {
             <Tr key={p.id} selected={isWaiting(p)} className={p.active ? "" : "opacity-60"}>
               <Td>
                 <span className="flex items-center gap-2">
-                  <Initials name={p.displayName} />
+                  <Avatar memberId={p.id} name={p.displayName} />
                   <span><b className="text-heading">{p.displayName}</b><div className="text-xs text-muted-foreground">{p.email}</div></span>
                 </span>
               </Td>

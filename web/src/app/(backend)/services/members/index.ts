@@ -72,3 +72,18 @@ export async function setRoles(memberId: string, roles: Role[], cycleId: string 
   const row = await prisma.cycleMember.upsert({ where, update: { roles }, create: { cycleId: cycle.id, memberId, roles } });
   return { cycleId: row.cycleId, memberId: row.memberId, roles: row.roles };
 }
+
+/**
+ * B1c: each person's photo is the one of their PJ Google account (`user.image`, refreshed at every
+ * login). `{ memberId: url }` for members with a linked user and an https photo; the rest show initials.
+ */
+export async function memberAvatars(): Promise<Record<string, string>> {
+  const rows = await prisma.member.findMany({
+    where: { user: { image: { not: null } } },
+    select: { id: true, user: { select: { image: true } } },
+  });
+  return Object.fromEntries(rows.flatMap((m) => {
+    const url = m.user?.image;
+    return url && url.startsWith("https://") ? [[m.id, url]] : [];
+  }));
+}

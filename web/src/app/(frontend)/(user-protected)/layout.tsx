@@ -7,6 +7,7 @@ import { getCurrentPeriod } from "@/backend/services/cycles";
 import { hasAppAccess, navFor } from "@/lib/nav";
 import { AppProvider } from "@/components/app/shell/AppContext";
 import { AppRail, RAIL_COOKIE } from "@/components/app/shell/AppRail";
+import { AvatarLoader } from "@/components/app/Avatar";
 
 // App shell for every logged-in page with a role. Session and period are loaded here, on the
 // server, so the sidebar and header render without a loading flash. (The proxy redirects first;
@@ -21,7 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const expanded = (await cookies()).get(RAIL_COOKIE)?.value === "1";
 
   const value = {
-    me: { name: session.user.name || session.user.email, email: session.user.email, roles: access.roles, isAdmin: access.isAdmin },
+    me: { name: session.user.name || session.user.email, email: session.user.email, image: session.user.image ?? null, roles: access.roles, isAdmin: access.isAdmin },
     nav: navFor(access),
     period: {
       cycle: cycle && { id: cycle.id, code: cycle.code, kind: cycle.kind, status: cycle.status },
@@ -34,12 +35,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <AppProvider value={value}>
-      <div className="flex min-h-screen">
-        <AppRail initialExpanded={expanded} />
-        <main className="min-w-0 flex-1 pt-[22px] pr-8 pb-[120px] pl-2">
-          <div className="mx-auto flex max-w-[1240px] flex-col gap-[18px]">{children}</div>
-        </main>
-      </div>
+      <AvatarLoader>
+        <div className="flex min-h-screen">
+          <AppRail initialExpanded={expanded} />
+          <main className="min-w-0 flex-1 pt-[22px] pr-8 pb-[120px] pl-2">
+            <div className="mx-auto flex max-w-[1240px] flex-col gap-[18px]">{children}</div>
+          </main>
+        </div>
+      </AvatarLoader>
     </AppProvider>
   );
 }

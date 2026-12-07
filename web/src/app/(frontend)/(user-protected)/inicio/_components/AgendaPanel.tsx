@@ -3,7 +3,7 @@ import { agendaDays, timeOf } from "../_utils/inicio";
 import { cnOf, hunterOf, prospectOf, wasLabel } from "../../ats/_utils/ats";
 import type { AtItem } from "../../ats/actions/ats";
 
-import { AtStatusBadge, Badge, Initials, Panel, Segmented } from "@/components/app/ui";
+import { AtStatusBadge, Badge, Avatar, Panel, Segmented } from "@/components/app/ui";
 import { cn } from "@/lib/utils";
 
 // "Agenda de ATs" (CN): by meeting date, not booking date; this or next calendar week.
@@ -25,7 +25,7 @@ function Item({ a, now }: { a: AtItem; now: string }) {
       </div>
       <div className="flex items-center gap-2.5">
         <span className="flex -space-x-1.5" aria-label={`Hunter ${hunter ?? "sem hunter"}, CN ${cnOf(a)}`}>
-          <Initials name={hunter ?? "?"} /><Initials name={cnOf(a)} />
+          <Avatar memberId={a.hunter?.id} name={hunter ?? "?"} /><Avatar memberId={a.cn?.id} name={cnOf(a)} />
         </span>
         <AtStatusBadge status={a.status} />
       </div>

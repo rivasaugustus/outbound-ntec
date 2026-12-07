@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (PR #41 merged, migration 20261206000100 applied; B6e PR open).
-- **Current step:** B6e done (PR `feat/b6e-testes-ab` → `dev`, no migration). B6 complete. Next: the next unchecked item in plan order.
-- **Last completed:** B6e: Testes A/B screen (`/testes-ab`: variants side by side with rates and leader, small-sample warning, conclusion; LO creates/edits with hunters chosen before allocating, status, delete) and Competição week close ("Fechar semana" / "Reabrir" for the LO, status line per week, WeightsDialog copy). Every planned screen is built; the under-construction catch-all has no routes left.
+- **Updated:** 2026-12-07 (PR #42 merged, no migration; B1c PR open).
+- **Current step:** B1c done (PR `feat/b1c-google-photo` → `dev`, no migration). Next: A6 + B7 (Calendário), once the user answers the questions below.
+- **Last completed:** B1c: Google account photo as the avatar. `overrideUserInfoOnSignIn` refreshes `user.image` at every login; `GET /api/members/avatars` (any logged-in person, https photos only) loaded once in the shell (`AvatarLoader`); `Avatar` replaces `Initials` on every screen (own session photo in the user menu and Aguardando) and falls back to the initials with no photo, no member id, or a broken image. Gallery: Ana with a photo, Bruno with a broken one.
 - **Next action (resume checklist):**
-  1. User: review/merge the B6e PR (no migration).
-  2. Agent: **B1c** (`feat/b1c-google-photo`): Google account photo as the avatar, as specified in PLAN (no migration, nothing needed from the user). Chosen because A6 (and B7, which depends on it) is blocked on the user (below).
-  3. User, before A6/B7 can start: (a) slot length for the available times; (b) the exact copied-text format; (c) what to show for a CN who hasn't granted calendar access yet; (d) adding the Google Calendar read scope (free/busy) to the OAuth consent screen of the Google Cloud project, and re-login of everyone to grant it.
+  1. User: review/merge the B1c PR #43 (no migration). After the first real logins, check that people without a Google photo don't get Google's generated letter avatar instead of the initials.
+  2. User, before A6/B7 can start: (a) slot length for the available times; (b) the exact copied-text format; (c) what to show for a CN who hasn't granted calendar access yet; (d) adding the Google Calendar read scope (free/busy) to the OAuth consent screen of the Google Cloud project, and re-login of everyone to grant it.
+  3. Agent, once (2) is answered: **A6** (calendar API) then **B7** (Calendário tab). Without answers: C1 (dev Supabase) is the user's, C2 (ETL) needs C1, C3 is the cutover; only the C4 `docs/FORKING.md` draft can go ahead.
   4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
@@ -95,3 +95,4 @@
 | 2026-12-07 | plan | B1c expanded (user request): Google account photo everywhere Initials is used, refreshed at every login (`overrideUserInfoOnSignIn`), `GET /api/members/avatars` + `Avatar` with initials fallback; no migration. Order unchanged | (this commit) |
 | 2026-12-07 | A5e deploy | PR #41 merged; migration 20261206000100_week_score_experiment_member applied (migrate status clean; diff only shows the raw integrity objects of integrity.sql) | e374796 |
 | 2026-12-07 | B6e | Testes A/B screen (/testes-ab: cards with variants, rates, leader, small sample, conclusion; LO create/edit/status/delete, hunters before allocating) + Competição Fechar/Reabrir semana with confirmation and status line (opens on the week waiting to be closed; closing weights shown when they differ), WeightsDialog copy; reshaping hidden in a closed cycle; B6 complete (+11 unit, +3 e2e) | decf9b8, PR #42 |
+| 2026-12-07 | B1c | Google photo as the avatar: overrideUserInfoOnSignIn, GET /api/members/avatars, Avatar (photo, initials fallback) on every screen + user menu + Aguardando; gallery sample; unit/route/service/e2e tests. No migration | a0c4c12, PR #43 |

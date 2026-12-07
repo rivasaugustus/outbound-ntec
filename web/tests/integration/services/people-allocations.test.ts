@@ -8,7 +8,7 @@ vi.mock("@/backend/services/db", () => {
 });
 
 import prisma from "@/backend/services/db";
-import { createMember, listMembers, setRoles, updateMember } from "@/backend/services/members";
+import { createMember, listMembers, memberAvatars, setRoles, updateMember } from "@/backend/services/members";
 import { copyAllocations, removeAllocation, setAllocation } from "@/backend/services/allocations";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
@@ -71,6 +71,16 @@ describe("members service", () => {
     expect(db.cycleMember.deleteMany).toHaveBeenCalledWith({ where: { cycleId: "c1", memberId: "a" } });
 
     await expect(setRoles("me", ["CN"], undefined, "me")).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("avatars: members with a linked user's https photo (B1c); the rest are left out", async () => {
+    db.member.findMany.mockResolvedValue([
+      { id: "a", user: { image: "https://lh3.googleusercontent.com/a/x=s96-c" } },
+      { id: "b", user: { image: "http://insecure" } },
+      { id: "c", user: null },
+    ]);
+    expect(await memberAvatars()).toEqual({ a: "https://lh3.googleusercontent.com/a/x=s96-c" });
+    expect(db.member.findMany.mock.calls[0][0].where).toEqual({ user: { image: { not: null } } });
   });
 
   it("setRoles refuses a closed cycle and an inactive person", async () => {
