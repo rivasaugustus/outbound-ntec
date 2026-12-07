@@ -105,6 +105,7 @@ Per screen:
 ## Track C: Data migration and cutover
 - [ ] **C1** Separate dev Supabase (user creates it); migrations + seed there.
 - [ ] **C2** ETL `scripts/etl-from-old/` implementing `docs/data-model/mapping.md`:
+  - user decision 2026-12-07: the old app **stays in use** while the ETL is built, so the ETL only **reads** the old database (never writes) and is **re-runnable**: dry-runs load a fresh copy into the dev database, and the same script runs again on fresh data at the cutover (a second migration);
   - `pg_dump` the old project first;
   - every imported AT gets its `at_event` log (BOOKED with the meeting time, then reschedules and the outcome): the Hunter da Semana reads C and R only from it;
   - dry-run on dev;

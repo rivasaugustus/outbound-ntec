@@ -343,5 +343,5 @@ Horários livres para a AT de um hunter: livre para o hunter **e** para pelo men
 
 | Método | Rota | O que faz |
 |---|---|---|
-| GET | `/api/calendar/availability?memberId=` | Qualquer pessoa logada vê a sua; a liderança pode passar `memberId` de outro hunter (senão 403). → `{ today, timezone, from, to, hunter: { memberId, name, calendar }, cns: [{ memberId, name, calendar }], days: [{ ymd, slots: [{ start, hour, cns: memberId[] }] }], text }`. `hunter.calendar = false` → `days` vazio (a pessoa precisa entrar de novo para liberar a agenda). `text` = todos os horários no formato do [DIA_SUGERIDO]: "terça (15/12) às 10h ou 14h; quarta (16/12) às 9h" |
+| GET | `/api/calendar/availability?memberId=` | Quem tem papel no ciclo (ou admin) vê a sua; quem ainda aguarda papel → 403; a liderança pode passar `memberId` de outro hunter (senão 403). → `{ today, timezone, from, to, hunter: { memberId, name, calendar }, cns: [{ memberId, name, calendar }], days: [{ ymd, slots: [{ start, hour, cns: memberId[] }] }], text }`. `hunter.calendar = false` → `days` vazio (a pessoa precisa entrar de novo para liberar a agenda). `text` = todos os horários no formato do [DIA_SUGERIDO]: "terça (15/12) às 10h ou 14h; quarta (16/12) às 9h" |
 

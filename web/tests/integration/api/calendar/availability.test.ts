@@ -9,9 +9,12 @@ import { GET } from "@/backend/api/calendar/availability/route";
 describe("/api/calendar/availability", () => {
   beforeEach(() => { vi.clearAllMocks(); (svc.getAvailability as Mock).mockResolvedValue({ days: [] }); });
 
-  it("401 logged out", async () => {
+  it("401 logged out; 403 for someone still waiting for a role", async () => {
     loggedOut();
     expect((await GET(req("calendar/availability"))).status).toBe(401);
+    as([]);
+    expect((await GET(req("calendar/availability"))).status).toBe(403);
+    expect(svc.getAvailability).not.toHaveBeenCalled();
   });
 
   it("a hunter gets their own; another hunter's is 403", async () => {
