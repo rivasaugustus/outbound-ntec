@@ -32,6 +32,7 @@ export const mockAuth = {
         return Promise.resolve(null)
       }
       return Promise.resolve({ user: currentUser, session: currentSession, access: currentAccess })
-    })
+    }),
+    getAccessToken: vi.fn(), // A6: Google token of a user (calendar service)
   }
 }
