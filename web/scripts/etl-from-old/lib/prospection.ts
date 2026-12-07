@@ -19,7 +19,7 @@ export type OldContact = {
 
 export type ApproachState = {
   status: "WAITING" | "IN_CADENCE" | "CONVERSATION" | "AT_BOOKED" | "DONE" | "DISCARDED";
-  closeReason: "CADENCE_FINISHED" | "NEGATIVE_REPLY" | "DISCARDED" | null;
+  closeReason: "CADENCE_FINISHED" | "NEGATIVE_REPLY" | "DISCARDED" | "CLOSED_BY_HUNTER" | "CONVERSATION_CLOSED" | null;
   /** ⚠ to list in the report (empty = clean) */
   flags: string[];
 };
@@ -59,6 +59,18 @@ export function approachStateOf(c: OldContact): ApproachState {
     case "concluido": return { status: "DONE", closeReason: "CADENCE_FINISHED", flags };
     default: return { status: "WAITING", closeReason: null, flags: [`status desconhecido: ${c.status}`] };
   }
+}
+
+/**
+ * Contacts of a closed hackathon, imported until it closed, were archived by the old app
+ * (`splitHackathon`: out of the queue and Início). Their open approaches are closed at import
+ * (user decision 2026-12-07): cadence → CLOSED_BY_HUNTER, conversation → CONVERSATION_CLOSED.
+ */
+export function archiveIfHackathon(state: ApproachState, archived: boolean): ApproachState {
+  if (!archived) return state;
+  if (state.status === "WAITING" || state.status === "IN_CADENCE") return { ...state, status: "DONE", closeReason: "CLOSED_BY_HUNTER" };
+  if (state.status === "CONVERSATION") return { ...state, status: "DONE", closeReason: "CONVERSATION_CLOSED" };
+  return state;
 }
 
 /**

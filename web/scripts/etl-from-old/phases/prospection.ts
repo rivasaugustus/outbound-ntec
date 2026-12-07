@@ -5,7 +5,7 @@ import type { People } from "./people";
 import type { Config } from "./config";
 import type { Time } from "./time";
 import { genderOf, latestBy, localYmd } from "../lib/transforms";
-import { approachStateOf, cadenceStartOf, middayAt, responseOf, touchesOf, type OldContact } from "../lib/prospection";
+import { approachStateOf, archiveIfHackathon, cadenceStartOf, middayAt, responseOf, touchesOf, type OldContact } from "../lib/prospection";
 import { cleanCompanyName, companyNameKey } from "../../../src/lib/outbound/company-name";
 import { personNameKey } from "../../../src/lib/outbound/linkedin";
 import type { StepDef } from "../../../src/lib/outbound/cadence";
@@ -14,8 +14,9 @@ import type { Prisma } from "../../../src/generated/prisma/client";
 // Phase 4 (mapping.md "Prospecção"): companies → company + company_prospection (same id);
 // contacts → contact + approach (same id) + touch + contact_response + resumption.
 // User decisions 2026-12-07: a contact without company_id whose typed name is not a known company
-// gets a company in "Não classificado", prospected by its hunter; undated old replies are positive
-// on the last send. lastActivityAt is provisional (C2d recomputes it).
+// gets a company in "Não classificado" WITHOUT a prospection (typed names never locked a company in
+// the old app); undated old replies are positive on the last send; open approaches of a closed
+// hackathon are closed (the old app archived them). lastActivityAt is provisional (C2d recomputes it).
 
 type OldCompany = { id: string; user_id: string; name: string; gender: string; sector_id: string; subsector_id: string | null; porte: string | null; week_start: string; period_id: string | null; created_at: Date; updated_at: Date };
 type OldContactRow = {
@@ -134,7 +135,10 @@ export async function loadProspection(src: Source, db: Target, report: Report, p
   const responses: Prisma.ContactResponseCreateManyInput[] = [];
   const resumptions: Prisma.ResumptionCreateManyInput[] = [];
   const perCycle = new Map<string, { approaches: number; touches: number; responses: number }>();
-  let skippedGaps = 0, reused = 0;
+  let skippedGaps = 0, reused = 0, archivedCount = 0;
+  // closed hackathons → when they closed (old `hackathonPeriods`)
+  const archivedUntil = new Map((await db.cycle.findMany({ where: { kind: "HACKATHON", status: "CLOSED", closedAt: { not: null } }, select: { id: true, closedAt: true } }))
+    .map((c) => [c.id, c.closedAt!]));
 
   for (const r of rows) {
     if (!people.ids.has(r.user_id)) { report.warn("Contato de hunter sem pessoa (não migrado)", r.id); continue; }
@@ -167,28 +171,23 @@ export async function loadProspection(src: Source, db: Target, report: Report, p
       respondeuOn: r.respondeu_em ? localYmd(r.respondeu_em) : null, respostaTipo: r.resposta_tipo, respostaEtapa: r.resposta_etapa,
       leadOn: r.lead_em, atOn: r.at_marcada_em, hasAtRow: atContacts.has(r.id), updatedOn: localYmd(r.updated_at),
     };
-    const state = approachStateOf(old);
-    for (const f of state.flags) report.warn(`Abordagem: ${f}`, r.id);
+    const base = approachStateOf(old);
+    for (const f of base.flags) report.warn(`Abordagem: ${f}`, r.id);
     const start = cadenceStartOf(old);
-    if (state.status === "IN_CADENCE" && !start) report.warn("Em cadência sem data de início (fica sem próximo toque)", r.id);
+    if (base.status === "IN_CADENCE" && !start) report.warn("Em cadência sem data de início (fica sem próximo toque)", r.id);
 
-    // the hunter's prospection of the company (created when a typed name gave the company)
-    let prospectionId: string | null = null;
-    if (companyId) {
-      const pk = `${companyId}|${r.user_id}`;
-      prospectionId = prospectionOf.get(pk) ?? null;
-      if (!prospectionId) {
-        prospectionId = randomUUID();
-        prospections.push({ id: prospectionId, companyId, memberId: r.user_id, weekId: weekOf(cycleId, createdOn), prospectedOn: day(createdOn), lastActivityAt: r.updated_at, createdAt: r.created_at });
-        prospectionOf.set(pk, prospectionId);
-      }
-    }
+    // the hunter's own prospection of the company, if the old companies table had one
+    const prospectionId = companyId ? prospectionOf.get(`${companyId}|${r.user_id}`) ?? null : null;
+    const hackClosedAt = archivedUntil.get(cycleId);
+    const archived = !!hackClosedAt && r.created_at <= hackClosedAt;
+    const state = archiveIfHackathon(base, archived);
+    if (state !== base) archivedCount++;
     const closed = state.closeReason !== null;
     approaches.push({
       id: r.id, contactId, memberId: r.user_id, cycleId, weekId: weekOf(cycleId, createdOn), companyProspectionId: prospectionId,
       status: state.status, currentRound: 1, connectedOn: r.connected_at ? day(r.connected_at) : null,
       cadenceStartOn: start ? day(start) : null,
-      closedAt: closed ? r.updated_at : null, closeReason: state.closeReason, importedAt: r.created_at, updatedAt: r.updated_at,
+      closedAt: closed ? (state !== base ? hackClosedAt! : r.updated_at) : null, closeReason: state.closeReason, importedAt: r.created_at, updatedAt: r.updated_at,
     });
 
     const t = touchesOf(old, stepDefs, holidays);
@@ -231,6 +230,7 @@ export async function loadProspection(src: Source, db: Target, report: Report, p
   report.count("  pulados (passo vazio antes de um enviado)", skippedGaps);
   report.count("Respostas (contact_response)", responses.length);
   report.count("Retomadas (resumption)", resumptions.length);
+  report.count("Abordagens abertas de hackathon encerrado (encerradas, como o arquivo do app antigo)", archivedCount);
   const cycles = new Map((await db.cycle.findMany({ select: { id: true, code: true } })).map((c) => [c.id, c.code]));
   for (const [id, n] of perCycle) report.note(`${cycles.get(id)}: ${n.approaches} abordagens, ${n.touches} toques enviados, ${n.responses} respostas.`);
   report.note("isLate usa a cadência global nova: os 18 hunters com intervalos próprios no app antigo terão atrasos diferentes (esperado, não é erro).");

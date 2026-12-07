@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { approachStateOf, responseOf, touchesOf, type OldContact } from "../../../scripts/etl-from-old/lib/prospection";
+import { approachStateOf, archiveIfHackathon, responseOf, touchesOf, type OldContact } from "../../../scripts/etl-from-old/lib/prospection";
 import type { StepDef } from "../../../src/lib/outbound/cadence";
 
 const steps: StepDef[] = [
@@ -31,6 +31,18 @@ describe("ETL prospection: status", () => {
     expect(approachStateOf(c({ status: "respondeu", respostaTipo: "negativa", respondeuOn: "2026-11-16" }))).toMatchObject({ status: "DONE", closeReason: "NEGATIVE_REPLY" });
     expect(approachStateOf(c({ status: "respondeu", respostaTipo: "positiva", respondeuOn: "2026-11-16" })).status).toBe("CONVERSATION");
     expect(approachStateOf(c({ status: "em_cadencia", leadOn: "2026-11-16" })).status).toBe("CONVERSATION");
+  });
+});
+
+describe("ETL prospection: closed hackathon archive", () => {
+  it("closes open approaches only", () => {
+    const st = (o: Partial<OldContact>) => archiveIfHackathon(approachStateOf(c(o)), true);
+    expect(st({ status: "aguardando" })).toMatchObject({ status: "DONE", closeReason: "CLOSED_BY_HUNTER" });
+    expect(st({ status: "em_cadencia" })).toMatchObject({ status: "DONE", closeReason: "CLOSED_BY_HUNTER" });
+    expect(st({ status: "respondeu", respostaTipo: "positiva", respondeuOn: "2026-10-10" })).toMatchObject({ status: "DONE", closeReason: "CONVERSATION_CLOSED" });
+    expect(st({ status: "concluido" })).toMatchObject({ status: "DONE", closeReason: "CADENCE_FINISHED" });
+    expect(st({ status: "em_cadencia", atOn: "2026-10-10" })).toMatchObject({ status: "AT_BOOKED" });
+    expect(archiveIfHackathon(approachStateOf(c({ status: "em_cadencia" })), false).status).toBe("IN_CADENCE");
   });
 });
 
