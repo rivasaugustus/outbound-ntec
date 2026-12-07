@@ -115,3 +115,4 @@
 | 2026-12-07 | C2b | Prospection phase: companies + typed-name companies, contacts/approaches/touches/responses/resumptions; pure rules + 10 unit tests; dry-run sends = old (10,978). No migration | feat/c2b-prospection |
 | 2026-12-07 | B8 | Two cadence tracks: engine (`nexts`, per-track chaining, WhatsApp never late), queue per due touch, mark/undo per track, Contatos `dueSteps`; galleries + e2e; 741 unit/integration + 46 e2e (Chromium). No migration | feat/cadence-tracks |
 | 2026-12-07 | B8 rebase | Rebased on #49; ETL `isLate` from the engine; C2b ETL tests to two-track dates; dry-run: sends 10,978, late 686 (LinkedIn) / 0 (WhatsApp); 752 tests | PR #50 |
+| 2026-12-07 | C2c | ATs + events + AT tasks, IMPORT ATs (19 linked to an exact card, 51 pending), Pipedrive mirror, Hacka snapshots; 7 unit tests; dry-run clean. No migration | feat/c2c-ats |
