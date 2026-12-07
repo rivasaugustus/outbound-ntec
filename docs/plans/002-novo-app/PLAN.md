@@ -121,7 +121,7 @@ Per screen:
   - if imported ATs without a card exist: app AT events (realizada / no-show / cancelada / remarcar) for them, moved here from B5;
   - counts + ranking per hunter compared.
 - [ ] **C3** Cutover:
-  - freeze the old app → ETL on prod;
+  - freeze the old app → ETL on prod; ✅ ETL on prod 2026-12-07 (old dump 19:38 Brasília; re-runnable until the switch);
   - switch the skill URL, the Pipedrive webhook and the CSV links;
   - hunters log in with Google;
   - old app read-only for one cycle.

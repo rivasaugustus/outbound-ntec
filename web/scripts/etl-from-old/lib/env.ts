@@ -27,7 +27,8 @@ export function loadEnv(file = ENV_FILE): EtlEnv {
   const targetUrl = env.ETL_TARGET_URL || env.DIRECT_URL || LOCAL_DEV_URL;
   return {
     oldUrl: env.OLD_DATABASE_URL || null,
-    sourceUrl: env.ETL_SOURCE_URL || withDatabase(targetUrl, "outbound_old"),
+    // the restore is always local: a remote target (cutover) must not move the source with it
+    sourceUrl: env.ETL_SOURCE_URL || withDatabase(isLocal(targetUrl) ? targetUrl : LOCAL_DEV_URL, "outbound_old"),
     targetUrl,
     roleOverrides: env.ETL_ROLE_OVERRIDES ?? "",
   };
