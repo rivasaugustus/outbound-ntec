@@ -2,11 +2,11 @@
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
 - **Updated:** 2026-12-07 (B7 #46 merged; C2a PR open).
-- **Current step:** C2 (data import). C2a done in code (PR `feat/c2-etl` → `dev`, no migration); the first real dry-run waits for `OLD_DATABASE_URL`. C1 done with a local Postgres (Supabase org at its project limit).
+- **Current step:** C2 (data import). C2a done in code (PR #47 `feat/c2-etl` → `dev`, no migration); the first real dry-run waits for `OLD_DATABASE_URL`. C1 done with a local Postgres (Supabase org at its project limit).
 - **Last completed:** C2a: `web/scripts/etl-from-old/` with the backup (`pg_dump` → `~/Documents/outbound-backups/`, mode 600) and local restore `outbound_old`; the guarded runner (local target only unless `--cutover`; reads only `web/.env.dev`; own PrismaClient); the wipe (keeps logins); NTec defaults; phases people/config/time; the ⚠ report (written to the backups folder, console shows counts only); unit tests for the transforms. A smoke run against a fake old schema loaded everything and reported every planted problem.
 - **Next action (resume checklist):**
   1. User: paste `OLD_DATABASE_URL` (old project `ctxsmboaqbjgslctojeq`, **Session pooler**; a read-only user preferred) into `web/.env.dev`. Then the agent runs `pnpm exec tsx scripts/etl-from-old/backup.ts` (dump + local restore) and a dry-run `index.ts` into `outbound_dev`, and checks the report with the user (it lists people, so it stays in `~/Documents/outbound-backups/`).
-  2. User: merge the C2a PR (no migration). Then C2b (prospection), C2c (ATs, mirror, snapshots), C2d (caches, comparison, relink), each its own PR.
+  2. User: merge the C2a PR #47 (no migration). Then C2b (prospection), C2c (ATs, mirror, snapshots), C2d (caches, comparison, relink), each its own PR.
   3. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
   4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
@@ -106,4 +106,4 @@
 | 2026-12-07 | A6 deploy | PR #45 merged; no migration | 27c6fec |
 | 2026-12-07 | B7 | Calendário tab (agendas, free-slot grid, chosen/all text, Copiar; leadership picks a hunter) + Envios "Sugerir da agenda"; gallery + unit + e2e. No migration; rebased on #45 | 71896b5, 61f965d, PR #46 |
 | 2026-12-07 | B7 deploy | PR #46 merged; no migration | 8c02151 |
-| 2026-12-07 | C2a | ETL foundation: backup/restore, guarded runner, wipe, defaults, phases people/config/time, private report; transforms unit tests; FORKING note on anon/authenticated roles. No migration | _pending_ |
+| 2026-12-07 | C2a | ETL foundation: backup/restore, guarded runner, wipe, defaults, phases people/config/time, private report; transforms unit tests; FORKING note on anon/authenticated roles. No migration | 6bab4c3, e01da71, PR #47 |
