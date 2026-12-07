@@ -1,13 +1,13 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (PR #44 merged; A6 PR open).
-- **Current step:** A6 done (PR `feat/a6-calendar` → `dev`, no migration). Next: B7 (Calendário tab) after the A6 merge; C1/C2 once the user provides the items below.
-- **Last completed:** A6: `GET /api/calendar/availability` (hunter + at least 1 CN of the active cycle free, next 10 business days, 8h–18h, 1-hour slots; a CN without a readable calendar is unavailable; copied text "terça (15/12) às 10h ou 14h; quarta (16/12) às 9h"); pure rules in `lib/outbound/slots.ts`; Google `calendar.freebusy` scope with an offline token, OAuth tokens encrypted at rest; any app role (403 while waiting for a role), leadership may pass another hunter.
+- **Updated:** 2026-12-07 (PR #45 merged, no migration; B7 PR #46 open).
+- **Current step:** B7 done (PR #46 `feat/b7-calendario` → `dev`, no migration; rebased on #45). Tracks A and B complete. Next: C1/C2 once the user provides the items below.
+- **Last completed:** B7: Calendário tab (`/calendario`, under ATs; leadership picks a hunter) with the agendas crossed (a CN without calendar = busy), the free-slot grid (click to choose), chosen/all text and "Copiar"; Envios "Sugerir da agenda" fills [DIA_SUGERIDO] (first 2 days with slots, up to 3 hours each; still editable via "Ver mensagem"). A6 merged (#45).
 - **Next action (resume checklist):**
-  1. User, **before merging A6** (in this order): (a) enable the **Google Calendar API** in the Google Cloud project; (b) add the `https://www.googleapis.com/auth/calendar.freebusy` scope to the OAuth consent screen (if the app is External rather than Internal, check for Google's unverified-app warning before it reaches `main`); (c) merge the A6 PR #45; (d) everyone clicks **Sair** and logs in again (an existing session doesn't ask for the new permission).
+  1. User, **before using the calendar** (A6 #45 is merged; in this order, if not done yet): (a) enable the **Google Calendar API** in the Google Cloud project; (b) add the `https://www.googleapis.com/auth/calendar.freebusy` scope to the OAuth consent screen (if the app is External rather than Internal, check for Google's unverified-app warning before it reaches `main`); (c) ~~merge the A6 PR #45~~ done; (d) everyone clicks **Sair** and logs in again (an existing session doesn't ask for the new permission).
   2. User/agent, after the first real re-login: confirm (read-only query, with the user's OK) that the account has `refreshToken IS NOT NULL`. If null, add `prompt: "consent"` to the Google provider.
-  3. Agent: **B7** (`feat/b7-calendario`): Calendário tab on A6 + "copiar horários disponíveis" offered as [DIA_SUGERIDO] in Envios.
+  3. User: merge the B7 PR #46 (no migration).
   4. User, for C1/C2 (asked 2026-12-07): (a) a new empty dev Supabase project, with `DATABASE_URL` (pooler 6543 + `?pgbouncer=true`) and `DIRECT_URL` (5432) written by the user into `web/.env.dev` (gitignored), not pasted in chat; (b) `OLD_DATABASE_URL` (old project `ctxsmboaqbjgslctojeq`, Session pooler; a read-only Postgres user preferred) in the same file; (c) either OK for the agent to `brew install libpq` (pg_dump is not installed) or the user downloads a backup from the Supabase dashboard; (d) OK to keep the dump outside the vault and the repo (e.g. `~/Documents/outbound-backups/`), since it holds personal data.
   5. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
   6. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
@@ -102,3 +102,5 @@
 | 2026-12-07 | C4 draft | docs/FORKING.md: env, OAuth, migrations + seed (once, empty DB), org_config, Vercel, Pipedrive, skill, CSV, first access, branding, checklist. C4 left open until after C3 | 6b657a8, PR #44 |
 | 2026-12-07 | C4 draft deploy | PR #44 merged; no migration | aca2e62 |
 | 2026-12-07 | A6 | Cross calendar API: GET /api/calendar/availability, lib/outbound/slots.ts, calendar.freebusy scope + offline token, encrypted OAuth tokens; app roles only. No migration | 666bc0e, 6e9b234, PR #45 |
+| 2026-12-07 | A6 deploy | PR #45 merged; no migration | 27c6fec |
+| 2026-12-07 | B7 | Calendário tab (agendas, free-slot grid, chosen/all text, Copiar; leadership picks a hunter) + Envios "Sugerir da agenda"; gallery + unit + e2e. No migration; rebased on #45 | 71896b5, 61f965d, PR #46 |
