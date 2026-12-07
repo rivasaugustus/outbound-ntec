@@ -1,7 +1,7 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (B6d PR #40 merged; A5e PR #41 rebased on it).
+- **Updated:** 2026-12-07 (B6d PR #40 merged; A5e PR #41 rebased on it; B1c expanded in the plan).
 - **Current step:** A5e done (PR `feat/a5e-freeze-ab-members` → `dev`, **migration** `20261206000100_week_score_experiment_member`), on top of B6d (PR #40, merged). Next: B6e Testes A/B screen, then the "Fechar semana" button in Competição.
 - **Last completed:** A5e (user answers 2026-12-06): the LO closes each Competição week after its Sunday (frozen ranking with the weights of that moment, reopen while the cycle is open, both in audit_log); closed weeks read the freeze in Competição, the ranking CSV and the Painel Q2. A/B tests are set up before allocating: hunters per variant in `experiment_member` (backfilled from allocations), allocations (new and copied) get the variant from it; no more 400 for a hunter without allocation.
 - **Next action (resume checklist):**
@@ -92,3 +92,4 @@
 | 2026-12-05 | A5d | Testes A/B: /api/experiments CRUD (LO) + comparison per variant (leadership); variant written on the hunters' allocations of the test weeks, inherited by new/copied allocations (copy keeps the target's own); a chosen hunter must be allocated in a test week; conclusion editable after the cycle closes; comparison on Mon–Fri week dates (+14 tests; live read-only smoke ok) | 029de06, PR #39 |
 | 2026-12-06 | B6d | Hunters screen (/hunters: week table with Situação, replies (pos.), drawer with weekly evolution) and Competição screen (/competicao: hero, cycle ranking bars, per-week table, weights + LO dialog, CSV links); week API adds replies/positive per hunter; Situação rule shared in lib/goal-signal; spec §6 columns in the week table (raw and smoothed rate); Testes A/B split to B6e (+14 unit, +4 e2e) | 3a40164, PR #40 |
 | 2026-12-06 | A5e | Week close for Competição (week_score + week_score_row, POST/DELETE /api/metrics/competition/weeks/:weekId/close, LO, audit_log; frozen in Competição, CSV, Painel Q2) and experiment_member (A/B set up before allocating; backfill; composite FK); migration 20261206000100 (+5 tests, 6 rewritten) | 4221097, PR #41 |
+| 2026-12-07 | plan | B1c expanded (user request): Google account photo everywhere Initials is used, refreshed at every login (`overrideUserInfoOnSignIn`), `GET /api/members/avatars` + `Avatar` with initials fallback; no migration. Order unchanged | (this commit) |
