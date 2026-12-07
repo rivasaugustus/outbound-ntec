@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { parse } from "dotenv";
 
@@ -7,6 +7,7 @@ import { parse } from "dotenv";
 // prints connection strings. `dotenv/config` is not imported anywhere in this folder on purpose.
 
 export const ENV_FILE = join(__dirname, "..", "..", "..", ".env.dev");
+export const LOCAL_DEV_URL = `postgresql://${encodeURIComponent(userInfo().username)}@localhost:5432/outbound_dev`;
 export const BACKUP_DIR = join(homedir(), "Documents", "outbound-backups");
 
 export type EtlEnv = {
@@ -22,8 +23,8 @@ export type EtlEnv = {
 
 export function loadEnv(file = ENV_FILE): EtlEnv {
   const env = parse(readFileSync(file));
-  const targetUrl = env.ETL_TARGET_URL || env.DIRECT_URL;
-  if (!targetUrl) throw new Error(`${file}: DIRECT_URL (ou ETL_TARGET_URL) está vazio`);
+  // empty → the local dev database (editors re-saving an old copy of the file kept blanking these)
+  const targetUrl = env.ETL_TARGET_URL || env.DIRECT_URL || LOCAL_DEV_URL;
   return {
     oldUrl: env.OLD_DATABASE_URL || null,
     sourceUrl: env.ETL_SOURCE_URL || withDatabase(targetUrl, "outbound_old"),

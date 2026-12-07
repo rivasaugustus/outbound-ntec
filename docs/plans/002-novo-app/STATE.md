@@ -5,10 +5,10 @@
 - **Current step:** C2 (data import). C2a merged (#47). The real old DB was dumped and restored locally (18 auth users, 35 tables; 25 expected restore errors: FKs to auth.users and RLS policies using auth.uid()). The first real dry-run into `outbound_dev` passes after the fix PR (bigint ids, overlapping Mc Leadinho periods merged). C1 done with a local Postgres.
 - **Last completed:** C2a: `web/scripts/etl-from-old/` with the backup (`pg_dump` → `~/Documents/outbound-backups/`, mode 600) and local restore `outbound_old`; the guarded runner (local target only unless `--cutover`; reads only `web/.env.dev`; own PrismaClient); the wipe (keeps logins); NTec defaults; phases people/config/time; the ⚠ report (written to the backups folder, console shows counts only); unit tests for the transforms. A smoke run against a fake old schema loaded everything and reported every planted problem.
 - **Next action (resume checklist):**
-  1. User: merge the fix PR (`fix/c2-etl-merge-periods`, no migration). User: **re-add `ETL_ROLE_OVERRIDES`** to `web/.env.dev` (it was lost when the file was re-saved; without it the current cycle has no LO/GC). Agent re-runs the dry-run (`pnpm exec tsx scripts/etl-from-old/index.ts` from `web/`).
+  1. User: merge PR #48 (no migration). The dry-run with `ETL_ROLE_OVERRIDES` passes: current cycle 6 HUNTER, 3 CN, 1 LO+CN, 2 GC. Vercel env vars all set by the user (2026-12-07).
   2. C2b (prospection: contacts/companies use `time.cycleOf` so merged periods land in Oficial), C2c (ATs, mirror, snapshots: snapshots of the merged week periods go to Oficial's weeks by date), C2d (caches, comparison, relink), each its own PR.
   3. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
-  4. Pending from the user (A4b/A4c): Vercel env `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD`, `CRON_SECRET`, `SHEET_EXPORT_TOKEN`; Root Directory = `web`; later the webhook + skill cutover.
+  4. Later (C3): register the Pipedrive webhook + skill cutover. (Vercel env vars set by the user 2026-12-07.)
   5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
@@ -108,3 +108,4 @@
 | 2026-12-07 | B7 deploy | PR #46 merged; no migration | 8c02151 |
 | 2026-12-07 | C2a | ETL foundation: backup/restore, guarded runner, wipe, defaults, phases people/config/time, private report; transforms unit tests; FORKING note on anon/authenticated roles. No migration | 6bab4c3, e01da71, PR #47 |
 | 2026-12-07 | C2a dry-run | Real dump + restore; dry-run fixed: bigint Pipedrive ids cast, error details to a private file, week-only periods merged into their cycle (user decision) (+1 unit test). No migration | fix/c2-etl-merge-periods |
+| 2026-12-07 | C2a dry-run | Role overrides: an override e-mail whose local part is a pending login replaces the `@pendente.invalid` placeholder; empty DIRECT_URL in .env.dev falls back to local outbound_dev | PR #48 |
