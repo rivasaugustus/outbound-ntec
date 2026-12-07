@@ -68,6 +68,22 @@ export type CycleSpan = { id: string; code: string; startsOn: string; endsOn: st
  * never on or after the next cycle's start (capped to the day before; reported). The last cycle may
  * stay open-ended. Input sorted or not; output sorted by start.
  */
+/**
+ * Periods the old app used as single weeks before the real cycle existed (user decision 2026-12-07,
+ * Mc Leadinho): a period WITHOUT weeks whose dates lie inside a period of the same kind that HAS weeks
+ * is merged into that host. Returns mergedId → hostId; the rest stay cycles.
+ */
+export function mergeWeekPeriods(spans: (CycleSpan & { kind: string; hasWeeks: boolean })[]): Map<string, string> {
+  const hosts = spans.filter((s) => s.hasWeeks);
+  const alias = new Map<string, string>();
+  for (const s of spans) {
+    if (s.hasWeeks || !s.endsOn) continue;
+    const host = hosts.find((h) => h.kind === s.kind && h.startsOn <= s.startsOn && (!h.endsOn || s.endsOn! <= h.endsOn));
+    if (host) alias.set(s.id, host.id);
+  }
+  return alias;
+}
+
 export function cycleEnds(spans: CycleSpan[]): { spans: CycleSpan[]; capped: { code: string; from: string; to: string }[] } {
   const sorted = [...spans].sort((a, b) => a.startsOn.localeCompare(b.startsOn));
   const capped: { code: string; from: string; to: string }[] = [];

@@ -27,7 +27,7 @@ export async function loadPeople(src: Source, db: Target, report: Report, domain
     src.rows<AuthUser>(`SELECT id::text, email, created_at FROM auth.users`),
     src.rows<Profile>(`SELECT id::text, display_name, email, gender, message_name, created_at FROM public.profiles`),
     src.rows<{ user_id: string }>(`SELECT DISTINCT user_id::text FROM public.user_roles WHERE role = 'admin'`),
-    src.rows<Team>(`SELECT login, nome, papel, apelidos, ativo, user_id::text, pipedrive_user_id, pipedrive_hunter_option_id FROM public.time_comercial`),
+    src.rows<Team>(`SELECT login, nome, papel, apelidos, ativo, user_id::text, pipedrive_user_id::int AS pipedrive_user_id, pipedrive_hunter_option_id::int AS pipedrive_hunter_option_id FROM public.time_comercial`),
   ]);
   const profileOf = new Map(profiles.map((p) => [p.id, p]));
   const adminIds = new Set(admins.map((a) => a.user_id));
