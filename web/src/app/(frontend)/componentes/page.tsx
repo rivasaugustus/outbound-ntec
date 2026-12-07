@@ -14,6 +14,7 @@ import { GalleryEvolucao } from "./_components/GalleryEvolucao";
 import { GalleryHunters } from "./_components/GalleryHunters";
 import { GalleryCompeticao } from "./_components/GalleryCompeticao";
 import { GalleryTestesAb } from "./_components/GalleryTestesAb";
+import { GalleryCalendario } from "./_components/GalleryCalendario";
 import { GalleryInicio } from "./_components/GalleryInicio";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
@@ -36,6 +37,7 @@ export default function ComponentesPage() {
         <GalleryRetomadas />
         <GalleryConversas />
         <GalleryAts />
+        <GalleryCalendario />
         <GalleryConciliacao />
         <GalleryPainel />
         <GalleryEvolucao />

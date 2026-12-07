@@ -30,7 +30,7 @@ export const NAV: NavSection[] = [
   },
   {
     id: "ats", label: "ATs", icon: "calendar-check", roles: "any", group: 0,
-    routes: [{ href: "/ats", label: "ATs" }, { href: "/conciliacao", label: "Conciliação", roles: LEADERSHIP, count: "reconciliation" }],
+    routes: [{ href: "/ats", label: "ATs" }, { href: "/calendario", label: "Calendário" }, { href: "/conciliacao", label: "Conciliação", roles: LEADERSHIP, count: "reconciliation" }],
   },
   {
     id: "painel", label: "Painel", icon: "layout-dashboard", roles: LEADERSHIP, group: 1,
