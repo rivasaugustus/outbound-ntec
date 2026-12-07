@@ -2,7 +2,7 @@ import type { Source, Target } from "../lib/db";
 import type { Report } from "../lib/report";
 import type { People } from "./people";
 import {
-  cycleEnds, cycleKindOf, cycleStatusOf, mergeWeekPeriods, experimentStatusOf, latestBy, localYmd, modeOf, type CycleSpan, type Role,
+  cycleEnds, cycleKindOf, cycleStatusOf, mergeWeekPeriods, experimentStatusOf, pendingEmail, latestBy, localYmd, modeOf, type CycleSpan, type Role,
 } from "../lib/transforms";
 
 // Phase 3 (mapping.md "Tempo"): periods → cycle, period_members → cycle_member, safras → week,
@@ -87,7 +87,16 @@ export async function loadTime(src: Source, db: Target, report: Report, people: 
   if (currentCycleId) {
     for (const [memberId, role] of people.papel) add(currentCycleId, memberId, [role]);
     for (const [email, roles] of overrides) {
-      const memberId = people.byEmail.get(email);
+      let memberId = people.byEmail.get(email);
+      // a team member without an old-app account got `<login>@pendente.invalid`: the override's
+      // e-mail (given by the user) replaces it when its local part is that login
+      const pending = pendingEmail(email.split("@")[0]);
+      if (!memberId && people.byEmail.has(pending)) {
+        memberId = people.byEmail.get(pending)!;
+        await db.member.update({ where: { id: memberId }, data: { email } });
+        people.byEmail.delete(pending); people.byEmail.set(email, memberId);
+        report.warn("ETL_ROLE_OVERRIDES: e-mail provisório trocado pelo informado", `${pending} → ${email}`);
+      }
       if (!memberId) { report.warn("ETL_ROLE_OVERRIDES: e-mail sem pessoa", email); continue; }
       const k = `${currentCycleId}|${memberId}`;
       roster.delete(k);
