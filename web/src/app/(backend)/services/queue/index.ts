@@ -2,7 +2,7 @@ import prisma from "@/backend/services/db";
 import { ApiError } from "@/utils/api/server/apiError";
 import { dayProgress, dueOn, type NextTouch, type StepPlan, type Ymd } from "@/lib/outbound/cadence";
 import { ymdDate } from "@/lib/outbound/dates";
-import { loadCadenceContext, pendingResumption, planOf, planSelect } from "./context";
+import { loadCadenceContext, pendingResumption, planOf, planSelect, type CadenceContext } from "./context";
 import { messageContactSelect, messageMaker, type ItemMessage } from "./messages";
 
 export { markSent, markFirstTouchSent, undoTouch, templatePicker } from "./touches";
@@ -27,8 +27,8 @@ type QueueContact = { id: string; name: string; jobTitle: string; headline: stri
 type QueueItem = { approachId: string; round: number; contact: QueueContact; track: Pick<StepPlan, "step" | "label" | "state" | "late" | "sentOn">[]; message?: ItemMessage } & NextTouch;
 
 /** Due approaches on `date`; with `withMessages`, each item carries its message (today only). */
-async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = false) {
-  const ctx = await loadCadenceContext(now);
+async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = false, ctx?: CadenceContext) {
+  ctx ??= await loadCadenceContext(now);
   const rows = await prisma.approach.findMany({ where: { memberId, status: "IN_CADENCE" }, select: { ...planSelect, contact: { select: contactSelect } } });
   const make = withMessages ? await messageMaker(memberId, ctx, now) : null;
   const entries = rows.flatMap((a) => {
@@ -75,7 +75,7 @@ export async function getQueue(memberId: string | null, date: Ymd | undefined, n
     const done = await sentOn(memberId, day);
     return { mode: "history" as const, date: day, today: ctx0.today, steps, byStep: countByStep(steps, done), sent: done.length, late: done.filter((t) => t.isLate).length };
   }
-  const { queue } = await dueItems(memberId, day, now, day === ctx0.today);
+  const { queue } = await dueItems(memberId, day, now, day === ctx0.today, ctx0);
   if (day > ctx0.today) return { mode: "forecast" as const, date: day, today: ctx0.today, steps, byStep: countByStep(steps, queue), total: queue.length };
 
   const done = await sentOn(memberId, day);

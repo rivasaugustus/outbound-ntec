@@ -9,14 +9,40 @@ export type CadenceContext = { steps: StepDef[]; holidays: Holidays; timezone: s
 
 export const ymdOf = (d: Date) => d.toISOString().slice(0, 10);
 
-export async function loadCadenceContext(now = new Date()): Promise<CadenceContext> {
+type CadenceConfig = Pick<CadenceContext, "steps" | "holidays" | "timezone">;
+
+// Steps, holidays and timezone change rarely and are read by almost every request: keep them in
+// memory for a short while. The services that write them call forgetCadenceConfig() (this
+// instance at once; other instances within CONFIG_TTL_MS). Off under Vitest (tests rewrite them).
+const CONFIG_TTL_MS = 30_000;
+let cached: { at: number; config: Promise<CadenceConfig> } | null = null;
+
+export function forgetCadenceConfig() {
+  cached = null;
+}
+
+async function readCadenceConfig(): Promise<CadenceConfig> {
   const [steps, holidays, org] = await Promise.all([
     prisma.cadenceStep.findMany({ orderBy: { step: "asc" } }),
     prisma.holiday.findMany({ select: { date: true } }),
     prisma.orgConfig.findUnique({ where: { id: 1 }, select: { timezone: true } }),
   ]);
-  const timezone = org?.timezone ?? "America/Sao_Paulo";
-  return { steps, holidays: new Set(holidays.map((h) => ymdOf(h.date))), timezone, today: todayYmd(timezone, now) };
+  return { steps, holidays: new Set(holidays.map((h) => ymdOf(h.date))), timezone: org?.timezone ?? "America/Sao_Paulo" };
+}
+
+function cadenceConfig(): Promise<CadenceConfig> {
+  if (process.env.VITEST) return readCadenceConfig();
+  if (!cached || Date.now() - cached.at > CONFIG_TTL_MS) {
+    const config = readCadenceConfig();
+    cached = { at: Date.now(), config };
+    config.catch(() => { if (cached?.config === config) cached = null; });
+  }
+  return cached.config;
+}
+
+export async function loadCadenceContext(now = new Date()): Promise<CadenceContext> {
+  const config = await cadenceConfig();
+  return { ...config, today: todayYmd(config.timezone, now) };
 }
 
 /** Fields of an approach the plan needs (select it with `planSelect`). */
