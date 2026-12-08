@@ -24,3 +24,11 @@ export function registeredMessage(saved: number, weekLabel: string, nowCount: nu
   const base = `${saved} ${saved === 1 ? "empresa cadastrada" : "empresas cadastradas"} em ${weekLabel}.`;
   return target ? `${base} Agora são ${nowCount} de ${target}.` : base;
 }
+
+/** Weeks a prospection can be registered in: those already started (today's included), newest first. */
+export function startedWeeks<W extends { startsOn: string; number: number }>(weeks: W[], today: string): W[] {
+  return weeks.filter((w) => w.startsOn.slice(0, 10) <= today).sort((a, b) => b.number - a.number);
+}
+
+/** Toast after moving: "4 empresas movidas para S04." */
+export const movedMessage = (moved: number, weekLabel: string) => `${moved} ${moved === 1 ? "empresa movida" : "empresas movidas"} para ${weekLabel}.`;

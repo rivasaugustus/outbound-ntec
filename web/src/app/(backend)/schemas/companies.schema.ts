@@ -13,7 +13,7 @@ export const registerCompaniesSchema = z
     subsectorId: z.string().uuid().nullable().optional(),
     sizeId: z.string().uuid().nullable().optional(),
     gender: gender.default("SEM_ARTIGO"),
-    weekId: z.string().uuid().optional(), // default: current week
+    weekId: z.string().uuid(), // the week the hunter prospected them (not always the current one)
   })
   .strict();
 
@@ -29,11 +29,15 @@ export const updateCompanySchema = z
   .strict()
   .refine((v) => Object.keys(v).length > 0, "Nada para atualizar");
 
+/** Move prospections to another week (the hunter fixes where they were registered). */
+export const moveProspectionsSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200), weekId: z.string().uuid() }).strict();
+
 export const listCompaniesQuery = z.object({
   weekId: z.string().uuid().optional(),
   memberId: z.string().uuid().optional(), // leadership only; default = the caller
 });
 
 export type RegisterCompaniesInput = z.infer<typeof registerCompaniesSchema>;
+export type MoveProspectionsInput = z.infer<typeof moveProspectionsSchema>;
 export type UpdateCompanyInput = z.infer<typeof updateCompanySchema>;
 export type ListCompaniesQuery = z.infer<typeof listCompaniesQuery>;

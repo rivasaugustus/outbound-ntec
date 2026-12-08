@@ -12,11 +12,13 @@ export type Prospection = {
   };
 };
 export type RegisterResult = { name: string; status: "created" | "prospected" | "skipped"; reason?: string };
-export type Batch = { names: string[]; sectorId: string; subsectorId: string | null; sizeId: string | null; gender: GrammaticalGender; weekId?: string };
+export type Batch = { names: string[]; sectorId: string; subsectorId: string | null; sizeId: string | null; gender: GrammaticalGender; weekId: string };
+export type WeekOption = { id: string; number: number; startsOn: string; endsOn: string };
 
 export const useProspections = () => useSWR<Prospection[]>("/api/companies", fetcher);
 export const useCompanyPreview = (text: string) =>
   useSWR<PreviewRow[]>(text.trim() ? ["company-preview", text] : null, ([, t]: [string, string]) => api.post<PreviewRow[]>("/api/companies/preview", { text: t }));
 export const registerCompanies = (b: Batch) => api.post<RegisterResult[]>("/api/companies", b);
+export const moveProspections = (ids: string[], weekId: string) => api.patch<{ moved: number }>("/api/companies/prospections", { ids, weekId });
 export const updateCompany = (id: string, data: Partial<{ name: string; sectorId: string; subsectorId: string | null; sizeId: string | null; gender: GrammaticalGender }>) =>
   api.patch(`/api/companies/${id}`, data);

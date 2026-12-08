@@ -1,5 +1,5 @@
 import prisma from "@/backend/services/db";
-import type { ListCompaniesQuery, RegisterCompaniesInput, UpdateCompanyInput } from "@/backend/schemas";
+import type { ListCompaniesQuery, MoveProspectionsInput, RegisterCompaniesInput, UpdateCompanyInput } from "@/backend/schemas";
 import { ApiError, conflict, notFound } from "@/utils/api/server/apiError";
 import { blockDays, getBlockStatus } from "@/backend/services/company-blocks";
 import { getCurrentPeriod } from "@/backend/services/cycles";
@@ -27,10 +27,28 @@ export async function resolveWeek(weekId: string | undefined, cycleId: string | 
   return week.id;
 }
 
-export async function registerCompanies(input: RegisterCompaniesInput, memberId: string | null, cycleId: string | null, now = new Date()): Promise<RegisterResult[]> {
+type ProspectionWeek = { id: string; cycleId: string; startsOn: Date; endsOn: Date };
+
+/**
+ * The week a prospection belongs to, chosen by the hunter (user decision 2026-12-08: companies
+ * registered on Monday may be last week's work). Not a future week, not of a closed cycle.
+ */
+async function prospectionWeek(weekId: string, today: Date): Promise<ProspectionWeek> {
+  const week = await prisma.week.findUnique({ where: { id: weekId }, select: { id: true, cycleId: true, startsOn: true, endsOn: true, cycle: { select: { status: true } } } });
+  if (!week) throw notFound("Semana");
+  if (week.cycle.status === "CLOSED") throw new ApiError(409, "Ciclo encerrado");
+  if (week.startsOn > today) throw new ApiError(400, "Essa semana ainda não começou");
+  return { id: week.id, cycleId: week.cycleId, startsOn: week.startsOn, endsOn: week.endsOn };
+}
+
+/** The prospection date for its week: today inside the week, else the week's last day. */
+export const prospectedOnFor = (week: { startsOn: Date; endsOn: Date }, today: Date) => (today <= week.endsOn ? today : week.endsOn);
+
+export async function registerCompanies(input: RegisterCompaniesInput, memberId: string | null, now = new Date()): Promise<RegisterResult[]> {
   if (!memberId) throw new ApiError(400, "Seu usuário não tem cadastro de pessoa: peça ao GC");
-  const weekId = await resolveWeek(input.weekId, cycleId);
-  const today = todayInTimezone();
+  const today = todayInTimezone(undefined, now);
+  const week = await prospectionWeek(input.weekId, today);
+  const prospectedOn = prospectedOnFor(week, today);
   const since = new Date(now.getTime() - (await blockDays()) * 86_400_000);
   const results: RegisterResult[] = [];
 
@@ -51,12 +69,29 @@ export async function registerCompanies(input: RegisterCompaniesInput, memberId:
         const mine = await tx.companyProspection.findFirst({ where: { companyId: company.id, memberId, lastActivityAt: { gte: since } }, select: { id: true } });
         if (mine) return { name, status: "skipped", reason: "Já é sua" };
       }
-      await tx.companyProspection.create({ data: { companyId: company.id, memberId, weekId, prospectedOn: today, lastActivityAt: now } });
+      await tx.companyProspection.create({ data: { companyId: company.id, memberId, weekId: week.id, prospectedOn, lastActivityAt: now } });
       return { name, status: existing ? "prospected" : "created" };
     });
     results.push(r);
   }
   return results;
+}
+
+/**
+ * Move prospections to the week they really belong to (the hunter's own; leadership any). Same rules
+ * as registering; the week must be of the prospection's cycle. The lot of their contacts follows.
+ * `lastActivityAt` is kept, so the company block doesn't change.
+ */
+export async function moveProspections(input: MoveProspectionsInput, actor: { memberId: string | null; leader: boolean }, now = new Date()) {
+  const today = todayInTimezone(undefined, now);
+  const week = await prospectionWeek(input.weekId, today);
+  const ids = [...new Set(input.ids)];
+  const rows = await prisma.companyProspection.findMany({ where: { id: { in: ids } }, select: { id: true, memberId: true, week: { select: { cycleId: true } } } });
+  if (rows.length !== ids.length) throw notFound("Prospecção");
+  if (!actor.leader && rows.some((r) => r.memberId !== actor.memberId)) throw new ApiError(403, "Só quem prospectou a empresa (ou a liderança) pode mudar a semana");
+  if (rows.some((r) => r.week && r.week.cycleId !== week.cycleId)) throw new ApiError(400, "A semana precisa ser do mesmo ciclo da prospecção");
+  const { count } = await prisma.companyProspection.updateMany({ where: { id: { in: ids } }, data: { weekId: week.id, prospectedOn: prospectedOnFor(week, today) } });
+  return { moved: count };
 }
 
 /** The hunter's prospections (default: the caller), optionally one week, with contact counts. */
