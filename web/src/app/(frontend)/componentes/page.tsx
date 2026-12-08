@@ -19,6 +19,7 @@ import { GalleryInicio } from "./_components/GalleryInicio";
 import { GalleryCadencia } from "./_components/GalleryCadencia";
 import { GallerySetoresPersonas } from "./_components/GallerySetoresPersonas";
 import { GalleryPessoasAlocacoes } from "./_components/GalleryPessoasAlocacoes";
+import { GalleryUserMenu } from "./_components/GalleryUserMenu";
 import { AvatarProvider } from "@/components/app/Avatar";
 import { SAMPLE_AVATARS } from "./_components/sample-avatars";
 
@@ -50,6 +51,7 @@ export default function ComponentesPage() {
         <GallerySetoresPersonas />
         <GalleryPessoasAlocacoes />
         <GalleryCiclos />
+        <GalleryUserMenu />
         <GalleryStatic />
         <GalleryInteractive />
       </main>
