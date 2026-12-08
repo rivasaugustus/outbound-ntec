@@ -10,8 +10,8 @@
 //   de integridade em SQL (docs/data-model/integrity.sql).
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
   // one SQL query per findMany, relations included (instead of one per relation level): fewer round trips
   previewFeatures = ["relationJoins"]
 }
@@ -107,6 +107,13 @@ enum AtEventType {
   CANCELED
   REOPENED
   PIPEDRIVE_STAGE
+}
+
+enum AtSyncState {
+  PENDING
+  REGISTERED
+  IGNORED
+  ERROR
 }
 
 enum Origin {
@@ -722,6 +729,7 @@ model At {
   updatedAt         DateTime  @updatedAt @db.Timestamptz(6)
 
   events              AtEvent[]
+  pipedriveSync       PipedriveAtSync?
   pipedriveActivities AtPipedriveActivity[]
 
   @@index([bookedAt])
@@ -843,6 +851,39 @@ model PdTask {
 }
 
 /// Payload bruto de cada webhook. Purga de 90 dias no cron diário.
+/// Plano 003: cards do outbound NTec que a plataforma registra sozinha como AT (webhook, cron, reprocessar).
+/// Uma linha por card visto: pendente (com o motivo), registrado (com avisos), ignorado ou com erro.
+model PipedriveAtSync {
+  dealId      Int         @id
+  state       AtSyncState
+  reason      String? // por que está pendente, ignorado ou com erro
+  issues      String[]    @default([]) // avisos de um card registrado: sem ficha, hunter ou CN sem pessoa…
+  attempts    Int         @default(0)
+  firstSeenAt DateTime    @default(now()) @db.Timestamptz(6)
+  lastTriedAt DateTime    @db.Timestamptz(6)
+  atId        String?     @unique @db.Uuid
+  at          At?         @relation(fields: [atId], references: [id], onDelete: SetNull)
+
+  @@index([state])
+  @@map("pipedrive_at_sync")
+}
+
+/// Execuções da reconciliação (cron diário e "Rodar agora"), para a tela mostrar a última.
+model PipedriveSyncRun {
+  id         BigInt    @id @default(autoincrement())
+  kind       String // "cron" | "manual"
+  startedAt  DateTime  @default(now()) @db.Timestamptz(6)
+  finishedAt DateTime? @db.Timestamptz(6)
+  processed  Int       @default(0)
+  registered Int       @default(0)
+  pending    Int       @default(0)
+  errors     Int       @default(0)
+  error      String?
+
+  @@index([startedAt])
+  @@map("pipedrive_sync_run")
+}
+
 model PipedriveWebhookLog {
   id          BigInt    @id @default(autoincrement())
   event       String?

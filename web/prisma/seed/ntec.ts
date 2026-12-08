@@ -15,6 +15,10 @@ export const orgConfig = {
     entryChannelOutboundOption: 28,
     companySize: "0b2be49fb7615b170878d944a7cb05f6ec8f9e27",
     personJobTitle: "54dfa4cb1118103bebc367d6e0ae574df374d478",
+    // plan 003 (ATs from Pipedrive): Suborigem → skill channel (outbound options only) and Setor da Empresa
+    suborigem: "4fd6987bdbb61585b82d4fe99ed0cf6cbb2b2218",
+    suborigemChannels: { 191: "linkedin", 39: "email", 37: "whatsapp", 610: "coldcall", 36: "instagram" },
+    companySector: "6ea1ea74da5fbb8cb6a8dd741a96a9bc8b4e379f",
     // "Resultado" (outcome) options of the activities: Concluído, Reagendado, Não compareceu, Cancelado
     activityOutcomes: { done: 663, rescheduled: 664, noShow: 665, canceled: 666 },
   },
