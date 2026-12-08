@@ -102,6 +102,32 @@ describe("getWeekPanel", () => {
     expect(db.at.findMany.mock.calls[0][0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]);
   });
 
+  it("the Painel's week picker: the cycle's started weeks; the current week has the 'now' numbers", async () => {
+    db.week.findMany.mockResolvedValueOnce([{ id: "w0", number: 1, startsOn: d("2026-11-30"), endsOn: d("2026-12-04") }, { id: "w1", number: 2, startsOn: d("2026-12-07"), endsOn: d("2026-12-11") }]);
+    const p = await getWeekPanel({ weekId: "w1" }, NOW);
+    expect(p.current).toBe(true);
+    expect(p.weeks).toEqual([{ id: "w0", number: 1, startsOn: "2026-11-30", endsOn: "2026-12-04" }, { id: "w1", number: 2, startsOn: "2026-12-07", endsOn: "2026-12-11" }]);
+    expect(db.week.findMany.mock.calls.find((c) => c[0].where?.cycleId)![0].where).toEqual({ cycleId: "c1", startsOn: { lte: d("2026-12-09") } });
+  });
+
+  it("a past week: no 'late today' (that is a number of now)", async () => {
+    db.week.findUnique.mockResolvedValue({ ...WEEK, id: "w0", number: 1, startsOn: d("2026-11-30"), endsOn: d("2026-12-04") });
+    db.approach.findMany.mockClear();
+    const p = await getWeekPanel({ weekId: "w0" }, NOW);
+    expect(p.current).toBe(false);
+    expect(p.week).toMatchObject({ number: 1, partial: false });
+    expect(p.hunters!.every((h) => h.lateToday === 0 && h.severity === null)).toBe(true);
+  });
+
+  it("a week chosen by number in the picker: looked up in the cycle (started weeks only)", async () => {
+    (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: { id: "c1" }, week: null });
+    db.week.findFirst.mockResolvedValueOnce({ ...WEEK, id: "w0", number: 1, startsOn: d("2026-11-30"), endsOn: d("2026-12-04") });
+    const p = await getWeekPanel({ week: 1 }, NOW);
+    expect(p.week).toMatchObject({ id: "w0", number: 1 });
+    expect(db.week.findFirst.mock.calls[0][0].where).toEqual({ cycleId: "c1", number: 1, startsOn: { lte: d("2026-12-09") } });
+    expect(db.week.findUnique).not.toHaveBeenCalled();
+  });
+
   it("lote: imports of the week by lot, the n-1 lot with what its contacts gave, sector in cadence", async () => {
     db.week.findFirst.mockResolvedValue({ id: "w0", number: 1 }); // S1 = the lot before S2
     (q.importsByLot as Mock).mockResolvedValue([
