@@ -49,7 +49,7 @@ export function HunterHomeView({ home, ingressante, queue, resumptions, conversa
       {me && (
         <Panel
           title="Minha semana"
-          description={<>O card sai da coluna quando você faz a ação dele.{me.sector && <> Alocado em <b className="text-heading">{me.sector}</b>.</>}</>}
+          description={<>O card sai da coluna quando você faz a ação dele.{me.sector && <> Alocado em <b className="text-heading">{me.sector}</b>.</>}{me.cadenceSector && me.cadenceSector !== me.sector && <> Seus contatos em cadência são de <b className="text-heading">{me.cadenceSector}</b>.</>}</>}
           actions={queue && (
             <div className="flex gap-6">
               <Stat value={<>{queue.progress.done}<small className="text-base text-muted-foreground"> de {queue.progress.total}</small></>} label="toques hoje" />

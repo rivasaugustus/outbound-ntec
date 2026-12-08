@@ -59,7 +59,7 @@ function TeamList({ hunters, companyTarget }: { hunters: PanelHunter[] | null; c
               <div className="min-w-0">
                 <b className="text-[14px] text-heading">{h.name}</b>
                 <div className="truncate text-[12.5px] text-muted-foreground">
-                  {h.sector ?? "sem setor"} · {plural(h.ats, "AT", "ATs")} · <span className={cn(h.lateToday > 0 && "text-danger-text")}>{plural(h.lateToday, "atrasado", "atrasados")}</span> · {pct(h.onTime, 0)} no dia
+                  {h.sector ?? "sem setor"}{h.cadenceSector && h.cadenceSector !== h.sector && <> (em cadência: {h.cadenceSector})</>} · {plural(h.ats, "AT", "ATs")} · <span className={cn(h.lateToday > 0 && "text-danger-text")}>{plural(h.lateToday, "atrasado", "atrasados")}</span> · {pct(h.onTime, 0)} no dia
                 </div>
               </div>
               {h.prospects && companyTarget !== null ? (

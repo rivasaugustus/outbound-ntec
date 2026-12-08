@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { importCounts, initialChoices, toCommitRows } from "@/frontend/(user-protected)/importar/_utils/import";
+import { importCounts, initialChoices, lotNote, toCommitRows } from "@/frontend/(user-protected)/importar/_utils/import";
 
 const row = (key: string, status: "new" | "duplicate" | "filtered" | "noDate" | "blocked", over = {}) => ({
   key, name: key, headline: `${key} na Acme`, connectedAt: "2026-11-26", jobTitle: "CEO", status,
-  company: { id: "acme", name: "Acme" }, companyGuess: null, blockedNote: null, persona: { id: "p-ex", label: "Executivo" }, ...over,
+  company: { id: "acme", name: "Acme" }, companyGuess: null, blockedNote: null, persona: { id: "p-ex", label: "Executivo" }, lot: null, ...over,
 });
 
 describe("import review", () => {
@@ -25,5 +25,13 @@ describe("import review", () => {
     ]);
     c.a = { ...c.a, selected: false };
     expect(toCommitRows(rows, c).map((r) => r.name)).toEqual(["f"]);
+  });
+});
+
+describe("lotNote", () => {
+  it("the n-1 lot is quiet; any other lot warns; no lot → nothing", () => {
+    expect(lotNote({ number: 7, expected: true })).toEqual({ text: "lote S07", warn: false });
+    expect(lotNote({ number: 8, expected: false })).toEqual({ text: "lote S08: o esperado é a semana passada", warn: true });
+    expect(lotNote(null)).toBeNull();
   });
 });

@@ -16,7 +16,10 @@ export function HunterAtsPanel({ p }: { p: FullPanel }) {
             {p.hunters.map((h) => (
               <Tr key={h.memberId}>
                 <Td><span className="flex items-center gap-2"><Avatar memberId={h.memberId} name={h.name} /><b className="text-heading">{h.name}</b></span></Td>
-                <Td>{h.sector ?? <span className="text-subtle">sem alocação</span>}</Td>
+                <Td>
+                  {h.sector ?? <span className="text-subtle">sem alocação</span>}
+                  {h.cadenceSector && h.cadenceSector !== h.sector && <div className="text-[12px] text-muted-foreground">em cadência: {h.cadenceSector}</div>}
+                </Td>
                 <Td align="right" className="font-bold text-heading tabular-nums">{h.ats}</Td>
                 {share !== null && <Td><GoalMeter value={h.ats} goal={share} tone={h.ats >= share ? "ok" : "neutral"} label={`${h.ats} de ${fmt(share)}`} /></Td>}
               </Tr>

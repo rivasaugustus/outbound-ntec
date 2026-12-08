@@ -58,3 +58,16 @@ export function headerStats(p: FullPanel) {
   const late = p.hunters.reduce((s, h) => s + h.lateToday, 0);
   return { ats: p.pace.done, target: p.pace.target, missing: p.pace.missing, left: p.pace.left, late };
 }
+
+/** Lote (user decision 2026-12-08): what the week imported, by the lot of each contact's company. */
+export function importsText(i: { total: number; fromPreviousLot: number; fromThisWeek: number; older: number; noLot: number }, previous: number | null) {
+  if (!i.total) return "Nenhum contato importado nesta semana ainda.";
+  const wk = (n: number) => `S${String(n).padStart(2, "0")}`;
+  const parts = [
+    previous !== null && i.fromPreviousLot ? `${i.fromPreviousLot} do lote ${wk(previous)}` : null,
+    i.fromThisWeek ? `${i.fromThisWeek} de empresas desta semana` : null,
+    i.older ? `${i.older} de lotes mais antigos` : null,
+    i.noLot ? `${i.noLot} sem empresa` : null,
+  ].filter(Boolean);
+  return `${plural(i.total, "contato importado", "contatos importados")} nesta semana: ${parts.join(", ")}.`;
+}

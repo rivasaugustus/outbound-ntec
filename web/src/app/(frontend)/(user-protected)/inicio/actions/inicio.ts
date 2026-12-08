@@ -9,7 +9,7 @@ export type HomeData = {
   today: string;
   week: { id: string; number: number; startsOn: string; endsOn: string; atTarget: number | null; companyTarget: number | null; businessDaysLeft: number } | null;
   team?: { ats: number; missing: number | null };
-  me?: { ats: number; companies: number; lateToday: number; resumptionsDue: number; sector: string | null; companyTarget: number | null } | null;
+  me?: { ats: number; companies: number; lateToday: number; resumptionsDue: number; sector: string | null; cadenceSector: string | null; companyTarget: number | null } | null;
   leadership?: {
     hunters: number; companies: number; companiesPerHunter: number | null; lateTouches: number; atsWithoutCard: number;
     meetings: { past: number; done: number; noShows: number }; reconciliation: number; nextWeek: NextWeek | null;
