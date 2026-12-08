@@ -26,10 +26,10 @@ export type ItemMessage = {
   missing: string[];
 } | null;
 
-/** Builds message factories for one hunter and one moment. */
-export async function messageMaker(memberId: string, ctx: CadenceContext, now: Date) {
+/** Builds message factories for one hunter, one moment and the approaches of the queue. */
+export async function messageMaker(memberId: string, approaches: readonly PlanApproach[], ctx: CadenceContext, now: Date) {
   const [pick, hunter] = await Promise.all([
-    templatePicker(memberId, ctx.today),
+    templatePicker(memberId, approaches),
     prisma.member.findUniqueOrThrow({ where: { id: memberId }, select: { displayName: true, messageName: true, gender: true } }),
   ]);
   return (a: MessageApproach, step: number): ItemMessage => {

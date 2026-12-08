@@ -30,7 +30,7 @@ type QueueItem = { approachId: string; round: number; contact: QueueContact; tra
 async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = false, ctx?: CadenceContext) {
   ctx ??= await loadCadenceContext(now);
   const rows = await prisma.approach.findMany({ where: { memberId, status: "IN_CADENCE" }, select: { ...planSelect, contact: { select: contactSelect } } });
-  const make = withMessages ? await messageMaker(memberId, ctx, now) : null;
+  const make = withMessages ? await messageMaker(memberId, rows, ctx, now) : null;
   const entries = rows.flatMap((a) => {
     const plan = pendingResumption(a) ? null : planOf(a, ctx);
     if (!plan?.nexts.length) return [];
