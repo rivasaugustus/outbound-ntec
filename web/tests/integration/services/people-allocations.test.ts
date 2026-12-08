@@ -8,7 +8,7 @@ vi.mock("@/backend/services/db", () => {
 });
 
 import prisma from "@/backend/services/db";
-import { createMember, listMembers, memberAvatars, setRoles, updateMember } from "@/backend/services/members";
+import { createMember, listMembers, memberAvatars, myGender, setMyGender, setRoles, updateMember } from "@/backend/services/members";
 import { copyAllocations, removeAllocation, setAllocation } from "@/backend/services/allocations";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
@@ -89,6 +89,19 @@ describe("members service", () => {
     db.cycle.findFirst.mockResolvedValue(active);
     db.member.findUnique.mockResolvedValue({ active: false });
     await expect(setRoles("a", ["HUNTER"], undefined, null)).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("sets only the caller's own gender; no member record → 409", async () => {
+    db.member.update.mockResolvedValue({ gender: "FEMININO" });
+    expect(await setMyGender("m1", "FEMININO")).toEqual({ gender: "FEMININO" });
+    expect(db.member.update).toHaveBeenCalledWith({ where: { id: "m1" }, data: { gender: "FEMININO" }, select: { gender: true } });
+    await expect(setMyGender(null, "MASCULINO")).rejects.toMatchObject({ status: 409 });
+  });
+
+  it("reads the caller's gender, null without a member record", async () => {
+    db.member.findUnique.mockResolvedValue({ gender: "SEM_ARTIGO" });
+    expect(await myGender("m1")).toBe("SEM_ARTIGO");
+    expect(await myGender(null)).toBeNull();
   });
 });
 

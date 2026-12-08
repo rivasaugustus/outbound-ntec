@@ -50,5 +50,8 @@ export const copyAllocationsSchema = z.object({ fromWeekId: z.string().uuid() })
 
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;
 export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
+
+/** What anyone logged in can change in their own record: "consultor" or "consultora" in the messages. */
+export const updateMyGenderSchema = z.object({ gender: z.enum(["MASCULINO", "FEMININO"]) }).strict();
 export type SetRolesInput = z.infer<typeof setRolesSchema>;
 export type SetAllocationInput = z.infer<typeof setAllocationSchema>;

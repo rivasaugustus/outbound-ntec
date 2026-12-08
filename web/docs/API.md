@@ -68,6 +68,7 @@ Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita pelo GC e pelo 
 | GET | `/api/members?cycleId=` | Pessoas com `roles` no ciclo, `hasLoggedIn` e `lastSeenAt` |
 | GET | `/api/members/avatars` | Qualquer pessoa logada. `{ [memberId]: url }`: foto da conta Google (`user.image`, atualizada a cada login) de quem já entrou e tem foto https; quem não aparece usa as iniciais |
 | POST | `/api/members` | Cadastra antes do primeiro login (`email` do domínio permitido, `displayName`, `messageName?`, `gender?`, `login?`, `roles?`, `cycleId?`); e-mail/login repetido → 409 |
+| PATCH | `/api/members/me` | Qualquer pessoa logada. `{ gender: "MASCULINO" \| "FEMININO" }`: "consultor" ou "consultora" (e "obrigado"/"obrigada") nas próprias mensagens, pelo menu da conta. Só o próprio cadastro (a pessoa vem da sessão); conta sem cadastro de pessoa → 409 |
 | PATCH | `/api/members/:id` | Nome, nome nas mensagens, gênero, login, apelidos, IDs do Pipedrive, `active`. Sem DELETE e sem trocar e-mail. Não dá para desativar a si mesmo |
 | PUT | `/api/members/:id/roles` | `{ roles, cycleId? }` substitui os papéis no ciclo; lista vazia tira a pessoa do ciclo. Quem edita não pode tirar de si o último papel de GC/LO; ciclo encerrado → 409 |
 | GET | `/api/weeks/:id/allocations` | Alocações da semana (pessoa, setor, subsetor) |
