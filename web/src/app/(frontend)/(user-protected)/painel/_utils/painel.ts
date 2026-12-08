@@ -67,7 +67,7 @@ export function importsText(i: { total: number; fromPreviousLot: number; fromThi
     previous !== null && i.fromPreviousLot ? `${i.fromPreviousLot} do lote ${wk(previous)}` : null,
     i.fromThisWeek ? `${i.fromThisWeek} de empresas desta semana` : null,
     i.older ? `${i.older} de lotes mais antigos` : null,
-    i.noLot ? `${i.noLot} sem empresa` : null,
+    i.noLot ? `${i.noLot} sem lote (sem empresa ou sem prospecção)` : null,
   ].filter(Boolean);
   return `${plural(i.total, "contato importado", "contatos importados")} nesta semana: ${parts.join(", ")}.`;
 }

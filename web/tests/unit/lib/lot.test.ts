@@ -42,7 +42,7 @@ describe("lot totals", () => {
 describe("importsText", () => {
   it("splits the week's imports by lot", () => {
     expect(importsText({ total: 40, fromPreviousLot: 30, fromThisWeek: 5, older: 1, noLot: 4 }, 1))
-      .toBe("40 contatos importados nesta semana: 30 do lote S01, 5 de empresas desta semana, 1 de lotes mais antigos, 4 sem empresa.");
+      .toBe("40 contatos importados nesta semana: 30 do lote S01, 5 de empresas desta semana, 1 de lotes mais antigos, 4 sem lote (sem empresa ou sem prospecção).");
     expect(importsText({ total: 1, fromPreviousLot: 0, fromThisWeek: 1, older: 0, noLot: 0 }, null)).toBe("1 contato importado nesta semana: 1 de empresas desta semana.");
     expect(importsText({ total: 0, fromPreviousLot: 0, fromThisWeek: 0, older: 0, noLot: 0 }, 1)).toBe("Nenhum contato importado nesta semana ainda.");
   });
