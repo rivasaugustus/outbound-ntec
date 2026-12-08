@@ -2,9 +2,9 @@
 
 - **Branch:** `feat/ats-via-pipedrive` (from origin/dev 9e5c7ee). No PR, no merge (user request).
 - **Updated:** 2026-12-08
-- **Current step:** P4
-- **Last completed:** P3 (migration 20261208000100 applied on LOCAL outbound_dev only; read-only card fetch)
-- **Next action:** P4 `processDeal` in services/pipedrive/at-sync.ts, shared write with the skill's marcar, webhook with after().
+- **Current step:** P5
+- **Last completed:** P4 (processDeal, shared gravarMarcacao, reschedule wait, webhook with after())
+- **Next action:** P5 reconciliation in the daily cron + leadership routes (reprocess card, run now).
 
 ## Blockers
 - none
@@ -21,3 +21,4 @@
 | 2026-12-08 | P1 | plan written; field keys and ids checked with getAccountContext | |
 | 2026-12-08 | P2 | lib/outbound/pipedrive-at.ts: ficha parser, skill tasks, AT time, eligibility (outbound only), marcar from card, reschedule wait; 20 tests | |
 | 2026-12-08 | P3 | migration pipedrive_at_sync + pipedrive_sync_run + field keys (Suborigem, Setor), applied on local only; services/pipedrive/card.ts (GETs only) | |
+| 2026-12-08 | P4 | processDeal (services/pipedrive/at-sync.ts); skill marcar → gravarMarcacao (origin, bookedAt, cnId); syncAt waits for the Ficha de Remarcação and points tasks to the newest; webhook answers 200 and works in after(); 802 tests | |

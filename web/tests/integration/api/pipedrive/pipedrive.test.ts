@@ -2,6 +2,10 @@ import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 import { NextRequest } from "next/server";
 import * as svc from "@/backend/services/pipedrive";
 
+// `after` runs the work once the response is sent; here it runs right away, collected to await
+const pending: Promise<unknown>[] = [];
+vi.mock("next/server", async (orig) => ({ ...(await orig<typeof import("next/server")>()), after: (fn: () => unknown) => { pending.push(Promise.resolve().then(fn)); } }));
+
 vi.mock("@/backend/services/pipedrive", () => ({ receiveWebhook: vi.fn(), syncAllAts: vi.fn(), purgeWebhookLog: vi.fn(), syncCards: vi.fn() }));
 
 import { POST as webhook } from "@/backend/api/public/pipedrive/webhook/route";
@@ -31,13 +35,17 @@ describe("/api/public/pipedrive/webhook", () => {
     expect((await webhook(hook("{}", basic("pd", "x")))).status).toBe(401);
     expect(svc.receiveWebhook).not.toHaveBeenCalled();
   });
-  it("200 always once authenticated: bad JSON, success and a thrown error", async () => {
+  it("200 right away once authenticated (work after the response): bad JSON, success and a thrown error", async () => {
     expect((await webhook(hook("{nope"))).status).toBe(200);
     (svc.receiveWebhook as Mock).mockResolvedValue({ deal: 1, ok: true });
-    const ok = await webhook(hook(JSON.stringify({ meta: { entity: "deal", id: 1 } })));
-    expect([ok.status, await ok.json()]).toEqual([200, { deal: 1, ok: true }]);
+    const body = { meta: { entity: "deal", id: 1 } };
+    const ok = await webhook(hook(JSON.stringify(body)));
+    expect([ok.status, await ok.json()]).toEqual([200, { ok: true, recebido: true }]);
+    await Promise.all(pending.splice(0));
+    expect(svc.receiveWebhook).toHaveBeenCalledWith(body);
     (svc.receiveWebhook as Mock).mockRejectedValue(new Error("db down"));
     expect((await webhook(hook("{}"))).status).toBe(200);
+    await expect(Promise.all(pending.splice(0))).resolves.toBeDefined(); // the error is logged, not thrown
   });
 });
 

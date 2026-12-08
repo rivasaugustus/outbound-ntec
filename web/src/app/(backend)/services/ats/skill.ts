@@ -12,10 +12,25 @@ export type SkillAnswer = { status: number; corpo: Record<string, unknown> };
 
 const timezoneOf = async () => (await prisma.orgConfig.findUnique({ where: { id: 1 }, select: { timezone: true } }))?.timezone ?? "America/Sao_Paulo";
 
-async function marcar(p: PedidoMarcar, now: Date): Promise<SkillAnswer> {
+/** How a booking is written: the skill (now, SKILL) or Pipedrive (the card's creation time, CN by Pipedrive user). */
+export type BookingOptions = {
+  /** When the AT was booked: defines the week it counts in (B17). The skill uses now; Pipedrive the card's add_time. */
+  bookedAt: Date;
+  origin: "SKILL" | "PIPEDRIVE_WEBHOOK" | "PIPEDRIVE_SYNC";
+  /** CN already resolved (Pipedrive: member.pipedriveUserId = deal owner); undefined = by login, like the skill. */
+  cnId?: string | null;
+};
+
+/**
+ * The `marcar` write, shared by the skill and the Pipedrive registration (plan 003): one AT per card
+ * (unique pipedrive_deal_id), so every entry point is idempotent and they can never disagree.
+ */
+export async function gravarMarcacao(p: PedidoMarcar, o: BookingOptions): Promise<SkillAnswer> {
+  const { bookedAt } = o;
   const ja = { status: 200, corpo: { ok: true, ja_existia: true, card: p.card } };
   if (await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true } })) return ja;
-  const [hunter, cn, timezone] = await Promise.all([memberByLogin(p.hunter), memberByLogin(p.cn), timezoneOf()]);
+  const [hunter, cnByLogin, timezone] = await Promise.all([memberByLogin(p.hunter), o.cnId === undefined ? memberByLogin(p.cn) : null, timezoneOf()]);
+  const cnId = o.cnId === undefined ? cnByLogin?.id ?? null : o.cnId;
   const candidates = hunter
     ? (await prisma.approach.findMany({
         where: { memberId: hunter.id, status: { not: "DISCARDED" } },
@@ -26,24 +41,24 @@ async function marcar(p: PedidoMarcar, now: Date): Promise<SkillAnswer> {
       }))
     : [];
   const approachId = approachForAt({ prospect: p.prospect, company: p.empresa }, candidates);
-  const cycleId = (await cycleOn(todayYmd(timezone, now))) ?? candidates.find((c) => c.approachId === approachId)?.cycleId ?? null;
+  const cycleId = (await cycleOn(todayYmd(timezone, bookedAt))) ?? candidates.find((c) => c.approachId === approachId)?.cycleId ?? null;
   const when = new Date(p.agendada);
   try {
     await prisma.$transaction(async (tx) => {
       const at = await tx.at.create({
         data: {
-          type: "DIAGNOSTICO", status: "SCHEDULED", bookedAt: now, scheduledOriginal: when, scheduledCurrent: when, origin: "SKILL",
-          hunterId: hunter?.id ?? null, cnId: cn?.id ?? null, hunterRaw: p.hunter, cnRaw: p.cn, cycleId,
+          type: "DIAGNOSTICO", status: "SCHEDULED", bookedAt, scheduledOriginal: when, scheduledCurrent: when, origin: o.origin,
+          hunterId: hunter?.id ?? null, cnId, hunterRaw: p.hunter, cnRaw: p.cn, cycleId,
           prospectNameRaw: p.prospect, companyNameRaw: p.empresa, jobTitleRaw: p.cargo, linkedinRaw: p.linkedin, channelRaw: p.canal,
           prospectingReason: p.motivo, fichaRaw: p.ficha, fichaMessage: p.mensagem,
           pipedriveDealId: p.card, pipedrivePersonId: p.pessoa, pipedriveOrgId: p.organizacao,
         },
         select: { id: true },
       });
-      await tx.atEvent.create({ data: { atId: at.id, type: "BOOKED", occurredAt: now, newScheduledFor: when, origin: "SKILL", author: p.hunter } });
+      await tx.atEvent.create({ data: { atId: at.id, type: "BOOKED", occurredAt: bookedAt, newScheduledFor: when, origin: o.origin, author: p.hunter } });
       const tasks = tasksInformadas(p.tasks);
       if (tasks.length) await tx.atPipedriveActivity.createMany({ data: tasks.map((t) => ({ atId: at.id, ...t })) });
-      if (approachId) await linkAt(tx, at.id, approachId, now, timezone);
+      if (approachId) await linkAt(tx, at.id, approachId, bookedAt, timezone);
     });
   } catch (e) {
     // only the card itself means "already there": another unique clash (a task id, a reply recorded
@@ -106,7 +121,7 @@ async function conferirAts(p: PedidoConferir): Promise<SkillAnswer> {
 }
 
 export async function handleSkill(p: Pedido, now = new Date()): Promise<SkillAnswer> {
-  if (p.acao === "marcar") return marcar(p, now);
+  if (p.acao === "marcar") return gravarMarcacao(p, { bookedAt: now, origin: "SKILL" });
   if (p.acao === "remarcar") return remarcar(p, now);
   return conferirAts(p);
 }

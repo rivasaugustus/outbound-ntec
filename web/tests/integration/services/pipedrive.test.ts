@@ -1,8 +1,8 @@
 import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), deleteMany: vi.fn() });
-  const db = { at: m(), atEvent: m(), pipedriveStage: m(), orgConfig: m(), pipedriveWebhookLog: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
+  const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() });
+  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), pipedriveStage: m(), orgConfig: m(), pipedriveWebhookLog: m(), pipedriveAtSync: m(), member: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -26,7 +26,7 @@ const TASK_AT = {
   due_date: "2026-11-18", due_time: null, done: true, marked_as_done_time: "2026-11-18T20:00:00Z", outcome: 663,
 };
 // AT state as the DB holds it: 18/11 16:30 in Brasília, task saved, no stage yet
-const AT_ROW = { status: "SCHEDULED", scheduledCurrent: new Date("2026-11-18T19:30:00Z"), pipedriveStageId: null, pipedriveActivities: [{ activityId: 160212 }], events: [] as { pipedriveRef: string }[] };
+const AT_ROW = { status: "SCHEDULED", scheduledCurrent: new Date("2026-11-18T19:30:00Z"), pipedriveStageId: null, pipedriveActivities: [{ kind: "at", activityId: 160212 }], events: [] as { type: string; pipedriveRef: string; occurredAt: Date; createdAt: Date }[] };
 
 let fetchMock: Mock;
 const reply = (data: unknown, next: string | null = null) => new Response(JSON.stringify({ success: true, data, additional_data: { next_cursor: next } }), { status: 200 });
@@ -40,8 +40,10 @@ beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
   db.pipedriveStage.findMany.mockResolvedValue(STAGES);
+  db.pipedriveStage.findFirst.mockResolvedValue({ stageId: 108 });
+  db.member.findMany.mockResolvedValue([]);
   db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo", pipedriveFieldKeys: { activityOutcomes: { done: 663, rescheduled: 664, noShow: 665, canceled: 666 } } });
-  db.at.findUnique.mockResolvedValue({ id: "at1" });
+  db.at.findUnique.mockResolvedValue({ id: "at1", ...AT_ROW });
   db.at.findUniqueOrThrow.mockResolvedValue(AT_ROW);
   db.atEvent.findMany.mockResolvedValue([]);
   db.pipedriveWebhookLog.create.mockResolvedValue({ id: 7 });
@@ -80,9 +82,11 @@ describe("syncDeal", () => {
     await syncDeal(94331);
     const first = db.atEvent.createMany.mock.calls[0][0].data as { pipedriveRef: string }[];
     vi.clearAllMocks();
-    db.at.findUnique.mockResolvedValue({ id: "at1" });
+    db.at.findUnique.mockResolvedValue({ id: "at1", ...AT_ROW });
     db.at.findUniqueOrThrow.mockResolvedValue({ ...AT_ROW, events: first.map((e) => ({ pipedriveRef: e.pipedriveRef })) });
     db.pipedriveStage.findMany.mockResolvedValue(STAGES);
+  db.pipedriveStage.findFirst.mockResolvedValue({ stageId: 108 });
+  db.member.findMany.mockResolvedValue([]);
     expect((await syncDeal(94331, "PIPEDRIVE_SYNC"))?.written).toEqual([]);
     expect(db.atEvent.createMany).not.toHaveBeenCalled();
   });
