@@ -26,13 +26,20 @@ const NO_SECTOR = "Sem setor";
 const NO_PERSONA = "Sem persona confirmada";
 const sectorSelect = { select: { id: true, name: true } } as const;
 
-async function weekOf(weekId: string | undefined, cycleId: string | undefined, today: Date) {
+const weekSelect = { id: true, number: true, startsOn: true, endsOn: true, atTarget: true, companyTarget: true, cycle: { select: { id: true, code: true, name: true } } } as const;
+
+/** The week asked for: by id; by number in the cycle (the picker; a week not started yet → none); else the current one. */
+async function weekOf(weekId: string | undefined, cycleId: string | undefined, today: Date, number?: number) {
+  if (!weekId && number) {
+    const cycle = cycleId ?? (await getCurrentPeriod(null, today)).cycle?.id;
+    if (cycle) {
+      const w = await prisma.week.findFirst({ where: { cycleId: cycle, number, startsOn: { lte: today } }, select: weekSelect });
+      if (w) return w;
+    }
+  }
   const id = weekId ?? (await getCurrentPeriod(cycleId ?? null, today)).week?.id;
   if (!id) return null;
-  return prisma.week.findUnique({
-    where: { id },
-    select: { id: true, number: true, startsOn: true, endsOn: true, atTarget: true, companyTarget: true, cycle: { select: { id: true, code: true, name: true } } },
-  });
+  return prisma.week.findUnique({ where: { id }, select: weekSelect });
 }
 
 /** Q8 rows keyed by step, channel or template. */
@@ -129,9 +136,9 @@ async function weekLot(week: PanelWeek, ids: string[]) {
   };
 }
 
-export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycleId?: string }, now = new Date()) {
+export async function getWeekPanel({ weekId, cycleId, week: number }: { weekId?: string; cycleId?: string; week?: number }, now = new Date()) {
   const ctx = await loadCadenceContext(now);
-  const week = await weekOf(weekId, cycleId, ymdDate(ctx.today));
+  const week = await weekOf(weekId, cycleId, ymdDate(ctx.today), number);
   if (!week) return { today: ctx.today, week: null };
 
   const startsOn = ymdOf(week.startsOn), endsOn = ymdOf(week.endsOn);
@@ -159,7 +166,14 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
 
   // Q5 today: each hunter's IN_CADENCE approaches whose next touch is late (same rule as Envios de hoje)
   // Lote (user decision 2026-12-08): what the week imported by lot, the previous week's lot and the sector in cadence
-  const [lateToday, lot] = await Promise.all([lateTodayBy(ids, ctx), weekLot(week, ids)]);
+  // "late today" only exists for the week that contains today; a past week (chosen in the Painel) skips it
+  const current = startsOn <= ctx.today && ctx.today <= endsOn;
+  const [lateToday, lot, weeks] = await Promise.all([
+    current ? lateTodayBy(ids, ctx) : Promise.resolve(new Map<string, number>()),
+    weekLot(week, ids),
+    // the Painel's week picker: this cycle's weeks that have started
+    prisma.week.findMany({ where: { cycleId: week.cycle.id, startsOn: { lte: ymdDate(ctx.today) } }, orderBy: { number: "asc" }, select: { id: true, number: true, startsOn: true, endsOn: true } }),
+  ]);
 
   const { cards, advanceStages } = await advanceCards(ats.flatMap((a) => (a.pipedriveDealId === null ? [] : [a.pipedriveDealId])));
   const advancedIds = new Set(ats.filter((a) => advanced(a, cards, advanceStages)).map((a) => a.id));
@@ -200,6 +214,8 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   return {
     today: ctx.today,
     week: { id: week.id, number: week.number, startsOn, endsOn, atTarget: week.atTarget, companyTarget: week.companyTarget, cycle: week.cycle, partial: ctx.today <= endsOn },
+    current, // the week contains today (late today, resumptions and the queue are "now" numbers)
+    weeks: weeks.map((w) => ({ id: w.id, number: w.number, startsOn: ymdOf(w.startsOn), endsOn: ymdOf(w.endsOn) })),
     pace: weekPace({ done: ats.length, doneBeforeToday: ats.filter((a) => a.bookedAt < todayStart).length, target: week.atTarget, startsOn, endsOn, today: ctx.today, holidays: ctx.holidays }), // Q3
     sectors: [...sectors.values()].sort((a, b) => +!a.sectorId - +!b.sectorId || b.ats - a.ats || a.name.localeCompare(b.name)), // no sector last // Q1, Q7
     hunters: byHunter, // Q5, Q6, Q7

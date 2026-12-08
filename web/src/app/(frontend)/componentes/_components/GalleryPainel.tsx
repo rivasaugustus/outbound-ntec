@@ -11,6 +11,12 @@ const h = (memberId: string, name: string, o: Partial<PanelHunter>): PanelHunter
 });
 export const SAMPLE_PANEL: FullPanel = {
   today: "2026-12-09",
+  current: true,
+  weeks: [
+    { id: "w1", number: 1, startsOn: "2026-11-23", endsOn: "2026-11-27" },
+    { id: "w2", number: 2, startsOn: "2026-11-30", endsOn: "2026-12-04" },
+    { id: "w3", number: 3, startsOn: "2026-12-07", endsOn: "2026-12-11" },
+  ],
   week: { id: "w3", number: 3, startsOn: "2026-12-07", endsOn: "2026-12-11", atTarget: 12, companyTarget: 10, cycle: { id: "c", code: "26.2", name: "Ciclo 26.2" }, partial: true },
   pace: { done: 6, target: 12, missing: 6, elapsed: 2, left: 3, perDay: 2.5, neededPerDay: 2, projected: 14, signal: "ok" },
   sectors: [{ sectorId: "s1", name: "Saúde", ats: 3 }, { sectorId: "s2", name: "Logística", ats: 2 }, { sectorId: null, name: "Sem setor", ats: 1 }],
