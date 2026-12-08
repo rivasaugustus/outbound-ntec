@@ -113,8 +113,8 @@ O webhook atual (deal e activity) é aproveitado; falta só o de `note`.
 - Campos, funil e etiqueta: `getAccountContext` do conector Pipedrive (somente leitura)
 
 ## Passos
-- [ ] **P1** plano (este arquivo, STATE, INDEX)
-- [ ] **P2** `lib/outbound/pipedrive-at.ts`: Pipedrive → `marcar`/`remarcar`, com testes (casos 1 a 10 + card inbound)
+- [x] **P1** plano (este arquivo, STATE, INDEX)
+- [x] **P2** `lib/outbound/pipedrive-at.ts`: Pipedrive → `marcar`/`remarcar`, com testes (casos 1 a 10 + card inbound)
 - [ ] **P3** cliente: leituras de card, pessoa, organização, notas e campos (somente leitura) + migração (`pipedrive_at_sync`, `pipedrive_sync_run`, chaves de campos)
 - [ ] **P4** `processDeal` + webhook (`after()`, deal/activity/note)
 - [ ] **P5** reconciliação no cron diário + rotas "Reprocessar card" e "Rodar agora"

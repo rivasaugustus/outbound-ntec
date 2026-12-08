@@ -2,9 +2,9 @@
 
 - **Branch:** `feat/ats-via-pipedrive` (from origin/dev 9e5c7ee). No PR, no merge (user request).
 - **Updated:** 2026-12-08
-- **Current step:** P2
-- **Last completed:** P1 (plan)
-- **Next action:** write `web/src/lib/outbound/pipedrive-at.ts` + `web/tests/unit/lib/pipedrive-at.test.ts` (cases 1–10 + inbound card).
+- **Current step:** P3
+- **Last completed:** P2 (pure module + 20 unit tests)
+- **Next action:** P3 migration (`pipedrive_at_sync`, `pipedrive_sync_run`, field keys) + read-only client calls.
 
 ## Blockers
 - none
@@ -19,3 +19,4 @@
 | Date | Step | Result | Commit |
 |---|---|---|---|
 | 2026-12-08 | P1 | plan written; field keys and ids checked with getAccountContext | |
+| 2026-12-08 | P2 | lib/outbound/pipedrive-at.ts: ficha parser, skill tasks, AT time, eligibility (outbound only), marcar from card, reschedule wait; 20 tests | |
