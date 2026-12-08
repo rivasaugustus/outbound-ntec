@@ -43,6 +43,7 @@ Todas estão comentadas em [`web/.env.example`](../web/.env.example). Cadastre a
 | `ATS_INGEST_TOKEN` | token da skill `criar-card` (`openssl rand -base64 32`). Sem ele `POST /api/public/ats` responde 503 |
 | `PIPEDRIVE_API_TOKEN` | token da API do Pipedrive (Preferências pessoais → API) |
 | `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD` | Basic auth do webhook (os mesmos no cadastro do webhook no Pipedrive) |
+| `PIPEDRIVE_AT_AUTO_SINCE` | `AAAA-MM-DD`: liga o registro automático das ATs pelo Pipedrive para cards criados a partir dessa data; vazio = desligado |
 | `CRON_SECRET` | a Vercel envia `Authorization: Bearer <CRON_SECRET>` no cron |
 | `SHEET_EXPORT_TOKEN` | token dos links de CSV para o Google Sheets |
 | `RESEND_API_KEY`, `EMAIL_FROM` | opcionais |
@@ -98,14 +99,21 @@ Os pesos do Hunter da Semana começam nos padrões de `lib/outbound/hunter-score
 ## 7. Pipedrive (se usar)
 
 1. Preencha no seed o funil (`pipedrivePipelineId`), a etiqueta (`pipedriveLabelId`), as chaves dos campos (`pipedriveFieldKeys`) e as etapas (`pipedriveStages`). O app considera "card de outbound" o que está nesse funil, com essa etiqueta e com o Canal de Entrada "Outbound".
-2. Cadastre um webhook no Pipedrive para `POST {BETTER_AUTH_URL}/api/public/pipedrive/webhook` com Basic auth (`PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD`).
-3. O cron diário completa o que o webhook perder.
+2. Cadastre os webhooks no Pipedrive, um por objeto (`deal`, `activity` e `note`), passo a passo:
+   1. Entre com um usuário que **vê todos os cards** do funil com a etiqueta do núcleo (de preferência um admin). O Pipedrive só manda o evento de um card que o dono do webhook pode abrir.
+   2. Abra Configurações → (Ferramentas e apps) → Webhooks → **Criar novo webhook**.
+   3. Objeto do evento: `deal`; ação: `*` (todas). URL: `{BETTER_AUTH_URL}/api/public/pipedrive/webhook`. Usuário e senha HTTP: os valores de `PIPEDRIVE_WEBHOOK_USER` e `PIPEDRIVE_WEBHOOK_PASSWORD`. Versão 2.0.
+   4. Repita com o objeto `activity` e depois com o objeto `note`.
+   5. Teste: mova um card e confira, na tela Conciliação → "Pipedrive · ATs", que "Último webhook" virou "agora".
+3. O cron diário completa o que o webhook perder (o plano Hobby da Vercel só aceita cron diário).
+4. **ATs pelo Pipedrive (plano 003):** com `PIPEDRIVE_AT_AUTO_SINCE` preenchida, todo card de outbound (funil + etiqueta + Canal de Entrada = Outbound), aberto e na etapa "AT Diag. Agendada", vira AT sozinho, com os dados que a skill mandaria. O CN é a pessoa cujo "ID do usuário no Pipedrive" (Pessoas e papéis) é o dono do card. Cadastre esse ID de cada CN.
+5. **Reprocessar um card:** na tela Conciliação → "Pipedrive · ATs", digite o número (ou cole o link) do card em "Reprocessar card", ou use o botão da linha. "Rodar agora" faz a conferência do cron na hora (até 60 cards). Nada disso escreve no Pipedrive, e repetir não duplica.
 
 Os contratos estão em [`web/docs/API.md`](../web/docs/API.md) (seção das rotas públicas).
 
 ## 8. Skill `criar-card` (opcional)
 
-A skill registra cada AT no app chamando `POST /api/public/ats` com `Authorization: Bearer <ATS_INGEST_TOKEN>` (ações `marcar`, `remarcar` e `conferir`; contrato em `web/docs/API.md` e `lib/outbound/ats-skill.ts`). Num fork, faça uma cópia da skill apontando para a URL e o token do seu app. As ATs **só** entram por ela: o app não tem botão "Registrar AT".
+Com `PIPEDRIVE_AT_AUTO_SINCE` ligada, a skill não precisa mais chamar o app: o card que ela cria no Pipedrive vira AT sozinho (seção 7). Se ela conseguir chamar, também funciona, sem duplicar. A skill registra cada AT no app chamando `POST /api/public/ats` com `Authorization: Bearer <ATS_INGEST_TOKEN>` (ações `marcar`, `remarcar` e `conferir`; contrato em `web/docs/API.md` e `lib/outbound/ats-skill.ts`). Num fork, faça uma cópia da skill apontando para a URL e o token do seu app. As ATs entram por ela ou pelo Pipedrive (seção 7): o app não tem botão "Registrar AT".
 
 ## 9. Backup em planilha (opcional)
 
