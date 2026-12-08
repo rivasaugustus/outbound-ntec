@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { activitiesOf, AT_STATUS, cardFor, cardTitleParts, EVENT_ORIGIN, importedAtFromCard, mapped } from "../../../scripts/etl-from-old/lib/ats";
+import { activitiesOf, AT_STATUS, cardFor, cardTitleParts, existingAtFor, EVENT_ORIGIN, importedAtFromCard, mapped } from "../../../scripts/etl-from-old/lib/ats";
 import type { PdActivity, PdDeal, PipedriveConfig } from "../../../src/lib/outbound/pipedrive";
 
 const cfg: PipedriveConfig = {
@@ -53,5 +53,23 @@ describe("ETL ATs: imported AT from its card", () => {
 
   it("keeps the old date at midday without an AT task", () => {
     expect(importedAtFromCard(noon, deal({}), [task({ subject: "TP1 - mensagem" })], cfg).scheduled).toEqual(noon);
+  });
+});
+
+describe("ETL ATs: card-less AT already registered", () => {
+  const rows = [
+    { id: "icl", prospect: "Júlio Miyamoto", company: "ICL América do Sul" },
+    { id: "altus", prospect: "Leonardo Santos", company: "Altus Sistemas de Automação" },
+    { id: "r1", prospect: "Ana Lima", company: "Roche" },
+    { id: "r2", prospect: "Ana Souza", company: "Roche" },
+  ];
+  it("matches by company and first name, accents and extra names aside", () => {
+    expect(existingAtFor({ prospect: "Julio Miyamoto", company: "ICL América do Sul" }, rows)).toBe("icl");
+    expect(existingAtFor({ prospect: "Leonardo Carvalho Santos", company: "Altus Sistemas de Automação" }, rows)).toBe("altus");
+  });
+  it("is null when the company or the first name differs, or two rows match", () => {
+    expect(existingAtFor({ prospect: "Pedro Miyamoto", company: "ICL América do Sul" }, rows)).toBeNull();
+    expect(existingAtFor({ prospect: "Júlio Miyamoto", company: "Outra" }, rows)).toBeNull();
+    expect(existingAtFor({ prospect: "Ana", company: "Roche" }, rows)).toBeNull();
   });
 });
