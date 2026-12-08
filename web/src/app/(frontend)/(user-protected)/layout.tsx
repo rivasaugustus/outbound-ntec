@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { getCurrentPeriod } from "@/backend/services/cycles";
+import { myGender } from "@/backend/services/members";
 import { hasAppAccess, navFor } from "@/lib/nav";
 import { AppProvider } from "@/components/app/shell/AppContext";
 import { AppRail, RAIL_COOKIE } from "@/components/app/shell/AppRail";
@@ -18,11 +19,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const access = session.access;
   if (!hasAppAccess(access)) redirect("/aguardando");
 
-  const { cycle, week } = await getCurrentPeriod(access.cycleId);
+  const [{ cycle, week }, gender] = await Promise.all([getCurrentPeriod(access.cycleId), myGender(access.memberId)]);
   const expanded = (await cookies()).get(RAIL_COOKIE)?.value === "1";
 
   const value = {
-    me: { name: session.user.name || session.user.email, email: session.user.email, image: session.user.image ?? null, roles: access.roles, isAdmin: access.isAdmin },
+    me: { name: session.user.name || session.user.email, email: session.user.email, image: session.user.image ?? null, roles: access.roles, isAdmin: access.isAdmin, gender },
     nav: navFor(access),
     period: {
       cycle: cycle && { id: cycle.id, code: cycle.code, kind: cycle.kind, status: cycle.status },

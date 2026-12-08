@@ -55,6 +55,19 @@ export async function updateMember(id: string, data: UpdateMemberInput, actorMem
   return prisma.member.update({ where: { id }, data });
 }
 
+/** The gender used in the caller's messages, or null when the account has no member record. */
+export async function myGender(memberId: string | null) {
+  if (!memberId) return null;
+  return (await prisma.member.findUnique({ where: { id: memberId }, select: { gender: true } }))?.gender ?? null;
+}
+
+/** The caller's own gender for [CONSULTOR]/[OBRIGADO]. Only their own record: the id comes from the session. */
+export async function setMyGender(memberId: string | null, gender: "MASCULINO" | "FEMININO") {
+  if (!memberId) throw conflict("Sua conta não tem cadastro de pessoa");
+  const m = await prisma.member.update({ where: { id: memberId }, data: { gender }, select: { gender: true } });
+  return { gender: m.gender };
+}
+
 export async function setRoles(memberId: string, roles: Role[], cycleId: string | undefined, actorMemberId: string | null) {
   const cycle = await resolveCycle(cycleId);
   if (cycle.status === "CLOSED") throw conflict("Ciclo encerrado: papéis não podem mudar");

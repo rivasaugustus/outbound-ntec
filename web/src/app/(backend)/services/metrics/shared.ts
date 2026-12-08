@@ -7,6 +7,15 @@ import type { AdvanceCard } from "@/lib/outbound/metrics";
 // Pieces shared by the panel, Evolução and Início (A5a/A5b).
 
 /**
+ * Companies of a week (the weekly company target): the prospections of that LOT, i.e. the week the
+ * hunter chose when registering them (user decision 2026-12-08), not the day they registered. A
+ * prospection without a week (old data outside any cycle) falls back to its day.
+ */
+export const weekProspectionWhere = (week: { id: string; startsOn: Date; endsOn: Date }) => ({
+  OR: [{ weekId: week.id }, { weekId: null, prospectedOn: { gte: week.startsOn, lte: week.endsOn } }],
+});
+
+/**
  * Hunters of a cycle = its members with HUNTER or INGRESSANTE, by name. `prospects` = the weekly
  * company target applies (B21): hunters, and ingressantes only in a hackathon (after it they just
  * continue their cadence, B20; the prototype says the target doesn't apply to them).
