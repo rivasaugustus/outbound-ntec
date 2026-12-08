@@ -7,7 +7,7 @@ vi.mock("@/backend/services/db", () => {
 });
 vi.mock("@/backend/services/cycles", () => ({ getCurrentPeriod: vi.fn() }));
 vi.mock("@/backend/services/ats", () => ({ countReconciliation: vi.fn().mockResolvedValue({ total: 1 }) }));
-vi.mock("@/backend/services/metrics/queries", () => ({ touchesByMemberDay: vi.fn(), lateTouchesOf: vi.fn(), repliesByDay: vi.fn() }));
+vi.mock("@/backend/services/metrics/queries", () => ({ touchesByMemberDay: vi.fn(), lateTouchesOf: vi.fn(), repliesByDay: vi.fn(), lotCounts: vi.fn(), touchesByLot: vi.fn() }));
 
 import prisma from "@/backend/services/db";
 import * as cycles from "@/backend/services/cycles";
@@ -34,12 +34,14 @@ beforeEach(() => {
   (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: CYCLE, week: S2 });
   db.approach.findMany.mockResolvedValue([]);
   db.at.count.mockReset().mockResolvedValue(0);
+  (q.lotCounts as Mock).mockResolvedValue([]);
+  (q.touchesByLot as Mock).mockResolvedValue([]);
 });
 
 describe("getEvolution", () => {
   it("no cycle: empty", async () => {
     (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: null, week: null });
-    expect(await getEvolution({}, NOW)).toEqual({ today: "2026-12-16", cycle: null, weeks: [], hunters: [] });
+    expect(await getEvolution({}, NOW)).toEqual({ today: "2026-12-16", cycle: null, weeks: [], lots: [], hunters: [] });
   });
 
   it("weekly series, team and per hunter", async () => {
@@ -61,6 +63,12 @@ describe("getEvolution", () => {
     // one late approach right now (cadence started Monday S01, nothing sent)
     db.approach.findMany.mockResolvedValue([{ id: "p9", memberId: "h2", status: "IN_CADENCE", currentRound: 1, cadenceStartOn: d("2026-12-07"), closeReason: null, companyProspectionId: null, contact: { noWhatsapp: false, personaId: null, personaSuggestedId: null, company: null }, touches: [], resumptions: [] }]);
 
+    (q.lotCounts as Mock).mockResolvedValue([
+      { weekId: "w1", memberId: "h1", companies: 10, contacts: 30, sent: 60, replies: 6, positive: 3, ats: 2, discarded: 0 },
+      { weekId: "w1", memberId: "h2", companies: 7, contacts: 10, sent: 20, replies: 2, positive: 0, ats: 0, discarded: 1 },
+      { weekId: "w2", memberId: "h1", companies: 4, contacts: 0, sent: 0, replies: 0, positive: 0, ats: 0, discarded: 0 },
+      { weekId: "w1", memberId: "x9", companies: 50, contacts: 50, sent: 50, replies: 50, positive: 50, ats: 50, discarded: 0 },
+    ]);
     const e = await getEvolution({}, NOW);
     const [w1, w2] = e.weeks;
     expect(w1).toMatchObject({ number: 1, partial: false, ats: 2, atTarget: 2, targetMet: true, companiesPerHunter: 8.5, touches: 40, onTime: { pct: 80 }, lateOpen: 2, replyRate: { pct: 10 }, positiveToAt: { n: 1, d: 2, pct: 50 }, advanced: 1 });
@@ -69,6 +77,11 @@ describe("getEvolution", () => {
     expect(e.hunters).toEqual([
       { memberId: "h1", name: "Ana", login: "ana", prospects: true, ats: [1, 1], companies: [10, 4], onTime: [90, 100] },
       { memberId: "h2", name: "Bruno", login: "bruno", prospects: true, ats: [1, 0], companies: [7, 0], onTime: [70, null] },
+    ]);
+    // por lote: S1's companies and what their contacts gave (Bruno's S2 lot is still empty); not this cycle's hunter → out
+    expect(e.lots.map((l) => [l.number, l.companies, l.contacts, l.contactsPerCompany, l.replyRate.pct, l.ats, l.hunters.map((h) => [h.name, h.contacts])])).toEqual([
+      [1, 17, 40, 2.4, 10, 2, [["Ana", 30], ["Bruno", 10]]],
+      [2, 4, 0, 0, null, 0, [["Ana", 0]]],
     ]);
     // only weeks already started
     expect(db.week.findMany.mock.calls[0][0].where.startsOn).toEqual({ lte: d("2026-12-16") });
@@ -107,12 +120,15 @@ describe("getHome", () => {
     db.at.count.mockResolvedValueOnce(2).mockResolvedValueOnce(1); // team, mine
     db.companyProspection.count.mockResolvedValue(6);
     db.allocation.findUnique.mockResolvedValue({ sector: { name: "Saúde" }, subsector: { name: "Hospitais" } });
+    // in cadence: the S1 lot (prospected in Varejo), from this week's touches
+    (q.touchesByLot as Mock).mockResolvedValue([{ memberId: "h1", lotWeekId: "w1", sent: 12 }]);
+    db.allocation.findMany.mockResolvedValue([{ weekId: "w1", memberId: "h1", sector: { name: "Varejo" }, subsector: null }]);
     db.resumption.count.mockResolvedValue(2);
     const h = await getHome({ memberId: "h1", leader: false, cycleId: "c1" }, NOW);
     expect(h).toMatchObject({
       week: { number: 2, atTarget: 3, companyTarget: 10, businessDaysLeft: 3 },
       team: { ats: 2, missing: 1 },
-      me: { ats: 1, companies: 6, lateToday: 0, resumptionsDue: 2, sector: "Hospitais" },
+      me: { ats: 1, companies: 6, lateToday: 0, resumptionsDue: 2, sector: "Hospitais", cadenceSector: "Varejo" },
       leadership: null,
     });
     expect(cycles.getCurrentPeriod).toHaveBeenCalledWith("c1", d("2026-12-16"));

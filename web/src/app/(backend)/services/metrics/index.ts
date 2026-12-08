@@ -9,13 +9,14 @@ import {
   type ConversionRow, type ReplyCount,
 } from "@/lib/outbound/metrics";
 import { getHunterWeek, mondayOf } from "./hunter-week";
-import { advanceCards, cycleHunters, lateTodayBy } from "./shared";
+import { advanceCards, cadenceSectors, cycleHunters, lateTodayBy } from "./shared";
+import { lotView, sumLots } from "@/lib/outbound/lot";
 export { getEvolution } from "./evolution";
 export { getCompetition, closeCompetitionWeek, reopenCompetitionWeek } from "./competition";
 import { frozenWeeks } from "./competition";
 export { getHome, type HomeActor } from "./home";
 export { getHunterWeek, getHunterScoreConfig, updateHunterScoreConfig } from "./hunter-week";
-import { conversionCounts, replyCounts, touchCounts, weekRepliesByMember, weekTouchesByMember, type ConversionCount, type ReplyCountRow, type TouchCount } from "./queries";
+import { conversionCounts, importsByLot, lotCounts, replyCounts, touchCounts, weekRepliesByMember, weekTouchesByMember, type ConversionCount, type LotImport, type ReplyCountRow, type TouchCount } from "./queries";
 
 // Painel semanal (A5a): the 12 approved questions of context.md §16 for one week. Week numbers
 // (ATs, touches, prospection, retomadas) use the week's dates; rates and conversion (Q4, Q8, Q9)
@@ -95,6 +96,39 @@ async function conversion(cycleId: string) {
   };
 }
 
+type PanelWeek = { id: string; number: number; startsOn: Date; endsOn: Date; cycle: { id: string } };
+
+/**
+ * Lote of the panel's week (user decision 2026-12-08): the contacts imported in the week split by the
+ * lot of their company (n-1 = the rule; the same week; older; no company yet), the lot of week n-1
+ * with what its contacts gave, and each hunter's sector in cadence.
+ */
+async function weekLot(week: PanelWeek, ids: string[]) {
+  const cycleId = week.cycle.id;
+  const [imported, previous, rows, cadenceSector] = await Promise.all([
+    importsByLot(week.id, cycleId),
+    prisma.week.findFirst({ where: { cycleId, number: week.number - 1 }, select: { id: true, number: true } }),
+    lotCounts(cycleId),
+    cadenceSectors({ cycleId, number: week.number, startsOn: week.startsOn, endsOn: week.endsOn }, ids),
+  ]);
+  const members = new Set(ids);
+  const mine = imported.filter((r) => members.has(r.memberId));
+  const sum = (f: (r: LotImport) => boolean) => mine.filter(f).reduce((n, r) => n + r.contacts, 0);
+  const importedBy = new Map<string, number>();
+  for (const r of mine) importedBy.set(r.memberId, (importedBy.get(r.memberId) ?? 0) + r.contacts);
+  return {
+    cadenceSector, importedBy,
+    imports: {
+      total: sum(() => true),
+      fromPreviousLot: previous ? sum((r) => r.lotWeekId === previous.id) : 0,
+      fromThisWeek: sum((r) => r.lotWeekId === week.id),
+      older: sum((r) => r.lotWeekId !== null && r.lotWeekId !== week.id && r.lotWeekId !== previous?.id),
+      noLot: sum((r) => r.lotWeekId === null),
+    },
+    previous: previous && { weekId: previous.id, number: previous.number, ...lotView(sumLots(rows.filter((r) => r.weekId === previous.id && members.has(r.memberId)))) },
+  };
+}
+
 export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycleId?: string }, now = new Date()) {
   const ctx = await loadCadenceContext(now);
   const week = await weekOf(weekId, cycleId, ymdDate(ctx.today));
@@ -124,7 +158,8 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
   ]);
 
   // Q5 today: each hunter's IN_CADENCE approaches whose next touch is late (same rule as Envios de hoje)
-  const lateToday = await lateTodayBy(ids, ctx);
+  // Lote (user decision 2026-12-08): what the week imported by lot, the previous week's lot and the sector in cadence
+  const [lateToday, lot] = await Promise.all([lateTodayBy(ids, ctx), weekLot(week, ids)]);
 
   const { cards, advanceStages } = await advanceCards(ats.flatMap((a) => (a.pipedriveDealId === null ? [] : [a.pipedriveDealId])));
   const advancedIds = new Set(ats.filter((a) => advanced(a, cards, advanceStages)).map((a) => a.id));
@@ -140,7 +175,8 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     const companies = prospected.get(h.id) ?? 0;
     const late = lateToday.get(h.id) ?? 0;
     return {
-      memberId: h.id, name: h.displayName, login: h.login, sector: sectorOf.get(h.id) ?? null,
+      memberId: h.id, name: h.displayName, login: h.login, sector: sectorOf.get(h.id) ?? null, cadenceSector: lot.cadenceSector.get(h.id) ?? null,
+      imported: lot.importedBy.get(h.id) ?? 0,
       ats: mine.length, advanced: mine.filter((a) => advancedIds.has(a.id)).length, share,
       prospects: h.prospects, companies, prospection: h.prospects ? prospectionSignal(companies, week.companyTarget) : null,
       touches: t.sent, lateTouches: t.late, onTime: rate(t.sent - t.late, t.sent), lateToday: late, severity: lateSeverity(late),
@@ -171,6 +207,8 @@ export async function getWeekPanel({ weekId, cycleId }: { weekId?: string; cycle
     // Q2: the best-ranked hunter of this cycle (an overlapping hackathon's ingressantes don't win here); full ranking at /api/metrics/hunter-week
     hunterOfWeek: hunterWeek.ranking.find((r) => memberIds.has(r.memberId)) ?? null,
     advanced: { count: advancedIds.size, of: ats.length }, // Q10
+    imports: lot.imports, // contacts imported in the week, by the lot of their company
+    lot: lot.previous, // the lot of week n-1 (the companies whose contacts this week imports, as a rule)
     resumptions: { dueThisWeek: resumptionsDue, overdue: resumptionsOverdue }, // Q11
     reconciliation: reconciliation.total, // Q12
     rates: rateRows, // Q8 (cycle-to-date)

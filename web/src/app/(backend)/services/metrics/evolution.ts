@@ -5,7 +5,8 @@ import { addDays, dayStartUtc, todayYmd } from "@/lib/date-only";
 import { ymdDate } from "@/lib/outbound/dates";
 import { advanced, lateOpenAt, mean, rate, weekIndexOf } from "@/lib/outbound/metrics";
 import { advanceCards, cycleHunters, lateTodayBy } from "./shared";
-import { lateTouchesOf, repliesByDay, touchesByMemberDay } from "./queries";
+import { lateTouchesOf, lotCounts, repliesByDay, touchesByMemberDay } from "./queries";
+import { lotView, sumLots } from "@/lib/outbound/lot";
 
 // Evolução (A5b): the cycle's weeks that already started, team and per hunter, with the same
 // definitions as the weekly panel (week = startsOn..endsOn; ATs Diagnósticas by bookedAt).
@@ -15,7 +16,7 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
   const cycle = cycleId
     ? await prisma.cycle.findUnique({ where: { id: cycleId }, select: { id: true, code: true, name: true } })
     : (await getCurrentPeriod(null, ymdDate(ctx.today))).cycle;
-  if (!cycle) return { today: ctx.today, cycle: null, weeks: [], hunters: [] };
+  if (!cycle) return { today: ctx.today, cycle: null, weeks: [], lots: [], hunters: [] };
 
   const weekRows = await prisma.week.findMany({
     where: { cycleId: cycle.id, startsOn: { lte: ymdDate(ctx.today) } }, orderBy: { number: "asc" },
@@ -23,11 +24,11 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
   });
   const weeks = weekRows.map((w) => ({ ...w, startsOn: ymdOf(w.startsOn), endsOn: ymdOf(w.endsOn) }));
   const hunters = await cycleHunters(cycle.id);
-  if (!weeks.length) return { today: ctx.today, cycle: { id: cycle.id, code: cycle.code, name: cycle.name }, weeks: [], hunters: [] };
+  if (!weeks.length) return { today: ctx.today, cycle: { id: cycle.id, code: cycle.code, name: cycle.name }, weeks: [], lots: [], hunters: [] };
 
   const first = weeks[0].startsOn, last = weeks.at(-1)!.endsOn;
   const ids = hunters.map((h) => h.id);
-  const [ats, prospections, touches, lateTouches, replies, lateNow] = await Promise.all([
+  const [ats, prospections, touches, lateTouches, replies, lateNow, lotRows] = await Promise.all([
     prisma.at.findMany({
       where: { type: "DIAGNOSTICO", bookedAt: { gte: dayStartUtc(first, ctx.timezone), lt: dayStartUtc(addDays(last, 1), ctx.timezone) }, OR: [{ cycleId: cycle.id }, { cycleId: null }] },
       select: { id: true, hunterId: true, bookedAt: true, approachId: true, pipedriveDealId: true, pipedriveStageId: true },
@@ -37,6 +38,7 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
     lateTouchesOf(ids, first),
     repliesByDay(ids, first, last),
     lateTodayBy(ids, ctx),
+    lotCounts(cycle.id),
   ]);
   const { cards, advanceStages } = await advanceCards(ats.flatMap((a) => (a.pipedriveDealId === null ? [] : [a.pipedriveDealId])));
 
@@ -90,6 +92,19 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
       advanced: team.advanced[i],
     };
   });
+  // Por lote (user decision 2026-12-08): companies prospected in each week and what their contacts
+  // (imported, as a rule, the week after) gave, whenever it came
+  const lots = weeks.map((w) => {
+    const rows = lotRows.filter((r) => r.weekId === w.id && mine.has(r.memberId)); // this cycle's hunters
+    return {
+      weekId: w.id, number: w.number,
+      ...lotView(sumLots(rows)),
+      hunters: hunters.flatMap((h) => {
+        const own = rows.filter((r) => r.memberId === h.id);
+        return own.length ? [{ memberId: h.id, name: h.displayName, ...lotView(sumLots(own)) }] : [];
+      }),
+    };
+  });
   const closed = series.filter((s) => !s.partial);
   const best = [...series].sort((a, b) => b.ats - a.ats || a.number - b.number)[0];
   const total = team.ats.reduce((s, v) => s + v, 0);
@@ -100,6 +115,7 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
       targetMet: closed.filter((s) => s.targetMet).length, closedWithTarget: closed.filter((s) => s.targetMet !== null).length,
     },
     weeks: series,
+    lots,
     hunters: hunters.map((h) => {
       const m = mine.get(h.id)!;
       return { memberId: h.id, name: h.displayName, login: h.login, prospects: h.prospects, ats: m.ats, companies: m.companies, onTime: m.sent.map((s, i) => rate(s - m.late[i], s).pct) };
