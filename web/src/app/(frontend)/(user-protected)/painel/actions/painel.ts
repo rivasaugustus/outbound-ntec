@@ -26,8 +26,13 @@ export type PanelImports = { total: number; fromPreviousLot: number; fromThisWee
 export type ReplyRow = { sent: number; replies: Rate; positive: Rate };
 export type ConversionRow = { key: string; label: string; prospects: number; positive: number; ats: number; allAts: number; positiveToAt: Rate; prospectToAt: Rate };
 export type HunterWeekRow = { position: number; memberId: string; name: string; M: number; C: number; R: number; A: number; P: number; noShows: number; points: number; f: number; score: number };
+export type PanelWeek = { id: string; number: number; startsOn: string; endsOn: string };
 export type PanelData = {
   today: string;
+  /** the week shown contains today: "late today", resumptions and the queue are numbers of now */
+  current?: boolean;
+  /** the cycle's weeks that have started (the week picker) */
+  weeks?: PanelWeek[];
   week: { id: string; number: number; startsOn: string; endsOn: string; atTarget: number | null; companyTarget: number | null; cycle: { id: string; code: string; name: string }; partial: boolean } | null;
   pace?: Pace;
   sectors?: { sectorId: string | null; name: string; ats: number }[];
@@ -54,7 +59,7 @@ export type PanelData = {
 export type FullPanel = Required<PanelData> & { week: NonNullable<PanelData["week"]> };
 
 /** The header's week (app shell), else the current week of its cycle. */
-export function usePanel(ids: { weekId?: string; cycleId?: string }) {
-  const q = new URLSearchParams({ ...(ids.weekId && { weekId: ids.weekId }), ...(ids.cycleId && { cycleId: ids.cycleId }) });
-  return useSWR<PanelData>(`/api/metrics/week?${q}`, fetcher);
+export function usePanel(ids: { weekId?: string; cycleId?: string; week?: number | null }) {
+  const q = new URLSearchParams({ ...(ids.weekId && { weekId: ids.weekId }), ...(ids.cycleId && { cycleId: ids.cycleId }), ...(ids.week && { week: String(ids.week) }) });
+  return useSWR<PanelData>(`/api/metrics/week?${q}`, fetcher, { keepPreviousData: true }); // switching weeks doesn't blank the page
 }

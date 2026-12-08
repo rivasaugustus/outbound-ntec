@@ -46,9 +46,11 @@ describe("ETL ATs: imported AT from its card", () => {
     expect(r.events.map((e) => e.type)).toEqual(["PIPEDRIVE_STAGE"]);
   });
 
-  it("is done when the card moved past the AT, canceled when lost at the AT stage", () => {
+  it("is done when the card moved past the AT; lost at the AT stage: done (didn't advance) after the meeting, canceled before it", () => {
     expect(importedAtFromCard(noon, deal({ stage_id: 31 }), [task({ done: true })], cfg).events.map((e) => e.type)).toEqual(["PIPEDRIVE_STAGE", "DONE"]);
-    expect(importedAtFromCard(noon, deal({ status: "lost", lost_time: "2026-11-19T10:00:00.000Z" }), [], cfg).events.map((e) => e.type)).toEqual(["PIPEDRIVE_STAGE", "CANCELED"]);
+    const lostOn = (t: string) => importedAtFromCard(noon, deal({ status: "lost", lost_time: t }), [], cfg).events.map((e) => e.type);
+    expect(lostOn(new Date(noon.getTime() + 86_400_000).toISOString())).toEqual(["PIPEDRIVE_STAGE", "DONE"]);
+    expect(lostOn(new Date(noon.getTime() - 86_400_000).toISOString())).toEqual(["PIPEDRIVE_STAGE", "CANCELED"]);
   });
 
   it("keeps the old date at midday without an AT task", () => {

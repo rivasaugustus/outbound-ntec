@@ -13,7 +13,7 @@ export function PanelView({ p }: { p: FullPanel }) {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="grid items-stretch gap-3.5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <PaceHero pace={p.pace} />
+        <PaceHero pace={p.pace} closed={!p.current} />
         <PanelKpis p={p} />
       </div>
       <div className="grid gap-3.5 lg:grid-cols-2"><SectorsPanel p={p} /><HunterAtsPanel p={p} /></div>
