@@ -1,16 +1,15 @@
 # State: Plan 002 (new app)
 
 - **Branch:** one `feat/<slice>` per slice off `dev`, PR into `dev`. (`dev` fast-forwarded to `main` on 2026-11-30 after PR #1 was merged.)
-- **Updated:** 2026-12-07 (C2 merged; C3 ETL run on the live DB).
-- **Current step:** C3 (cutover). The ETL ran on the live DB on 2026-12-07 (old-app dump 22:38 UTC = 19:38 Brasília). Integrations are NOT switched yet: production (`outbound-ntec.vercel.app`, from `main`) is 170 commits behind `dev` and returns 404 on `/api/public/ats` and `/api/public/pipedrive/webhook`.
-- **Last completed:** C3 ETL on live: live dump before the wipe (`live-new-before-cutover-20261207-193736.dump`); live config equal to the seed (org_config, stages, steps, holidays by hash), so the re-seed lost nothing. Loaded 4,095 approaches, 11,068 sends (= old), 422 replies (387 old + 35 AT-only), 86 ATs, 748 cards, 10,303 webhooks, 159 templates, 17 snapshots; 1 login relinked. `ETL_TARGET_URL` removed from `.env.dev` afterwards. Fix on `feat/c3-cutover`: the restore (source) stays local when the target is remote.
+- **Updated:** 2026-12-08 (#53 and release #54 merged; production on the new code).
+- **Current step:** C3 (cutover), paused by the user on 2026-12-08 ("will do this later"). The live DB holds the ETL load of 2026-12-07 (old-app dump 22:38 UTC = 19:38 Brasília). Production (`outbound-ntec.vercel.app`) runs the new code since #54 (merged 2026-12-08 13:32 UTC). Integrations are NOT switched yet.
+- **Last completed:** production check 2026-12-08: `POST /api/public/pipedrive/webhook` → 401 and `GET /api/public/pipedrive/sincronizar` (cron) → 401 (configured); `POST /api/public/ats` → **503 "Não configurado: ATS_INGEST_TOKEN"** (the deploy has no value for it). Before that: C3 ETL on live (live dump `live-new-before-cutover-20261207-193736.dump`; live config = seed by hash; 4,095 approaches, 11,068 sends, 422 replies = 387 + 35 AT-only, 86 ATs, 748 cards, 10,303 webhooks, 159 templates, 17 snapshots; 1 login relinked; `ETL_TARGET_URL` removed from `.env.dev`).
 - **Next action (resume checklist):**
-  1. User: merge the `feat/c3-cutover` PR, then the release PR `dev` → `main`; wait for the Vercel production deploy. Agent: check `POST /api/public/ats` and `/api/public/pipedrive/webhook` answer 401/503 (not 404).
-  2. User (needs Vercel/Pipedrive/Claude access): confirm `ATS_INGEST_TOKEN`, `PIPEDRIVE_API_TOKEN`, `PIPEDRIVE_WEBHOOK_USER`/`PASSWORD`, `CRON_SECRET`, Google OAuth on Production; register the Pipedrive webhook (`https://outbound-ntec.vercel.app/api/public/pipedrive/webhook`, Basic auth = webhook user/password, deal + activity events); point the criar-card skill at `https://outbound-ntec.vercel.app/api/public/ats` with `ATS_INGEST_TOKEN`; update the CSV links; hunters log in with Google; old app read-only for one cycle.
-  3. **Until step 2 is done, the ETL may be re-run** (new old-app dump + `--cutover`) to pick up what was entered in the old app after 19:38. After the switch, a re-run wipes real data.
-  2. User, **before using the calendar** (if not done yet): everyone clicks **Sair** and logs in again. After the first real re-login, agent (read-only, OK given): confirm `refreshToken IS NOT NULL` on the account; if null, add `prompt: "consent"`.
-  3. (Vercel env vars set by the user 2026-12-07.)
-  4. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
+  1. User: in Vercel, make sure `ATS_INGEST_TOKEN` is set for **Production**, then redeploy the latest production deployment (env vars only load at build). Agent: `POST /api/public/ats` must answer 401, not 503.
+  2. User: **freeze the old app** (read-only). Agent: fresh old-app dump (`backup.ts`), dry-run, then live dump + ETL `--cutover` (set `ETL_TARGET_URL` in `.env.dev` for the run only, remove it after) to bring in what was entered after 19:38 on 2026-12-07. **Only before step 3**: after the switch a re-run wipes real data. (If the user skips the re-import, data entered in the old app after 19:38 must be re-entered by hand.)
+  3. User (needs Pipedrive/Claude access): register the Pipedrive webhook (`https://outbound-ntec.vercel.app/api/public/pipedrive/webhook`, Basic auth = webhook user/password, deal + activity events); point the criar-card skill at `https://outbound-ntec.vercel.app/api/public/ats` with `ATS_INGEST_TOKEN`; update the CSV links; hunters log in with Google (everyone clicks **Sair** and logs in again before using the calendar; agent then confirms `refreshToken IS NOT NULL`, else add `prompt: "consent"`); old app read-only for one cycle.
+  4. Then C4: revisit `docs/FORKING.md` with the cutover steps and close the plan.
+  5. (Optional, before real E2E flows) User: GitHub Actions secrets `BETTER_AUTH_SECRET` and `DATABASE_URL` of a TEST database.
 
 ## Blockers
 - None.
@@ -120,3 +119,4 @@
 | 2026-12-07 | C2c | ATs + events + AT tasks, IMPORT ATs (19 linked to an exact card, 51 pending), Pipedrive mirror, Hacka snapshots; 7 unit tests; dry-run clean. No migration | feat/c2c-ats |
 | 2026-12-07 | C2d | Phase 7: finished cadences, lastActivityAt, old/new comparison (totals equal but replies +35, explained), proposals vs mirror, relink logins; 3 unit tests. No migration | feat/c2d-finish |
 | 2026-12-07 | C3 ETL | Live dump, fresh old dump, ETL `--cutover` on live (counts = old; 1 login relinked), `.env.dev` target removed; source-stays-local fix + 2 tests. Integrations not switched: prod on old `main` | feat/c3-cutover |
+| 2026-12-08 | C3 deploy | #53 + release #54 merged; prod webhook/cron 401, `/api/public/ats` 503 (ATS_INGEST_TOKEN missing in the deploy). Cutover paused by the user | docs/c3-status |
