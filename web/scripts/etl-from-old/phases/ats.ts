@@ -4,7 +4,7 @@ import type { Report } from "../lib/report";
 import type { People } from "./people";
 import { localYmd } from "../lib/transforms";
 import { middayAt } from "../lib/prospection";
-import { activitiesOf, AT_ORIGIN, AT_STATUS, AT_TYPE, cardFor, DEAL_STATUS, EVENT_ORIGIN, EVENT_TYPE, importedAtFromCard, mapped, type CardRef } from "../lib/ats";
+import { activitiesOf, AT_ORIGIN, AT_STATUS, AT_TYPE, cardFor, DEAL_STATUS, existingAtFor, EVENT_ORIGIN, EVENT_TYPE, importedAtFromCard, mapped, type CardRef } from "../lib/ats";
 import { summaryOf, type AtLogEvent } from "../../../src/lib/outbound/ats";
 import { atTask, pipedriveConfig, type PdActivity, type PdDeal } from "../../../src/lib/outbound/pipedrive";
 import type { Prisma } from "../../../src/generated/prisma/client";
@@ -148,6 +148,7 @@ export async function loadAts(src: Source, db: Target, report: Report, people: P
   }
 
   // ── card-less ATs (at_marcada_em without an ats row) → IMPORT ──────────────
+  const registered = atRows.map((r) => ({ id: r.id as string, prospect: r.prospectNameRaw, company: r.companyNameRaw }));
   const cfg = pipedriveConfig(
     await db.pipedriveStage.findMany({ select: { stageId: true, name: true, sort: true, funnelStage: true } }),
     (await db.orgConfig.findUnique({ where: { id: 1 }, select: { pipedriveFieldKeys: true } }))?.pipedriveFieldKeys,
@@ -168,6 +169,14 @@ export async function loadAts(src: Source, db: Target, report: Report, people: P
     if (!appr) { report.warn("Contato com AT que não virou abordagem (AT não criada)", c.id); continue; }
     const contact = contacts.get(appr.contactId)!;
     const company = contact.company?.name ?? c.company ?? "";
+    const sameId = existingAtFor({ prospect: contact.name, company }, registered);
+    if (sameId) {
+      // Already registered by the skill: link the contact's approach to it instead of a second AT.
+      const row = atRows.find((r) => r.id === sameId)!;
+      if (!row.approachId) Object.assign(row, { approachId: appr.id, contactId: appr.contactId, hunterId: appr.memberId, cycleId: appr.cycleId ?? row.cycleId });
+      report.warn("AT do contato já registrada (não duplicada)", `${contact.name} · ${company} · ${c.at_marcada_em} → ${row.prospectNameRaw} (${row.pipedriveDealId ?? "sem card"})`);
+      continue;
+    }
     const id = randomUUID();
     const bookedAt = c.at_registrado_em ?? middayAt(c.at_marcada_em);
     const original = middayAt(c.at_marcada_em);

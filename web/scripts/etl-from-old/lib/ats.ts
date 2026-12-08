@@ -45,6 +45,19 @@ export function cardFor(at: { prospect: string; company: string }, cards: readon
   return hits.length === 1 && !taken.has(hits[0].dealId) ? hits[0].dealId : null;
 }
 
+/**
+ * The AT already registered (old `ats` row) that a card-less contact's AT stands for, so it is not
+ * created twice. The skill's row and the contact's `at_marcada_em` name the same person differently
+ * (accents, a middle name, a second surname), so: same company key and same first name, and only
+ * one such row. Its time may differ (the row was rescheduled since). Anything else → null.
+ */
+export function existingAtFor(at: { prospect: string; company: string }, rows: readonly { id: string; prospect: string; company: string }[]): string | null {
+  const ck = companyNameKey(at.company), first = personNameKey(at.prospect).split(" ")[0];
+  if (!ck || !first) return null;
+  const hits = rows.filter((r) => companyNameKey(r.company) === ck && personNameKey(r.prospect).split(" ")[0] === first);
+  return hits.length === 1 ? hits[0].id : null;
+}
+
 /** The old ats.pipedrive_activity_* columns → at_pipedrive_activity rows. */
 export function activitiesOf(row: Record<"at" | "tp1" | "tp3" | "tp4", number | null>): { kind: string; activityId: number }[] {
   return (["at", "tp1", "tp3", "tp4"] as const).filter((k) => row[k] != null).map((k) => ({ kind: k, activityId: row[k]! }));
