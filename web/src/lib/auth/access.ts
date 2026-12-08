@@ -4,7 +4,7 @@ import type { Role } from "@/generated/prisma/enums";
 export type Access = {
   memberId: string | null;
   isAdmin: boolean;
-  cycleId: string | null; // ciclo ativo (no máximo um, garantido pelo banco)
+  cycleId: string | null; // ciclo ativo; entre ciclos, o mais recente em que a pessoa tem papel
   roles: Role[];
 };
 

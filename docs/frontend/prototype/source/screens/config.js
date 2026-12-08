@@ -1,0 +1,149 @@
+/* 5.15–5.20 Configuração (LO) · 5.21 Pessoas e papéis (GC) */
+{
+const { ic, esc, P, av, toast, openDialog, closeDialog, confirmDialog, empty, selectHtml, seg, chBadge, rawMsg, renderMsg } = UI;
+const toggle = (on, label, act='', attrs='') => `<label class="check dense" title="${label}"><input type="checkbox" role="switch" ${on?'checked':''} ${act?`data-chg="${act}"`:''} ${attrs}> ${label}</label>`;
+const statusCls = { 'Ativo':'b-ok', 'Planejado':'b-li', 'Encerrado':'' };
+
+/* ---------- Ciclos e semanas ---------- */
+SCREENS.ciclos = {
+  title:'Ciclos e semanas', sub:'Só um período ativo por vez. Ciclo e hackathon nunca acontecem ao mesmo tempo e as datas não podem se sobrepor.',
+  actions: () => `<button class="btn btn-light" data-act="cyNew">${ic('plus')}Criar ciclo</button>`,
+  body: () => `<div class="table-wrap"><table class="t"><thead><tr><th>Código</th><th>Tipo</th><th>Status</th><th>Datas</th><th class="r">Semanas</th><th></th></tr></thead><tbody>
+    ${D.cycles.map(c=>`<tr><td class="name">${c.code}</td><td>${c.type}</td><td><span class="badge pill ${statusCls[c.status]}">${c.status}</span></td><td class="num">${c.start} a ${c.end}</td><td class="r num">${c.weeks}</td><td class="r">${c.status==='Planejado'?`<button class="btn btn-secondary btn-sm" data-act="cyActivate">Ativar</button>`:c.status==='Ativo'?'<span class="dense primary-text">aberto abaixo</span>':''}</td></tr>`).join('')}</tbody></table></div>
+  <section class="panel"><div class="panel-head"><div><h2>Ciclo 26.2 · semanas</h2><p>Datas livres, sem sobreposição. A meta de empresas vale igual para todos os hunters naquela semana.</p></div><div class="row"><button class="btn btn-secondary btn-sm" data-act="wkCopy">${ic('copy')}Criar S12 copiando S11</button></div></div>
+    <div class="table-wrap" style="max-height:none"><table class="t"><thead><tr><th>Semana</th><th>Início</th><th>Fim</th><th>Reunião de Outbound</th><th class="r">Meta de empresas por hunter</th><th class="r">Meta de ATs da equipe</th></tr></thead><tbody>
+    ${D.weeks.map(w=>{ const [a,b] = w.dates.split('–'); const m = b.split('/')[1]; const st = a.padStart(2,'0')+'/'+m; return `<tr class="${w.current?'sel':''}"><td class="name">${w.n}${w.current?' <span class="badge b-primary">atual</span>':''}</td><td><input class="input input-sm num" style="width:84px" value="${st}" ${w.past?'disabled':''} aria-label="Início ${w.n}"></td><td><input class="input input-sm num" style="width:84px" value="${b}" ${w.past?'disabled':''} aria-label="Fim ${w.n}"></td><td><input class="input input-sm num" style="width:84px" value="${st}" ${w.past?'disabled':''} aria-label="Reunião ${w.n}"></td><td class="r"><input class="input input-sm num" style="width:70px;text-align:right" value="${w.empGoal}" aria-label="Meta de empresas ${w.n}"></td><td class="r"><input class="input input-sm num" style="width:70px;text-align:right" value="${w.atGoal}" aria-label="Meta de ATs ${w.n}"></td></tr>`; }).join('')}</tbody></table></div>
+    <div class="row-between" style="margin-top:12px"><span class="dense muted">Semanas passadas têm as datas travadas; as metas ainda podem ser corrigidas.</span><button class="btn btn-primary" data-act="saveSimple" data-msg="Semanas salvas.">Salvar semanas</button></div></section>
+  <section class="panel"><div class="panel-head"><div><h2>Quem participa</h2><p>Somente leitura aqui. Papéis são editados pelo GC em Pessoas e papéis.</p></div><a class="linkbtn" href="#pessoas">Abrir Pessoas e papéis</a></div>
+    <div class="row" style="gap:10px">${Object.values(D.people).filter(p=>p.roles.length).map(p=>`<span class="card row" style="padding:6px 10px;gap:8px">${av(p.id)}<span class="dense"><b class="heading">${p.short}</b> <span class="muted">${p.roles.join(' · ')}</span></span></span>`).join('')}</div></section>
+  <section class="danger-zone row-between"><div><h3>Encerrar o ciclo 26.2</h3><p class="dense muted">Congela o placar oficial e para de contar metas. Não dá para desfazer.</p></div><button class="btn btn-danger-ghost" data-act="cyClose">${ic('lock')}Encerrar ciclo</button></section>`
+};
+ACT.cyNew = () => openDialog({ title:'Criar ciclo', body:`<div class="grid g2"><div class="field"><label for="cy-c">Código</label><input class="input" id="cy-c" value="Hacka 27.0"></div><div class="field"><span class="label">Tipo</span>${seg('cytype',[['ciclo','Ciclo'],['hacka','Hackathon']],'hacka')}</div>
+  <div class="field"><label for="cy-s">Início</label><input type="date" class="input" id="cy-s" value="2026-12-14" aria-invalid="true" style="border-color:var(--danger)"></div><div class="field"><label for="cy-e">Fim</label><input type="date" class="input" id="cy-e" value="2027-01-30"></div></div>
+  <p class="dense danger-text row" role="alert">${ic('circle-alert')}As datas se sobrepõem ao ciclo 26.2 (06/10 a 19/12). Comece depois de 19/12.</p>`, foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" disabled>Criar ciclo</button>` });
+ACT.cyActivate = () => confirmDialog({ title:'Ativar o ciclo 27.0?', text:'Já existe um período ativo (26.2). Encerre o 26.2 antes de ativar outro.', confirmLabel:'Entendi', danger:false });
+ACT.cyClose = () => confirmDialog({ title:'Encerrar o ciclo 26.2?', text:'O placar oficial é congelado com os números de agora e as metas param de contar. Essa ação não pode ser desfeita.', word:'26.2', confirmLabel:'Encerrar ciclo', onConfirm:()=>toast('Ciclo 26.2 encerrado. Placar oficial salvo.') });
+ACT.wkCopy = () => toast('S12 criada com as metas de S11. Ajuste as datas.');
+ACT.saveSimple = el => toast(el.dataset.msg || 'Salvo.');
+
+/* ---------- Alocações ---------- */
+const AL = JSON.parse(JSON.stringify(D.allocations));
+SCREENS.alocacoes = {
+  title:'Alocações', sub:'Setor de cada hunter por semana. Vários hunters podem estar no mesmo setor. A análise por setor usa o setor da empresa, não o da alocação.',
+  actions: () => `<button class="btn btn-outline" data-act="alCopy">${ic('copy')}Copiar S08 para S09</button>`,
+  body: () => { const weeks = Object.keys(AL); return `<div class="table-wrap" style="max-height:none"><table class="t"><thead><tr><th>Hunter</th>${weeks.map(w=>`<th>${w}${w==='S08'?' <span class="badge b-primary">atual</span>':''}</th>`).join('')}</tr></thead><tbody>
+    ${D.hunters.map(h=>`<tr><td><span class="row" style="gap:8px">${av(h)}<b class="heading">${P(h).short}</b></span></td>${weeks.map(w=>{ const v = AL[w][h]; const ab = ['S06','S07','S08','S09'].includes(w); return `<td><button class="btn btn-ghost btn-sm" style="width:100%;justify-content:space-between;border:1px ${v?'solid var(--border)':'dashed var(--border-strong)'};height:auto;min-height:34px;padding:6px 8px" data-act="alEdit" data-w="${w}" data-h="${h}"><span class="${v?'heading':'subtle'}" style="white-space:normal;text-align:left">${v?esc(v):'sem alocação'}</span>${v&&ab?`<span class="badge ${D.variantsByHunter[h]==='A'?'b-li':'b-call'}" title="Variante do teste A/B">${D.variantsByHunter[h]}</span>`:''}</button></td>`; }).join('')}</tr>`).join('')}
+  </tbody></table></div><p class="caption subtle">A letra é a variante do teste A/B “Abertura com dor do setor vs. case” (S06–S09).</p>`; }
+};
+ACT.alEdit = el => { const {w,h} = el.dataset; const cur = AL[w][h]||''; const [s, ss] = cur.split(' › ');
+  openDialog({ title:`${P(h).name} · ${w}`, body:`<div class="grid g2"><div class="field"><label for="al-s">Setor</label>${selectHtml('al-s', [['','Sem alocação'],...D.sectors.filter(x=>x.active).map(x=>[x.name,x.name])], s||'')}</div><div class="field"><label for="al-ss">Subsetor <span class="subtle">(opcional)</span></label>${selectHtml('al-ss', [['','Qualquer subsetor'],...D.sectors.flatMap(x=>x.subs.map(y=>[y.name,`${x.name} › ${y.name}`]))], ss||'')}</div></div>`,
+  foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="alSave" data-w="${w}" data-h="${h}">Salvar</button>` }); };
+ACT.alSave = el => { const s = document.getElementById('al-s').value, ss = document.getElementById('al-ss').value; AL[el.dataset.w][el.dataset.h] = s ? s + (ss?' › '+ss:'') : ''; closeDialog(); App.render(); toast('Alocação salva.'); };
+ACT.alCopy = () => { const before = JSON.parse(JSON.stringify(AL.S09)); AL.S09 = {...AL.S08}; App.render(); toast('S09 copiada de S08.', { undo:()=>{ AL.S09 = before; App.render(); } }); };
+
+/* ---------- Cadência e mensagens ---------- */
+const CAD = { tab:'passos', cell:'IN01|Saúde › Hospitais', text:D.templates.IN01 };
+const COLS = ['Padrão','Saúde','Saúde › Hospitais','Owner da Operação','Variante B'];
+const MATRIX = { IN01:['própria','própria','própria','herdada','própria'], WT01:['própria','herdada','herdada','herdada','herdada'], IN02:['própria','própria','herdada','herdada','herdada'], WT02:['própria','herdada','herdada','herdada','herdada'], IN03:['própria','vazia','herdada','herdada','herdada'] };
+SCREENS.cadencia = {
+  title:'Cadência e mensagens', sub:'Uma estrutura de cadência para todos. Setor, persona e variante mudam só o texto.',
+  body: () => `<div class="tabs" role="tablist"><button class="tab ${CAD.tab==='passos'?'on':''}" data-act="cadTab" data-t="passos">${ic('list-ordered')}Passos da cadência</button><button class="tab ${CAD.tab==='msgs'?'on':''}" data-act="cadTab" data-t="msgs">${ic('file-text')}Mensagens</button></div>
+  ${CAD.tab==='passos' ? `<div class="banner">${ic('triangle-alert')}<span class="grow"><b>Mudar a cadência vale para todos os contatos em andamento</b> (412 abordagens). As datas futuras são recalculadas; toques já enviados não mudam.</span></div>
+    <div class="table-wrap" style="max-height:none"><table class="t"><thead><tr><th style="width:110px">Ordem</th><th>Nome</th><th>Canal</th><th>Intervalo depois do anterior</th><th>Código</th><th>Ativo</th><th></th></tr></thead><tbody>
+    ${D.steps.map((s,i)=>`<tr class="${s.active?'':'muted'}"><td class="num nowrap"><span class="row" style="gap:2px;flex-wrap:nowrap"><b class="heading">${i+1}</b><button class="btn btn-ghost btn-icon btn-sm" aria-label="Subir" ${i?'':'disabled'}>${ic('arrow-up')}</button><button class="btn btn-ghost btn-icon btn-sm" aria-label="Descer" ${i<D.steps.length-1?'':'disabled'}>${ic('arrow-down')}</button></span></td>
+      <td><input class="input input-sm" value="${s.name}" aria-label="Nome do passo ${i+1}"></td><td>${selectHtml('', [['li','LinkedIn'],['wa','WhatsApp'],['call','Ligação']], s.ch, 'input-sm')}</td>
+      <td><span class="row" style="gap:6px"><input class="input input-sm num" style="width:60px;text-align:right" value="${s.gap}" ${i?'':'disabled'} aria-label="Intervalo"><span class="dense muted">${i?'dias úteis':'na conexão'}</span></span></td><td><span class="code">${s.code}</span></td><td>${toggle(s.active, s.active?'Ativo':'Inativo')}</td><td>${s.ch==='call'?'<span class="badge b-call">em breve</span>':''}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row-between"><button class="btn btn-secondary" data-act="cadAdd">${ic('plus')}Adicionar passo</button><button class="btn btn-primary" data-act="cadSave">Salvar cadência</button></div>`
+  : `<section class="panel"><div class="panel-head"><div><h2>Quais combinações têm texto próprio</h2><p>Ordem de herança: variante A/B › persona › subsetor › setor › padrão. Clique numa célula para editar.</p></div>
+      <div class="row">${selectHtml('mx-s', D.sectors.filter(s=>s.active).map(s=>s.name), 'Saúde', 'input-sm')}${selectHtml('mx-p', D.personas.map(p=>p.name), 'Owner da Operação', 'input-sm')}</div></div>
+      <div class="table-wrap" style="max-height:none"><table class="t"><thead><tr><th>Passo</th>${COLS.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>
+      ${D.steps.filter(s=>s.active).map(s=>`<tr><td>${chBadge(s)}</td>${MATRIX[s.code].map((v,i)=>{ const key = s.code+'|'+COLS[i]; const on = CAD.cell===key; return `<td><button class="badge ${v==='própria'?'b-primary':v==='vazia'?'b-warn':'b-outline'}" style="cursor:pointer;${on?'outline:2px solid var(--primary);outline-offset:2px':''}" data-act="cadCell" data-k="${key}">${v==='vazia'?'falta texto':v}</button></td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+      <div class="banner" style="margin-top:12px">${ic('circle-alert')}<span class="grow">Saúde está com a <b>cadência do setor incompleta</b>: LinkedIn 3 não tem texto do setor e usa o padrão.</span></div></section>
+    ${editor()}`}`
+};
+function editor(){
+  const [code, col] = CAD.cell.split('|'); const step = D.steps.find(s=>s.code===code);
+  const sample = { name:'Marina Coelho', first:'Marina', cargo:'Gerente de Operações', company:'c1' };
+  D.templates.__edit = CAD.text;
+  return `<section class="panel"><div class="panel-head"><div><div class="row">${chBadge(step)}<h2>${col}</h2><span class="code">${code}</span></div><p>v3 · editada em 20/11 por Gabriel Lima · só uma versão fica ativa por combinação.</p></div><button class="btn btn-ghost btn-sm" data-act="cadHist">${ic('history')}Histórico de versões</button></div>
+    <div class="grid g2" style="align-items:start"><div class="stack-sm"><span class="label">Texto</span><div class="row" style="gap:4px">${D.variables.map(v=>`<button class="badge b-primary mono" style="cursor:pointer" data-act="cadVar" data-v="${v}">${v}</button>`).join('')}</div>
+      <textarea class="textarea" id="cad-t" rows="9" data-inp="cadText">${esc(CAD.text)}</textarea></div>
+      <div class="stack-sm"><span class="label">Prévia com Marina Coelho · Hospital Santa Aurora</span><div class="msg-preview" id="cad-p">${renderMsg('__edit', sample)}</div></div></div>
+    <div class="row-between" style="margin-top:12px"><span class="dense muted">Salvar cria a v4. A v3 fica no histórico: cada toque guarda a versão exata que foi enviada.</span><div class="row"><button class="btn btn-secondary" data-act="cadReset">Descartar mudanças</button><button class="btn btn-primary" data-act="cadVer">Salvar como v4</button></div></div></section>`;
+}
+ACT.cadTab = el => { CAD.tab = el.dataset.t; App.render(); };
+ACT.cadCell = el => { CAD.cell = el.dataset.k; const code = el.dataset.k.split('|')[0]; CAD.text = D.templates[code]; App.render(); };
+ACT.cadText = el => { CAD.text = el.value; D.templates.__edit = el.value; document.getElementById('cad-p').innerHTML = renderMsg('__edit', { name:'Marina Coelho', first:'Marina', cargo:'Gerente de Operações', company:'c1' }); };
+ACT.cadVar = el => { const t = document.getElementById('cad-t'); const p = t.selectionStart ?? t.value.length; t.value = t.value.slice(0,p) + el.dataset.v + t.value.slice(p); ACT.cadText(t); t.focus(); };
+ACT.cadReset = () => { CAD.text = D.templates[CAD.cell.split('|')[0]]; App.render(); };
+ACT.cadVer = () => toast('Versão v4 salva e ativada. A v3 foi para o histórico.');
+ACT.cadHist = () => openDialog({ title:'Histórico de versões', body:`<div class="timeline">${[['v3','20/11','Gabriel Lima','ativa'],['v2','04/11','Gabriel Lima','usada em 318 toques'],['v1','06/10','Gabriel Lima','usada em 204 toques']].map(([v,d,w,n],i)=>`<div class="tl-item"><span class="tl-ico ${i?'':'ok'}">${ic('file-text')}</span><div><b class="heading dense">${v}</b><div class="caption muted">${w} · ${n}</div></div><span class="caption subtle">${d}</span></div>`).join('')}</div>` });
+ACT.cadAdd = () => openDialog({ title:'Adicionar passo', body:`<div class="grid g2"><div class="field"><label for="np-n">Nome</label><input class="input" id="np-n" value="Ligação 1"></div><div class="field"><label for="np-c">Canal</label>${selectHtml('np-c',[['li','LinkedIn'],['wa','WhatsApp'],['call','Ligação']],'call')}</div><div class="field"><label for="np-g">Intervalo (dias úteis)</label><input class="input" id="np-g" value="2"></div><div class="field"><label for="np-p">Posição</label>${selectHtml('np-p',['Depois de LinkedIn 3','Depois de WhatsApp 2'],'Depois de LinkedIn 3')}</div></div>`, foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="closeDialog">Adicionar</button>` });
+ACT.cadSave = () => confirmDialog({ title:'Salvar a cadência?', text:'A mudança vale para as 412 abordagens em andamento. As datas dos próximos toques serão recalculadas a partir de hoje.', confirmLabel:'Salvar e recalcular', danger:false, onConfirm:()=>toast('Cadência salva. Datas recalculadas.') });
+
+/* ---------- Personas ---------- */
+const PR = { test:'Diretor de TI' };
+const suggest = t => { const r = D.personaRules.find(r=>new RegExp(r.pattern,'i').test(t)); return r ? [r.persona, r.prio] : [D.personas.find(p=>p.isDefault).name, null]; };
+SCREENS.personas = {
+  title:'Personas', sub:'A persona é sugerida pelo cargo e o hunter pode corrigir. A análise usa a persona corrigida.',
+  body: () => { const [sp, prio] = suggest(PR.test); const adv = (SCREENS.personas.ui||{}).mode==='adv'; return `<div class="grid g4">${D.personas.map(p=>`<section class="card stack-sm"><div class="row-between"><h3>${p.name}</h3>${p.isDefault?'<span class="badge b-outline">padrão</span>':''}</div><p class="dense muted">${p.desc}</p></section>`).join('')}</div>
+    <section class="panel"><div class="panel-head"><div><h2>Testar a sugestão</h2><p>Digite um cargo ou headline e veja qual persona o sistema sugere.</p></div></div>
+      <div class="grid g2" style="align-items:center"><input class="input" value="${esc(PR.test)}" data-inp="prTest" aria-label="Cargo para testar"><div class="row" id="pr-out">${ic('arrow-right')}<b class="heading">${sp}</b><span class="dense muted">${prio?`regra ${prio}`:'nenhuma regra casou: usa a padrão'}</span></div></div></section>
+    <section class="panel"><div class="panel-head"><div><h2>Regras de sugestão</h2><p>Avaliadas por prioridade, primeiro no cargo e depois no headline. A primeira que casar vence.</p></div>${seg('mode',[['simple','Simples'],['adv','Avançado (regex)']], adv?'adv':'simple')}</div>
+      <div class="table-wrap" style="max-height:none"><table class="t"><thead><tr><th>Prioridade</th><th>${adv?'Expressão regular':'Palavras que disparam'}</th><th>Persona</th><th></th></tr></thead><tbody>
+      ${D.personaRules.map(r=>`<tr><td class="num heading">${r.prio}</td><td>${adv?`<input class="input input-sm mono" value="${esc(r.pattern)}" aria-label="Regra ${r.prio}">`:`<span class="dense">${esc(r.pattern.replace(/\\b|\(|\)|\?|\[.*?\]|\.\*|\\/g,' ').replace(/\|/g,', ').replace(/\s+/g,' ').trim())}</span>`}</td><td>${selectHtml('', D.personas.map(p=>p.name), r.persona, 'input-sm')}</td><td class="r"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Subir">${ic('arrow-up')}</button></td></tr>`).join('')}</tbody></table></div>
+      <div class="row-between" style="margin-top:12px"><button class="btn btn-secondary btn-sm">${ic('plus')}Nova regra</button><button class="btn btn-primary" data-act="saveSimple" data-msg="Regras salvas. Valem para os próximos contatos importados.">Salvar regras</button></div></section>`; }
+};
+ACT.prTest = el => { PR.test = el.value; const [sp, prio] = suggest(el.value); document.getElementById('pr-out').innerHTML = `${ic('arrow-right')}<b class="heading">${sp}</b><span class="dense muted">${prio?`regra ${prio}`:'nenhuma regra casou: usa a padrão'}</span>`; };
+
+/* ---------- Setores e portes ---------- */
+SCREENS.setores = {
+  title:'Setores e portes', sub:'Setor com empresas não é excluído, só desativado.',
+  actions: () => `<button class="btn btn-light" data-act="secNew">${ic('plus')}Novo setor</button>`,
+  body: () => `<div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start">
+    <section class="panel"><div class="panel-head"><div><h2>Setor › subsetor</h2><p>Dois níveis. Arraste pela ordem com as setas.</p></div></div>
+      <div class="stack-sm">${D.sectors.map(s=>`<div class="card" style="padding:10px 12px;${s.active?'':'opacity:.65'}"><div class="row-between"><span class="row"><span class="row" style="gap:0"><button class="btn btn-ghost btn-icon btn-sm" aria-label="Subir">${ic('arrow-up')}</button><button class="btn btn-ghost btn-icon btn-sm" aria-label="Descer">${ic('arrow-down')}</button></span><b class="heading">${s.name}</b><span class="dense muted">${s.companies} empresas</span>${s.active?'':'<span class="badge">inativo</span>'}</span>
+        <span class="row">${toggle(s.active, s.active?'Ativo':'Inativo')}<button class="btn btn-ghost btn-sm" data-act="subNew">${ic('plus')}Subsetor</button>${s.companies?'':`<button class="btn btn-danger-ghost btn-icon btn-sm" data-act="secDel" data-n="${s.name}" aria-label="Excluir ${s.name}">${ic('trash-2')}</button>`}</span></div>
+        ${s.subs.length?`<div class="stack-sm" style="margin:8px 0 0 64px">${s.subs.map(x=>`<div class="row-between inset" style="padding:6px 10px"><span class="dense"><b class="heading">${x.name}</b> <span class="muted">· ${x.companies} empresas</span></span>${toggle(true,'Ativo')}</div>`).join('')}</div>`:''}</div>`).join('')}</div></section>
+    <section class="panel"><div class="panel-head"><div><h2>Portes</h2><p>Na ordem em que aparecem nos filtros.</p></div></div>
+      <div class="stack-sm">${D.sizes.map((s,i)=>`<div class="row-between inset" style="padding:6px 10px"><b class="heading dense num">${s}</b><span class="row" style="gap:0"><button class="btn btn-ghost btn-icon btn-sm" ${i?'':'disabled'} aria-label="Subir">${ic('arrow-up')}</button><button class="btn btn-ghost btn-icon btn-sm" ${i<D.sizes.length-1?'':'disabled'} aria-label="Descer">${ic('arrow-down')}</button></span></div>`).join('')}
+      <div class="row"><input class="input input-sm" placeholder="Novo porte"><button class="btn btn-secondary btn-sm">Adicionar</button></div></div></section></div>`
+};
+ACT.secDel = el => confirmDialog({ title:`Excluir o setor ${el.dataset.n}?`, text:'O setor não tem empresas. Essa ação não pode ser desfeita.', word:'EXCLUIR', confirmLabel:'Excluir setor', onConfirm:()=>toast(`Setor ${el.dataset.n} excluído.`) });
+ACT.secNew = () => openDialog({ title:'Novo setor', body:`<div class="field"><label for="ns-n">Nome</label><input class="input" id="ns-n"></div>`, foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="closeDialog">Criar setor</button>` });
+ACT.subNew = () => openDialog({ title:'Novo subsetor', body:`<div class="field"><label for="nss-n">Nome</label><input class="input" id="nss-n"></div>`, foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="closeDialog">Criar subsetor</button>` });
+
+/* ---------- Bloqueios ---------- */
+SCREENS.bloqueios = {
+  title:'Bloqueios de empresa', sub:'Empresas que nenhum hunter pode cadastrar. Os bloqueios automáticos de 90 dias aparecem só para consulta.',
+  actions: () => `<button class="btn btn-light" data-act="blNew">${ic('plus')}Novo bloqueio</button>`,
+  body: () => `<section class="stack-sm"><h2>Bloqueios manuais</h2><div class="table-wrap"><table class="t"><thead><tr><th>Empresa</th><th>Motivo</th><th>Até quando</th><th>Criado por</th><th></th></tr></thead><tbody>
+    ${D.blocks.map(b=>`<tr><td class="name">${b.company}</td><td>${b.reason}</td><td class="num">${b.until||'<span class="muted">sem prazo</span>'}</td><td><span class="row" style="gap:6px">${av(b.by)}${P(b.by).short} · ${b.created}</span></td><td class="r"><button class="btn btn-danger-ghost btn-sm" data-act="blDel" data-n="${b.company}">Remover</button></td></tr>`).join('')}</tbody></table></div></section>
+  <section class="stack-sm"><div class="row-between"><h2>Bloqueios automáticos</h2><span class="dense muted">Trabalhadas por outro hunter nos últimos 90 dias</span></div><div class="table-wrap"><table class="t"><thead><tr><th>Empresa</th><th>Hunter</th><th>Última atividade</th><th>Libera em</th></tr></thead><tbody>
+    ${D.autoBlocks.map(b=>`<tr><td class="name">${b.company}</td><td><span class="row" style="gap:6px">${av(b.hunter)}${P(b.hunter).short}</span></td><td>${b.what} em ${b.last}</td><td class="num">${b.frees}</td></tr>`).join('')}</tbody></table></div></section>`
+};
+ACT.blNew = () => openDialog({ title:'Novo bloqueio', body:`<div class="field"><label for="bl-c">Empresa</label><input class="input" id="bl-c" placeholder="Nome da empresa"><span class="hint">O nome é comparado sem acento, maiúscula e sufixos como Ltda.</span></div><div class="field"><label for="bl-r">Motivo</label>${selectHtml('bl-r',['Já é cliente','Card aberto no Pipedrive','Pediu para não ser contatado','Outro'],'Já é cliente')}</div><div class="field"><label for="bl-u">Até quando</label><input type="date" class="input" id="bl-u"><label class="check dense"><input type="checkbox" checked> Sem prazo</label></div>`, foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="blSave">Bloquear empresa</button>` });
+ACT.blSave = () => { closeDialog(); toast('Empresa bloqueada.'); };
+ACT.blDel = el => confirmDialog({ title:`Remover o bloqueio de ${el.dataset.n}?`, text:'Os hunters vão poder cadastrar essa empresa de novo. A remoção fica registrada no log.', confirmLabel:'Remover bloqueio', onConfirm:()=>toast('Bloqueio removido.') });
+
+/* ---------- Pessoas e papéis ---------- */
+const ROLES = ['Hunter','Ingressante','CN','LO','GC'];
+SCREENS.pessoas = {
+  title:'Pessoas e papéis', sub:'Papéis valem por ciclo e uma pessoa pode ter vários. Pessoas são desativadas, nunca excluídas.',
+  actions: () => `<button class="btn btn-light" data-act="pplNew">${ic('user-plus')}Adicionar pessoa</button>`,
+  body: () => { const pend = D.peopleRows.filter(r=>r.pending); return `${pend.length?`<div class="banner">${ic('user-x')}<span class="grow"><b>${pend.length} pessoa entrou mas está sem papel:</b> ${pend.map(r=>P(r.id).name).join(', ')}. Ela vê a tela “Aguardando acesso”.</span><button class="btn btn-secondary btn-sm" data-act="pplRoles" data-id="${pend[0].id}">Definir papéis</button></div>`:''}
+    <div class="table-wrap"><table class="t"><thead><tr><th>Pessoa</th><th>Login</th><th>Papéis no ciclo 26.2</th><th>Situação</th><th>Último acesso</th><th></th></tr></thead><tbody>
+    ${D.peopleRows.map(r=>{ const p = P(r.id); return `<tr class="${r.pending?'sel':''}"><td><span class="row" style="gap:8px">${av(p.id)}<span><span class="name">${p.name}</span><div class="sub">${p.email}</div></span></span></td><td class="mono">${p.login}</td>
+      <td><div class="row" style="gap:4px">${p.roles.length?p.roles.map(x=>`<span class="badge ${x==='Hunter'||x==='Ingressante'?'b-li':'b-primary'}">${x}</span>`).join(''):'<span class="badge b-warn">sem papel</span>'}</div></td>
+      <td>${r.active?'<span class="badge pill b-ok">Ativa</span>':'<span class="badge pill">Inativa</span>'}</td><td class="dense">${r.entered?r.last:'<span class="muted">ainda não entrou</span>'}</td>
+      <td class="r nowrap"><button class="btn btn-ghost btn-sm" data-act="pplRoles" data-id="${p.id}">${ic('shield-check')}Papéis</button><button class="btn btn-danger-ghost btn-sm" data-act="pplOff" data-id="${p.id}">Desativar</button></td></tr>`; }).join('')}</tbody></table></div>`; }
+};
+ACT.pplNew = () => openDialog({ title:'Adicionar pessoa', sub:'A pessoa pode ser cadastrada antes do primeiro login.', body:`<div class="field"><label for="pp-n">Nome</label><input class="input" id="pp-n"></div><div class="field"><label for="pp-e">E-mail</label><input class="input" id="pp-e" placeholder="nome@polijunior.com.br" data-inp="ppMail"><span class="hint" id="pp-h">Só e-mails @polijunior.com.br.</span></div><div class="field"><span class="label">Papéis no ciclo 26.2</span><div class="row">${ROLES.map(r=>`<label class="check dense"><input type="checkbox">${r}</label>`).join('')}</div></div>`, foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="pplSave">Adicionar</button>` });
+ACT.ppMail = el => { const ok = !el.value || /@polijunior\.com\.br$/i.test(el.value); const h = document.getElementById('pp-h'); h.textContent = ok ? 'Só e-mails @polijunior.com.br.' : 'Use um e-mail @polijunior.com.br.'; h.className = 'hint'+(ok?'':' danger-text'); el.setAttribute('aria-invalid', String(!ok)); };
+ACT.pplSave = () => { closeDialog(); toast('Pessoa adicionada.'); };
+ACT.pplRoles = el => { const p = P(el.dataset.id); openDialog({ title:`Papéis de ${p.name}`, sub:'Ciclo 26.2', body:`<div class="stack-sm">${ROLES.map(r=>`<label class="check"><input type="checkbox" ${p.roles.includes(r)?'checked':''}>${r}</label>`).join('')}</div>
+  <details><summary class="dense muted" style="cursor:pointer">Avançado: IDs do Pipedrive</summary><div class="grid g2" style="margin-top:10px"><div class="field"><label for="pd-u">ID de usuário</label><input class="input mono" id="pd-u" value="${12000+p.name.length*37}"></div><div class="field"><label for="pd-o">Valor do campo Hunter</label><input class="input mono" id="pd-o" value="${p.short.toLowerCase()}"></div></div></details>`,
+  foot:`<button class="btn btn-secondary" data-act="closeDialog">Cancelar</button><button class="btn btn-primary" data-act="pplRolesSave" data-id="${p.id}">Salvar papéis</button>` }); };
+ACT.pplRolesSave = el => { const p = P(el.dataset.id); const boxes = [...document.querySelectorAll('#dlg .stack-sm input')]; p.roles = ROLES.filter((r,i)=>boxes[i].checked); const row = D.peopleRows.find(r=>r.id===p.id); if(p.roles.length) row.pending = false; closeDialog(); App.render(); toast(`Papéis de ${p.short} salvos.`); };
+ACT.pplOff = el => { const p = P(el.dataset.id); confirmDialog({ title:`Desativar ${p.name}?`, text:'A pessoa perde o acesso, mas o histórico (contatos, toques, ATs) fica preservado. Dá para reativar depois.', confirmLabel:'Desativar', onConfirm:()=>{ D.peopleRows.find(r=>r.id===p.id).active=false; App.render(); toast(`${p.short} desativada.`); } }); };
+}

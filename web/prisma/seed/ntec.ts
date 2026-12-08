@@ -15,6 +15,8 @@ export const orgConfig = {
     entryChannelOutboundOption: 28,
     companySize: "0b2be49fb7615b170878d944a7cb05f6ec8f9e27",
     personJobTitle: "54dfa4cb1118103bebc367d6e0ae574df374d478",
+    // "Resultado" (outcome) options of the activities: Concluído, Reagendado, Não compareceu, Cancelado
+    activityOutcomes: { done: 663, rescheduled: 664, noShow: 665, canceled: 666 },
   },
 };
 

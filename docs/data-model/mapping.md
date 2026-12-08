@@ -28,7 +28,7 @@ criado: 2026-11-29
 5. ATs: `ats` + `at_eventos` → `at` + `at_event` + `at_pipedrive_activity`.
 6. Espelho: `pd_cards`, `pd_card_etapas`, `pd_tasks`, `pipedrive_webhook_log`.
 7. Competição: `period_snapshots` → `cycle_snapshot`.
-8. Recalcular os caches: `lastActivityAt`, `approach.status` e o resumo de `at`.
+8. Recalcular os caches: `lastActivityAt`, `approach.status` e o resumo de `at`. (C2d: o resumo de `at` já sai do log na fase 5; `lastActivityAt` = o mais recente entre criação, importação, envio, resposta e AT marcada; cadência de rodada 1 terminada → DONE/CADENCE_FINISHED, `closedAt` = último envio. Depois: comparação por ciclo e hunter e religar os logins por e-mail.)
 
 ---
 
@@ -76,7 +76,7 @@ criado: 2026-11-29
 | `periods` (id, name, kind, status, started_at, closed_at, created_at) — ⚠ períodos com datas sobrepostas são listados para o LO ajustar (DM-15) | `cycle` (mesmo id; `code`/`name` = name; kind competicao→HACKATHON, ciclo→CYCLE; status active→ACTIVE, closed→CLOSED; `startsOn` = data local de started_at; `closedAt`) | ⚠ `notes` registra o regime de semanas daquele período (pedir ao Augustus, B24). |
 | `period_members` (period_id, user_id, joined_at) | `cycle_member` (roles: HUNTER em ciclo, INGRESSANTE em hackathon) | |
 | `period_members.group_id`, `subgroup_id`, `groups`, `subgroups` | ✂ como tabelas | A competição passa a ser individual (R14). Os nomes dos grupos continuam nos snapshots. |
-| `period_snapshots` (hunter_id, points, frozen_at, demais contagens) | `cycle_snapshot` (memberId, points, frozenAt, `data` = JSON com sent1..5, contacts/leads/ats/propostas/aprovacoes/vendas_count, weekly_wins, first_at_bonus, group_name, subgroup_name, extra) | |
+| `period_snapshots` (hunter_id, points, frozen_at, demais contagens) | `cycle_snapshot` (memberId, points, frozenAt, `data` = JSON com sent1..5, contacts/leads/ats/propostas/aprovacoes/vendas_count, weekly_wins, first_at_bonus, group_name, subgroup_name, extra) | Só ciclos encerrados (C2c). Os snapshots das semanas juntadas ao ciclo aberto (Mc Leadinho S1–S3) **não** entram: a fórmula antiga não tem os campos de `week_score` (M, C, R, A, P…); o LO fecha essas semanas no app novo, que recalcula com os dados importados. Os pontos antigos vão para o relatório (comparação no C2d). |
 | `safras` (period_id, numero, inicio, fim) | `week` (cycleId, number, startsOn, endsOn) | |
 | `safras.cadencia_em`, `usa_alocacao` | ✂ | Conceito de safra (não usado, seção 7 do contexto). |
 | `alocacoes` (safra_id, user_id, sector_id, subsector_id, created_at) | `allocation` (weekId, memberId, sectorId, subsectorId) | |
@@ -103,8 +103,9 @@ criado: 2026-11-29
 | `contacts.id` | `approach.id` (mesmo id) | Preserva o vínculo `ats.contact_id` → `at.approachId`. |
 | `contacts.name` | `contact.name` + `nameKey` | Contatos com o mesmo nome + empresa **reaproveitam** um único `contact` (B6). |
 | `contacts.company_id` | `contact.companyId` (empresa da prospecção) + `approach.companyProspectionId` | |
-| `contacts.company` (texto), `company_gender` | ✂ ou ⚠ | Se `company_id` for nulo, cria-se `company` + `company_prospection` a partir do texto (setor "Não classificado", ⚠ lista para o LO). |
+| `contacts.company` (texto), `company_gender` | ⚠ | Se `company_id` for nulo: o texto é ligado à empresa de mesmo `nameKey`; senão cria-se `company` (setor "Não classificado", ⚠ lista para o LO) **sem** `company_prospection` (decisão do usuário 2026-12-07: nome digitado nunca bloqueou empresa no app antigo). Texto vazio → contato "sem empresa". |
 | `contacts.sector` (texto livre antigo) | ✂ | Fica no dump. O setor vem da empresa (B19). |
+| `SECTOR_PAIN` (código, dor por área do contato: TI, RH…) | ✂ | Não migra: a dor agora é por setor da empresa (`sector.pain`, A3b) e começa vazia; o LO preenche em Setores e portes. |
 | `contacts.job_title`, `headline`, `phone` | `contact.jobTitle`, `headline`, `phone` | |
 | `contacts.persona` | `contact.personaId` e `personaSuggestedId` (= mesma persona) | |
 | `contacts.sem_whatsapp` | `contact.noWhatsapp` | |
@@ -113,12 +114,12 @@ criado: 2026-11-29
 | `contacts.created_at` | `approach.importedAt` + `weekId` | |
 | `contacts.connected_at` | `approach.connectedOn` | |
 | `contacts.step1_date` | `approach.cadenceStartOn` | |
-| `contacts.sent1_at..sent5_at` | `touch` (um por passo preenchido, `round = 1`: step, canal de `STEPS`, `sentAt`, `sentOn`) | `plannedOn` é recalculado com a regra antiga (offsets + dias úteis); `isLate = sentOn > plannedOn`. Passo de WhatsApp vazio com `sem_whatsapp` → `skipped`. `templateId` é ⚠ desconhecido no histórico (fica nulo, exceto o toque de origem da resposta, abaixo). |
-| `contacts.status` | `approach.status` + `closeReason` | aguardando→WAITING; em_cadencia→IN_CADENCE; respondeu+positiva sem AT→CONVERSATION; respondeu+negativa→DONE/NEGATIVE_REPLY; respondeu sem tipo→CONVERSATION ⚠; com AT→AT_BOOKED; concluido→DONE/CADENCE_FINISHED; descartado→DISCARDED. |
+| `contacts.sent1_at..sent5_at` | `touch` (um por passo preenchido, `round = 1`: step, canal de `STEPS`, `sentAt`, `sentOn`) | `plannedOn` é recalculado com o motor novo (`lib/outbound/cadence.ts`: data encadeada pelo envio real do passo anterior, em dias úteis com feriados); `isLate = sentOn > plannedOn` (decisão 2026-12-05, A3a). Passo de WhatsApp vazio com `sem_whatsapp` **não** vira linha: o motor calcula esses passos como "não se aplica" a partir de `contact.noWhatsapp` (uma linha `skipped` encadearia do dia da migração). `templateId` é ⚠ desconhecido no histórico (fica nulo, exceto o toque de origem da resposta, abaixo). |
+| `contacts.status` | `approach.status` + `closeReason` | aguardando→WAITING; em_cadencia→IN_CADENCE; respondeu+positiva sem AT→CONVERSATION; respondeu+negativa→DONE/NEGATIVE_REPLY; respondeu sem tipo→CONVERSATION ⚠; com AT→AT_BOOKED; concluido→DONE/CADENCE_FINISHED; descartado→DISCARDED. Prioridade (C2b): descartado › AT (`ats` ou `at_marcada_em`) › resposta › status. **Resposta sem data** (antes de 15/11, quando `respondeu_em` passou a existir) → POSITIVE no dia do último envio (decisão do usuário 2026-12-07); `lead_em` e `at_marcada_em` também geram uma resposta POSITIVE quando não houver outra. Passo vazio antes de um enviado → toque `skipped` (exceto WhatsApp de "sem WhatsApp"). Início da rodada = `step1_date`, senão o primeiro envio. **Hackathon encerrado:** contatos importados até o encerramento ficavam arquivados no app antigo (`splitHackathon`); as abordagens abertas são encerradas (aguardando/cadência → CLOSED_BY_HUNTER, conversa → CONVERSATION_CLOSED, `closedAt` = encerramento; decisão do usuário 2026-12-07). |
 | `contacts.respondeu_em`, `resposta_tipo`, `resposta_etapa` | `contact_response` (round 1: respondedOn, kind, originStep) | O app antigo não tinha rodadas: todo o histórico é rodada 1. |
 | `contacts.resposta_modelo` | `touch.templateId` do passo `resposta_etapa` (por `code`) | ⚠ Quando o code não for encontrado, fica nulo. |
 | `contacts.retomar_em`, `retomar_motivo`, `retomada_marcada_em`, `retomado_em` | `resumption` (resumeOn, reason, createdAt, resumedAt) | |
-| `contacts.at_marcada_em`, `at_registrado_em` | ⚠ conciliação com `at` | Contato com `at_marcada_em` e sem linha em `ats` → cria `at` (origin IMPORT, bookedAt = at_registrado_em ou at_marcada_em). Os dois lados são listados para o LO conferir. |
+| `contacts.at_marcada_em`, `at_registrado_em` | ⚠ conciliação com `at` | Contato com `at_marcada_em` e sem linha em `ats` → cria `at` (origin IMPORT, bookedAt = at_registrado_em ou at_marcada_em ao meio-dia; hunter, ciclo, abordagem e contato = os da abordagem; o status da abordagem não muda). **Card (C2c, decisão do usuário 2026-12-07):** liga ao único card outbound cujo título ("[tag] Empresa - Prospect") tem a mesma chave de empresa e de nome, ainda sem AT; o horário vem da task "AT - ..." do card e o status/etapa pelas regras do A4b (`eventsFromPipedrive`, eventos PIPEDRIVE_SYNC com as mesmas refs do sync diário, que então não reescreve nada). Sem card único → fica SCHEDULED (pendente). As duas listas vão para o relatório. |
 | `contacts.lead_em`, `lead_registrado_em` | ⚠ → `contact_response` POSITIVE quando não houver resposta registrada | "Lead" no app antigo = respondeu positivo. |
 | `contacts.proposta_em`, `proposta_registrado_em`, `aprovacao_em`, `aprovacao_registrado_em`, `vendido_em`, `vendido_registrado_em` | ƒ / ✂ | A verdade passa a ser o Pipedrive (`pd_deal_stage`). ⚠ Os casos sem card no espelho são listados (ficam no dump). |
 | `contacts.updated_at` | `approach.updatedAt` | |
@@ -141,7 +142,7 @@ criado: 2026-11-29
 | `ats.pipedrive_deal_id`, `person_id`, `org_id`, `stage_id` | `at.pipedrive*` | |
 | `ats.pipedrive_activity_{at,tp1,tp3,tp4}_id` | `at_pipedrive_activity` (kind = at/tp1/tp3/tp4) | |
 | `ats.created_by`, `created_at`, `updated_at` | ✂ / `at.createdAt` / `at.updatedAt` | |
-| `at_eventos` (at_id, evento, ocorrido_em, horario_anterior, horario_novo, motivo, autor, origem, pipedrive_ref, pipedrive_stage_id, created_at) | `at_event` (mesmos campos; evento marcada→BOOKED, remarcada→RESCHEDULED, no_show, realizada→DONE, cancelada→CANCELED, reaberta→REOPENED, etapa_pipedrive→PIPEDRIVE_STAGE; origem pipedrive_webhook→PIPEDRIVE_WEBHOOK, pipedrive_reconciliacao→PIPEDRIVE_SYNC) | O trigger append-only só é criado **depois** da carga. |
+| `at_eventos` (at_id, evento, ocorrido_em, horario_anterior, horario_novo, motivo, autor, origem, pipedrive_ref, pipedrive_stage_id, created_at) | `at_event` (mesmos campos; evento marcada→BOOKED, remarcada→RESCHEDULED, no_show, realizada→DONE, cancelada→CANCELED, reaberta→REOPENED, etapa_pipedrive→PIPEDRIVE_STAGE; origem pipedrive_webhook→PIPEDRIVE_WEBHOOK, pipedrive_reconciliacao→PIPEDRIVE_SYNC) | O trigger append-only é BEFORE UPDATE/DELETE por linha: não barra o INSERT da carga nem o TRUNCATE da limpeza. Status, horário atual, `statusAt` e etapa da AT vêm do log (`summaryOf`); quando o resumo antigo difere, vale o log (listado). |
 
 ## Espelho do Pipedrive
 | Antigo | Novo | Notas |

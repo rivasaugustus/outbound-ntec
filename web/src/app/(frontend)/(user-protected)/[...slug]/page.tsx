@@ -1,0 +1,20 @@
+import { notFound } from "next/navigation";
+
+import { ALL_APP_ROUTES } from "@/lib/nav";
+import { PageHeader } from "@/components/app/shell/PageHeader";
+import { UnderConstruction } from "@/components/app/UnderConstruction";
+
+// Screens in the sidebar that don't have their own page yet. Each slice replaces these with a real
+// route folder (a static route wins over this catch-all). Unknown paths → 404.
+const SLICE_OF: Record<string, string> = {}; // every planned screen is built (B6e); kept for new routes
+
+export default async function PendingScreen({ params }: { params: Promise<{ slug: string[] }> }) {
+  const path = `/${(await params).slug.join("/")}`;
+  if (!ALL_APP_ROUTES.includes(path)) notFound();
+  return (
+    <>
+      <PageHeader />
+      <UnderConstruction slice={SLICE_OF[path]} />
+    </>
+  );
+}

@@ -21,6 +21,10 @@ export const auth = betterAuth({
             generateId: () => randomUUID(),
         },
     },
+    // erros do callback do Google (ex.: e-mail fora do domínio) voltam para /login?error=...&error_description=...
+    onAPIError: {
+        errorURL: "/login",
+    },
     emailAndPassword: {
         enabled: false,
     },
@@ -29,6 +33,10 @@ export const auth = betterAuth({
             clientId: process.env.GOOGLE_ID as string,
             clientSecret: process.env.GOOGLE_SECRET as string,
             hd: getAllowedEmailDomain(), // sugere a conta do domínio na tela do Google (não é validação)
+            overrideUserInfoOnSignIn: true, // B1c: name and photo (user.image) refreshed at every login
+            // A6: free/busy of the person's own calendar, read by the server with a refresh token
+            scope: ["https://www.googleapis.com/auth/calendar.freebusy"],
+            accessType: "offline",
         },
     },
     databaseHooks: {
@@ -49,6 +57,9 @@ export const auth = betterAuth({
                 },
             },
         },
+    },
+    account: {
+        encryptOAuthTokens: true, // A6: the refresh token reads calendars; keep it encrypted at rest
     },
     user: {
         deleteUser: {
