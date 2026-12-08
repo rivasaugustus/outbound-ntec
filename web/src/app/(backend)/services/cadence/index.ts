@@ -1,4 +1,5 @@
 import prisma from "@/backend/services/db";
+import { forgetCadenceConfig } from "@/backend/services/queue/context";
 import type { SaveCadenceInput } from "@/backend/schemas";
 import { ApiError } from "@/utils/api/server/apiError";
 
@@ -23,5 +24,6 @@ export async function saveCadence({ steps }: SaveCadenceInput) {
   await prisma.$transaction(
     steps.map(({ step, ...data }) => prisma.cadenceStep.upsert({ where: { step }, update: data, create: { step, ...data } }))
   );
+  forgetCadenceConfig();
   return getCadence();
 }

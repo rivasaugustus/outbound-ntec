@@ -4,7 +4,7 @@ import { ChevronLeft, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, KpiStrip, Select, Table, TableWrap, Td, Th, Tr, type BadgeTone } from "@/components/app/ui";
 import { ddmm } from "@/lib/date-only";
-import { importCounts, type Choice } from "../_utils/import";
+import { importCounts, lotNote, type Choice } from "../_utils/import";
 import type { ImportPreviewRow, ImportStatus } from "../actions/imports";
 
 const SIT: Record<ImportStatus, [string, BadgeTone]> = {
@@ -35,6 +35,7 @@ export function ReviewStep({ rows, choices, companies, personas, busy, onChoice,
           <tbody>
             {rows.map((r) => {
               const ch = choices[r.key]; const off = r.status !== "new";
+              const note = r.company && ch?.companyId === r.company.id ? lotNote(r.lot) : null; // the suggested company's lot
               return (
                 <Tr key={r.key} className={off ? "opacity-70" : ""}>
                   <Td><input type="checkbox" className="size-4 accent-ntec" disabled={off} checked={!off && !!ch?.selected} aria-label={`Importar ${r.name}`} onChange={(e) => onChoice(r.key, { selected: e.target.checked })} /></Td>
@@ -47,6 +48,7 @@ export function ReviewStep({ rows, choices, companies, personas, busy, onChoice,
                       {companies.map((co) => <option key={co.id} value={co.id}>{co.name}</option>)}
                     </Select>
                     {r.blockedNote && <div className="mt-1 text-xs text-danger-text">{r.blockedNote}</div>}
+                    {note && <div className={note.warn ? "mt-1 text-xs text-warn-text" : "mt-1 text-xs text-muted-foreground"}>{note.text}</div>}
                   </Td>
                   <Td>
                     <Select className="h-[30px] min-w-[190px] text-[13px]" disabled={off} aria-label={`Persona de ${r.name}`} value={ch?.personaId ?? ""} onChange={(e) => onChoice(r.key, { personaId: e.target.value || null })}>

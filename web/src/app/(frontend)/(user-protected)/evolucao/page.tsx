@@ -9,12 +9,12 @@ import { ChartLine } from "lucide-react";
 import { EmptyState, ErrorState, LoadingState, Segmented, Stat } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
 import { useApp } from "@/components/app/shell/AppContext";
-import { HuntersView, TeamView } from "./_components";
+import { HuntersView, LotsView, TeamView } from "./_components";
 
-// Evolução (B6b, prototype): the cycle's weeks, team or per hunter (A5b API).
+// Evolução (B6b, prototype): the cycle's weeks, team, per hunter or per lot (A5b API).
 export default function EvolucaoPage() {
   const { period } = useApp();
-  const [scope, setScope] = useState<"team" | "hunters">("team");
+  const [scope, setScope] = useState<"team" | "hunters" | "lots">("team");
   const evo = useEvolution(period.cycle?.id);
   const d = evo.data;
   const ready = d?.summary && d.weeks.length > 0 ? (d as Evolution & { summary: NonNullable<Evolution["summary"]> }) : null;
@@ -30,12 +30,12 @@ export default function EvolucaoPage() {
             {ready.summary.best && <Stat value={wk(ready.summary.best.number)} label={`melhor semana · ${ready.summary.best.ats} ATs`} />}
           </>
         )}
-        actions={<Segmented label="Escopo" value={scope} onChange={setScope} options={[{ value: "team", label: "Equipe" }, { value: "hunters", label: "Por hunter" }]} />}
+        actions={<Segmented label="Escopo" value={scope} onChange={setScope} options={[{ value: "team", label: "Equipe" }, { value: "hunters", label: "Por hunter" }, { value: "lots", label: "Por lote" }]} />}
       />
       {evo.error ? <ErrorState onRetry={() => evo.mutate()} />
         : !d ? <LoadingState rows={6} />
         : !ready ? <EmptyState icon={ChartLine} title="Ainda não há semanas" text="A evolução aparece quando o ciclo tiver semanas começadas (Ciclos e semanas)." />
-        : scope === "team" ? <TeamView data={ready} /> : <HuntersView data={ready} />}
+        : scope === "team" ? <TeamView data={ready} /> : scope === "hunters" ? <HuntersView data={ready} /> : <LotsView data={ready} />}
     </>
   );
 }

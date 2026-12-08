@@ -6,7 +6,7 @@ import type { FullPanel, PanelHunter } from "@/frontend/(user-protected)/painel/
 // Painel semanal (B6a) with sample data: Wednesday of S03, 6 of 12 ATs, one ingressante without the company target.
 const r = (n: number, d: number) => ({ n, d, pct: d ? Math.round((n / d) * 1000) / 10 : null });
 const h = (memberId: string, name: string, o: Partial<PanelHunter>): PanelHunter => ({
-  memberId, name, login: null, sector: "Saúde", ats: 0, advanced: 0, share: 2.4, prospects: true, companies: 10, prospection: "ok",
+  memberId, name, login: null, sector: "Saúde", cadenceSector: "Saúde", imported: 30, ats: 0, advanced: 0, share: 2.4, prospects: true, companies: 10, prospection: "ok",
   touches: 40, lateTouches: 4, onTime: r(36, 40), lateToday: 0, severity: null, replies: 6, positive: 2, ...o,
 });
 export const SAMPLE_PANEL: FullPanel = {
@@ -16,13 +16,15 @@ export const SAMPLE_PANEL: FullPanel = {
   sectors: [{ sectorId: "s1", name: "Saúde", ats: 3 }, { sectorId: "s2", name: "Logística", ats: 2 }, { sectorId: null, name: "Sem setor", ats: 1 }],
   hunters: [
     h("ana", "Ana Ribeiro", { ats: 3, advanced: 1 }),
-    h("bruno", "Bruno Lima", { ats: 2, sector: "Logística", companies: 7, prospection: "near", lateToday: 6, severity: "high", onTime: r(29, 40) }),
+    h("bruno", "Bruno Lima", { ats: 2, sector: "Logística", cadenceSector: "Varejo", companies: 7, prospection: "near", lateToday: 6, severity: "high", onTime: r(29, 40) }),
     h("diego", "Diego Souza", { ats: 0, companies: 4, prospection: "low", lateToday: 2, severity: "medium" }),
-    h("julia", "Júlia Alves", { ats: 0, sector: null, prospects: false, companies: 0, prospection: null, lateToday: 1, severity: "low" }),
+    h("julia", "Júlia Alves", { ats: 0, sector: null, cadenceSector: null, imported: 0, prospects: false, companies: 0, prospection: null, lateToday: 1, severity: "low" }),
   ],
   noHunter: 1,
   hunterOfWeek: { position: 1, memberId: "ana", name: "Ana Ribeiro", M: 3, C: 2, R: 2, A: 1, P: 0, noShows: 0, points: 8.3, f: 1.073, score: 8.9 },
   advanced: { count: 1, of: 6 },
+  imports: { total: 96, fromPreviousLot: 84, fromThisWeek: 6, older: 2, noLot: 4 },
+  lot: { weekId: "w2", number: 2, companies: 38, contacts: 96, sent: 210, replies: 21, positive: 9, ats: 3, discarded: 1, contactsPerCompany: 2.5, replyRate: r(21, 210), positiveRate: r(9, 210), contactToAt: r(3, 96) },
   resumptions: { dueThisWeek: 7, overdue: 2 },
   reconciliation: 1,
   rates: {

@@ -1,7 +1,7 @@
 import { describe, it, vi, beforeEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) });
+  const m = () => ({ findUnique: vi.fn(), findFirst: vi.fn().mockResolvedValue(null), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0), groupBy: vi.fn().mockResolvedValue([]) });
   const names = ["cadenceStep", "holiday", "orgConfig", "week", "cycleMember", "allocation", "at", "companyProspection", "resumption", "approach", "pdDealStage", "pdDeal", "pipedriveStage", "messageTemplate", "sector", "persona", "weekScore"];
   return { default: Object.fromEntries(names.map((n) => [n, m()])) };
 });
@@ -11,7 +11,10 @@ vi.mock("@/backend/services/metrics/hunter-week", () => ({
   mondayOf: (d: string) => d, getHunterWeek: vi.fn().mockResolvedValue({ ranking: [{ position: 1, memberId: "x9", name: "Ingressante do hackathon", score: 12 }, { position: 2, memberId: "h1", name: "Ana", score: 9.6 }] }),
   getHunterScoreConfig: vi.fn(), updateHunterScoreConfig: vi.fn(),
 }));
-vi.mock("@/backend/services/metrics/queries", () => ({ touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn(), weekRepliesByMember: vi.fn() }));
+vi.mock("@/backend/services/metrics/queries", () => ({
+  touchCounts: vi.fn(), replyCounts: vi.fn(), conversionCounts: vi.fn(), weekTouchesByMember: vi.fn(), weekRepliesByMember: vi.fn(),
+  importsByLot: vi.fn(), lotCounts: vi.fn(), touchesByLot: vi.fn(),
+}));
 
 import prisma from "@/backend/services/db";
 import * as hwMod from "@/backend/services/metrics/hunter-week";
@@ -34,7 +37,12 @@ beforeEach(() => {
     { roles: ["INGRESSANTE"], cycle: { kind: "CYCLE" }, member: { id: "h2", displayName: "Bruno", login: "bruno" } },
     { roles: ["HUNTER"], cycle: { kind: "CYCLE" }, member: { id: "h1", displayName: "Ana", login: "ana" } },
   ]);
-  db.allocation.findMany.mockResolvedValue([{ memberId: "h1", sector: { name: "Saúde" } }]);
+  // this week's allocations (sector prospecting now); with OR = the lot weeks' allocations (sector in cadence)
+  db.allocation.findMany.mockImplementation(async ({ where }: { where: { weekId?: string; OR?: unknown } }) =>
+    where.OR ? [{ weekId: "w0", memberId: "h1", sector: { name: "Varejo" }, subsector: null }] : [{ memberId: "h1", sector: { name: "Saúde" } }]);
+  (q.importsByLot as Mock).mockResolvedValue([]);
+  (q.lotCounts as Mock).mockResolvedValue([]);
+  (q.touchesByLot as Mock).mockResolvedValue([]);
   db.at.findMany.mockResolvedValue([
     { id: "a1", bookedAt: new Date("2026-12-07T14:00:00Z"), hunterId: "h1", status: "DONE", pipedriveDealId: 10, pipedriveStageId: 31, contact: sector("s1", "Saúde"), approach: null },
     { id: "a2", bookedAt: new Date("2026-12-08T14:00:00Z"), hunterId: "h1", status: "SCHEDULED", pipedriveDealId: null, pipedriveStageId: 34, contact: null, approach: { contact: sector("s1", "Saúde") } },
@@ -92,6 +100,30 @@ describe("getWeekPanel", () => {
     // ATs scoped to the cycle (or the queue)
     expect(db.at.findMany.mock.calls[0][0].where.type).toBe("DIAGNOSTICO");
     expect(db.at.findMany.mock.calls[0][0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]);
+  });
+
+  it("lote: imports of the week by lot, the n-1 lot with what its contacts gave, sector in cadence", async () => {
+    db.week.findFirst.mockResolvedValue({ id: "w0", number: 1 }); // S1 = the lot before S2
+    (q.importsByLot as Mock).mockResolvedValue([
+      { memberId: "h1", lotWeekId: "w0", contacts: 30 }, { memberId: "h1", lotWeekId: "w1", contacts: 5 },
+      { memberId: "h2", lotWeekId: null, contacts: 4 }, { memberId: "h2", lotWeekId: "wOld", contacts: 1 },
+      { memberId: "x9", lotWeekId: "w0", contacts: 50 }, // not a hunter of this cycle
+    ]);
+    (q.lotCounts as Mock).mockResolvedValue([
+      { weekId: "w0", memberId: "h1", companies: 10, contacts: 30, sent: 60, replies: 6, positive: 3, ats: 2, discarded: 1 },
+      { weekId: "w0", memberId: "h2", companies: 5, contacts: 10, sent: 20, replies: 2, positive: 1, ats: 0, discarded: 0 },
+      { weekId: "w1", memberId: "h1", companies: 8, contacts: 5, sent: 5, replies: 0, positive: 0, ats: 0, discarded: 0 },
+      { weekId: "w0", memberId: "x9", companies: 99, contacts: 99, sent: 99, replies: 99, positive: 99, ats: 99, discarded: 0 },
+    ]);
+    // Ana's touches this week went mostly to the S1 lot; Bruno sent nothing → his n-1 allocation (none)
+    (q.touchesByLot as Mock).mockResolvedValue([{ memberId: "h1", lotWeekId: "w0", sent: 15 }, { memberId: "h1", lotWeekId: "w1", sent: 5 }]);
+    const p = await getWeekPanel({ weekId: "w1" }, NOW);
+    expect(p.imports).toEqual({ total: 40, fromPreviousLot: 30, fromThisWeek: 5, older: 1, noLot: 4 });
+    expect(p.lot).toMatchObject({ weekId: "w0", number: 1, companies: 15, contacts: 40, sent: 80, contactsPerCompany: 2.7, replyRate: { pct: 10 }, positiveRate: { pct: 5 }, contactToAt: { n: 2, d: 40, pct: 5 } });
+    const [ana, bruno] = p.hunters!;
+    expect(ana).toMatchObject({ sector: "Saúde", cadenceSector: "Varejo", imported: 35 });
+    expect(bruno).toMatchObject({ sector: null, cadenceSector: null, imported: 5 });
+    expect(db.allocation.findMany.mock.calls.find((c) => c[0].where.OR)![0].where.OR).toEqual([{ memberId: "h1", weekId: "w0" }, { memberId: "h2", weekId: "w0" }]);
   });
 
   it("a week the LO closed shows its frozen Hunter da Semana (A5e)", async () => {

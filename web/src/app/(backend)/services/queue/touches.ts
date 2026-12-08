@@ -7,26 +7,33 @@ import { ddmm } from "@/lib/date-only";
 import { isWhatsappTrack } from "@/lib/outbound/cadence";
 import { loadCadenceContext, nextTouchesOf, pendingResumption, planOf, planSelect, ymdOf, type CadenceContext, type PlanApproach } from "./context";
 import { ownerOnly, type Actor } from "./actor";
+import { lotWeeksOf } from "@/backend/services/weeks/lot";
 
 // Marking touches (A3). A touch is written only when it is done: plannedOn = its chained planned
 // date at that moment, isLate = sent after it (B10; never for WhatsApp, B10b). Each touch stamps the template it used (B9),
 // extends the company lock (B5), and the last applicable touch closes the approach (CADENCE_FINISHED).
 
 /**
- * Picks the template a contact gets for a step today: the hunter's A/B variant for the week, then
- * sector/persona (B8, B15). Loaded once per request, so bulk marking doesn't query per contact.
+ * Picks the template a contact gets for a step: the A/B variant of the hunter's allocation in the
+ * contact's lot week (the week its company was prospected; lib/outbound/lot.ts), then sector/persona
+ * (B8, B15). The variant stays the same for the whole cadence. Loaded once per request for the given
+ * approaches, so bulk marking doesn't query per contact.
  */
-export async function templatePicker(memberId: string, today: string) {
-  const week = await prisma.week.findFirst({ where: { startsOn: { lte: ymdDate(today) }, endsOn: { gte: ymdDate(today) } }, select: { id: true } });
-  const [allocation, templates] = await Promise.all([
-    week ? prisma.allocation.findFirst({ where: { weekId: week.id, memberId }, select: { experimentVariantId: true } }) : null,
+export async function templatePicker(memberId: string, approaches: readonly PlanApproach[]) {
+  const lots = await lotWeeksOf(approaches);
+  const lotIds = [...new Set([...lots.values()].filter((id): id is string => !!id))];
+  const [allocations, templates] = await Promise.all([
+    lotIds.length ? prisma.allocation.findMany({ where: { weekId: { in: lotIds }, memberId }, select: { weekId: true, experimentVariantId: true } }) : [],
     prisma.messageTemplate.findMany({ where: { active: true }, select: { id: true, code: true, version: true, body: true, step: true, sectorId: true, personaId: true, experimentVariantId: true } }),
   ]);
-  const variant = allocation?.experimentVariantId ?? null;
-  return (a: PlanApproach, step: number) => resolveTemplate(templates.filter((t) => t.step === step), {
-    sectorId: a.contact.company?.sectorId ?? null, subsectorId: a.contact.company?.subsectorId ?? null,
-    personaId: a.contact.personaId ?? a.contact.personaSuggestedId, experimentVariantId: variant,
-  });
+  const variantOf = new Map(allocations.map((x) => [x.weekId, x.experimentVariantId]));
+  return (a: PlanApproach, step: number) => {
+    const lot = lots.get(a.id) ?? null;
+    return resolveTemplate(templates.filter((t) => t.step === step), {
+      sectorId: a.contact.company?.sectorId ?? null, subsectorId: a.contact.company?.subsectorId ?? null,
+      personaId: a.contact.personaId ?? a.contact.personaSuggestedId, experimentVariantId: lot ? variantOf.get(lot) ?? null : null,
+    });
+  };
 }
 type TemplatePick = Awaited<ReturnType<typeof templatePicker>>;
 
@@ -57,7 +64,7 @@ export async function markSent({ approachId, step }: MarkSentInput, actor: Actor
   const a = await prisma.approach.findUnique({ where: { id: approachId }, select: planSelect });
   ownerOnly(a, actor);
   const ctx = await loadCadenceContext(now);
-  const { data, finished, nextAfter } = buildTouch(a!, step, ctx, await templatePicker(a!.memberId, ctx.today), now);
+  const { data, finished, nextAfter } = buildTouch(a!, step, ctx, await templatePicker(a!.memberId, [a!]), now);
   try {
     const touch = await prisma.$transaction(async (tx) => {
       const t = await tx.touch.create({ data, select: { id: true, step: true, round: true, plannedOn: true, sentOn: true, isLate: true, templateId: true } });
@@ -85,7 +92,7 @@ export async function markFirstTouchSent(approachIds: string[], actor: Actor, no
   const ctx = await loadCadenceContext(now);
   const first = ctx.steps.filter((s) => s.active).sort((x, y) => x.step - y.step)[0];
   if (!first) return { marked: [], skipped: rows.length, step: null };
-  const pick = await templatePicker(actor.memberId!, ctx.today);
+  const pick = await templatePicker(actor.memberId!, rows);
   const todo = rows.filter((a) => a.status === "IN_CADENCE" && nextTouchesOf(a, ctx).some((n) => n.step === first.step)).map((a) => ({ a, ...buildTouch(a, first.step, ctx, pick, now) }));
   const prospections = [...new Set(todo.map((x) => x.a.companyProspectionId).filter((id): id is string => !!id))];
   const finished = todo.filter((x) => x.finished).map((x) => x.a.id);

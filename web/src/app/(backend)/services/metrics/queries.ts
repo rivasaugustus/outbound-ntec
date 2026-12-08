@@ -1,4 +1,5 @@
 import prisma from "@/backend/services/db";
+import { Prisma } from "@/generated/prisma/client";
 import type { Ymd } from "@/lib/outbound/cadence";
 
 // Cross-table counts of the weekly panel (A5a), aggregated in Postgres. Columns are camelCase
@@ -84,3 +85,68 @@ export const repliesByDay = (memberIds: string[], from: Ymd, to: Ymd) => prisma.
   FROM "contact_response" r JOIN "approach" a ON a."id" = r."approachId"
   WHERE a."memberId" = ANY(${memberIds}::uuid[]) AND r."respondedOn" BETWEEN ${from}::date AND ${to}::date
   GROUP BY 1`;
+
+// Lote (user decision 2026-12-08): contacts imported in week n come from the companies prospected in
+// week n-1. A contact's lot = the week its company was really prospected (company_prospection.weekId;
+// when null, the cycle's week that contains prospectedOn). Contacts without a company have no lot.
+
+/** The lot week of prospection `p` among the weeks of cycle `cycleId` (null outside them). */
+const lotWeekSql = (cycleId: string) => Prisma.sql`COALESCE(
+  (SELECT w."id" FROM "week" w WHERE w."id" = p."weekId" AND w."cycleId" = ${cycleId}::uuid),
+  (SELECT w."id" FROM "week" w WHERE p."weekId" IS NULL AND w."cycleId" = ${cycleId}::uuid AND p."prospectedOn" BETWEEN w."startsOn" AND w."endsOn")
+)`;
+
+export type LotCount = {
+  weekId: string; memberId: string; companies: number; contacts: number; sent: number;
+  replies: number; positive: number; ats: number; discarded: number;
+};
+
+/**
+ * Por lote: per lot week of the cycle and hunter, the companies prospected and what their contacts
+ * (approaches of this cycle) gave: contacts, touches sent, replies, positive, approaches with an AT
+ * Diagnóstica, discarded.
+ */
+export const lotCounts = (cycleId: string) => prisma.$queryRaw<LotCount[]>`
+  WITH pl AS (
+    SELECT p."id", p."memberId", ${lotWeekSql(cycleId)} AS "lot" FROM "company_prospection" p
+  ), comp AS (
+    SELECT "lot", "memberId", count(*)::int AS "companies" FROM pl WHERE "lot" IS NOT NULL GROUP BY 1, 2
+  ), ap AS (
+    SELECT pl."lot", a."memberId",
+           (SELECT count(*) FROM "touch" t WHERE t."approachId" = a."id" AND NOT t."skipped" AND t."sentOn" IS NOT NULL) AS sent,
+           (SELECT count(*) FROM "contact_response" r WHERE r."approachId" = a."id") AS replies,
+           (SELECT count(*) FROM "contact_response" r WHERE r."approachId" = a."id" AND r."kind" = 'POSITIVE') AS positive,
+           EXISTS (SELECT 1 FROM "at" WHERE "at"."approachId" = a."id" AND "at"."type" = 'DIAGNOSTICO') AS has_at,
+           a."status" = 'DISCARDED' AS discarded
+    FROM "approach" a JOIN pl ON pl."id" = a."companyProspectionId"
+    WHERE a."cycleId" = ${cycleId}::uuid AND pl."lot" IS NOT NULL
+  ), con AS (
+    SELECT "lot", "memberId", count(*)::int AS "contacts", sum(sent)::int AS "sent", sum(replies)::int AS "replies",
+           sum(positive)::int AS "positive", count(*) FILTER (WHERE has_at)::int AS "ats", count(*) FILTER (WHERE discarded)::int AS "discarded"
+    FROM ap GROUP BY 1, 2
+  )
+  SELECT COALESCE(comp."lot", con."lot")::text AS "weekId", COALESCE(comp."memberId", con."memberId")::text AS "memberId",
+         COALESCE(comp."companies", 0) AS "companies", COALESCE(con."contacts", 0) AS "contacts", COALESCE(con."sent", 0) AS "sent",
+         COALESCE(con."replies", 0) AS "replies", COALESCE(con."positive", 0) AS "positive", COALESCE(con."ats", 0) AS "ats",
+         COALESCE(con."discarded", 0) AS "discarded"
+  FROM comp FULL JOIN con ON con."lot" = comp."lot" AND con."memberId" = comp."memberId"`;
+
+export type LotImport = { memberId: string; lotWeekId: string | null; contacts: number };
+
+/** Painel: contacts imported in the week (approach.weekId) per hunter and lot week (null = no lot). */
+export const importsByLot = (weekId: string, cycleId: string) => prisma.$queryRaw<LotImport[]>`
+  SELECT a."memberId"::text AS "memberId", (${lotWeekSql(cycleId)})::text AS "lotWeekId", count(*)::int AS "contacts"
+  FROM "approach" a LEFT JOIN "company_prospection" p ON p."id" = a."companyProspectionId"
+  WHERE a."weekId" = ${weekId}::uuid
+  GROUP BY 1, 2`;
+
+export type LotTouches = { memberId: string; lotWeekId: string; sent: number };
+
+/** Setor da cadência: touches sent in the date range per hunter and lot week of the contact. */
+export const touchesByLot = (cycleId: string, from: Ymd, to: Ymd) => prisma.$queryRaw<LotTouches[]>`
+  SELECT * FROM (
+    SELECT a."memberId"::text AS "memberId", (${lotWeekSql(cycleId)})::text AS "lotWeekId", count(*)::int AS "sent"
+    FROM "touch" t JOIN "approach" a ON a."id" = t."approachId" JOIN "company_prospection" p ON p."id" = a."companyProspectionId"
+    WHERE t."sentOn" BETWEEN ${from}::date AND ${to}::date AND NOT t."skipped"
+    GROUP BY 1, 2
+  ) x WHERE "lotWeekId" IS NOT NULL`;

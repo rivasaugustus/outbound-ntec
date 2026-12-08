@@ -94,7 +94,7 @@ describe("create / update / delete", () => {
 });
 
 describe("list with the comparison", () => {
-  it("hunters from experiment_member; touch → reply → AT by the allocation's variant; small sample", async () => {
+  it("hunters from experiment_member; touch → reply → AT by the variant of the contact's lot week; small sample", async () => {
     (cycles.getCurrentPeriod as Mock).mockResolvedValue({ cycle: { id: "c1" } });
     db.experiment.findMany.mockResolvedValue([EXP]);
     db.week.findMany.mockResolvedValue([W9, W10]);
@@ -103,15 +103,22 @@ describe("list with the comparison", () => {
       { weekId: "w10", memberId: "ana", experimentVariantId: "vA" },
       { weekId: "w10", memberId: "bruno", experimentVariantId: "vB" },
     ]);
+    const ap = (id: string, memberId: string, weekId: string | null, prospectedOn = "2026-12-08") => ({ id, memberId, cycleId: "c1", companyProspection: { weekId, prospectedOn: d(prospectedOn) } });
     db.touch.findMany.mockResolvedValue([
-      { approachId: "a1", round: 1, step: 1, sentOn: d("2026-12-08"), approach: { memberId: "ana" } },
-      { approachId: "b1", round: 1, step: 1, sentOn: d("2026-12-09"), approach: { memberId: "bruno" } }, // Bruno not in the test in w9
-      { approachId: "b2", round: 1, step: 1, sentOn: d("2026-12-15"), approach: { memberId: "bruno" } },
+      { approachId: "a1", round: 1, step: 1, approach: ap("a1", "ana", "w9") },
+      { approachId: "b1", round: 1, step: 1, approach: ap("b1", "bruno", "w9") }, // Bruno not in the test in w9
+      { approachId: "b2", round: 1, step: 1, approach: ap("b2", "bruno", null, "2026-12-15") }, // no weekId: the week of the day (w10)
     ]);
     db.contactResponse.findMany.mockResolvedValue([{ approachId: "a1", round: 1, originStep: 1, kind: "POSITIVE" }]);
     db.at.findMany.mockResolvedValue([{ approachId: "a1" }]);
     const { items: [e] } = await listExperiments({}, NOW);
-    expect(db.touch.findMany.mock.calls[0][0].where).toMatchObject({ skipped: false, sentOn: { gte: d("2026-12-07"), lte: d("2026-12-18") }, approach: { memberId: { in: ["ana", "bruno"] } } });
+    expect(db.touch.findMany.mock.calls[0][0].where).toMatchObject({
+      skipped: false,
+      approach: {
+        memberId: { in: ["ana", "bruno"] }, cycleId: "c1",
+        companyProspection: { OR: [{ weekId: { in: ["w9", "w10"] } }, { weekId: null, prospectedOn: { gte: d("2026-12-07"), lte: d("2026-12-18") } }] },
+      },
+    });
     expect(e).toMatchObject({ phase: "during", startWeek: { number: 9 }, endWeek: { number: 10 }, smallSample: true });
     expect(e.variants.map((v) => [v.label, v.hunters.map((h) => h.name), v.weeksAllocated, v.templates, v.sent, v.positive, v.ats])).toEqual([["A", ["Ana"], 2, 2, 1, 1, 1], ["B", ["Bruno"], 1, 0, 1, 0, 0]]);
   });

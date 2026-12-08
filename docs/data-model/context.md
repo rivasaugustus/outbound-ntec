@@ -174,8 +174,13 @@ criado: 2026-11-29
   - `cycle` (código como `26.2`, início, fim, tipo `hackathon | ciclo`);
   - `week` (ciclo, número, início e fim, data da Reunião de Outbound);
   - `allocation` (semana, hunter, setor).
-- **Toda métrica é contada pela data do fato** (empresa cadastrada, toque enviado, resposta, AT marcada) e cai na semana que contém essa data. Não é preciso "atribuir lote".
+- **As métricas da semana são contadas pela data do fato** (empresa cadastrada, toque enviado, resposta, AT marcada) e caem na semana que contém essa data. O lote (abaixo) entra só nas análises por lote, no setor da cadência e no teste A/B.
 - **"Lote de prospecção"** é a ligação entre o contato e a semana em que a empresa dele foi prospectada. Ele serve para análises de conversão por setor e por lote, sem virar "safra".
+- **Lote (decisão 2026-12-08):** os contatos importados na semana n são, como regra, das empresas prospectadas na semana n−1. O lote de um contato é a semana em que a empresa dele foi **realmente** prospectada (`company_prospection.weekId`; se for nulo, a semana do ciclo que contém `prospectedOn`). A regra n−1 não é forçada: a prévia da importação só avisa quando o lote é outro. Contato sem empresa não tem lote. Código: `lib/outbound/lot.ts` e `services/metrics/queries.ts` (`lotCounts`, `importsByLot`, `touchesByLot`). O lote é usado em:
+  - **Resultado por lote** (Evolução › Por lote; card do lote n−1 no Painel): empresas, contatos, toques, respostas, positivas e ATs dos contatos do lote, quando quer que cheguem.
+  - **Setor da cadência** (Painel e Início): o setor da alocação do hunter na semana do lote dos contatos com envio na semana; ao lado do setor que ele prospecta agora.
+  - **Teste A/B:** a variante de um contato é a da alocação do hunter na semana do lote, e fica fixa na cadência inteira. As semanas de um teste são semanas de **prospecção**.
+  - As demais métricas da semana continuam pela data do fato.
 - **Metas** por semana e por hunter (Q22). O ranking e a competição dependem da Q23.
 - **Migração histórica:** cada ciclo antigo vai receber uma marca com o "modo de trabalho" da época, para que as análises não misturem regimes diferentes (Q25).
 

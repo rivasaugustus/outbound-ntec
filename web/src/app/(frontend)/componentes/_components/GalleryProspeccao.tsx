@@ -27,6 +27,7 @@ const P = (id: string, name: string, week: number, contacts: number): Prospectio
 const R = (key: string, name: string, headline: string, status: ImportPreviewRow["status"], company: string | null, guess: string | null = null): ImportPreviewRow => ({
   key, name, headline, connectedAt: "2026-11-26", jobTitle: headline.split(" na ")[0], status,
   company: company ? { id: company, name: company } : null, companyGuess: guess, blockedNote: status === "blocked" ? "Bloqueada · Carla trabalha nela" : null, persona: { id: "op", label: "Owner da Operação" },
+  lot: company ? { number: 2, expected: true } : null,
 });
 const rows = [
   R("1", "Leticia Moraes", "Gerente de Operações na Hospital São Lucas do Vale", "new", "Hospital São Lucas do Vale"),

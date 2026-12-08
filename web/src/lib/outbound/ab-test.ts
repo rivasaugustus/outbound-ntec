@@ -1,35 +1,34 @@
 import { rate } from "./metrics";
 
 // Testes A/B (A5d, B15): the comparison of the variants. A touch belongs to the variant its hunter
-// was allocated to in the week it was sent; a reply belongs to the variant of the touch that
-// originated it (its originStep in the same round); an AT to the variant of the positive reply that
-// led to it. Metrics that decide (B15): reply rate, positive replies and ATs, all over touches sent.
+// was allocated to in the contact's LOT week (the week its company was prospected; lib/outbound/lot.ts,
+// user decision 2026-12-08), so a contact keeps one variant through the whole cadence, whenever the
+// touches go out. A reply belongs to the variant of the touch that originated it (its originStep in
+// the same round); an AT to the variant of the positive reply that led to it. Metrics that decide
+// (B15): reply rate, positive replies and ATs, all over touches sent.
 
 export type VariantKey = string; // experiment_variant.id
-export type WeekSpan = { weekId: string; from: string; to: string }; // Monday → Sunday of each test week
 
-export type AbTouch = { approachId: string; round: number; step: number; memberId: string; sentOn: string };
+export type AbTouch = { approachId: string; round: number; step: number; memberId: string; lotWeekId: string | null };
 export type AbReply = { approachId: string; round: number; originStep: number | null; positive: boolean };
 export type AbAt = { approachId: string | null };
 
-/** The week of a day among the test weeks (null outside). */
-export const weekOfDay = (weeks: readonly WeekSpan[], ymd: string) => weeks.find((w) => w.from <= ymd && ymd <= w.to)?.weekId ?? null;
-
 /**
- * Counts per variant. `variantOf(weekId, memberId)` = the allocation's variant (null = not in the test that week).
- * Only touches sent during the test count; their replies and ATs count whenever they came.
+ * Counts per variant. `weekIds` = the test weeks (as lot weeks); `variantOf(weekId, memberId)` = the
+ * allocation's variant (null = not in the test that week). Only touches to contacts of a lot inside
+ * the test count; their replies and ATs count whenever they came.
  */
 export function compareVariants(input: {
-  weeks: readonly WeekSpan[];
+  weekIds: readonly string[];
   variantOf: (weekId: string, memberId: string) => VariantKey | null;
   touches: readonly AbTouch[]; replies: readonly AbReply[]; ats: readonly AbAt[];
 }) {
   const counts = new Map<VariantKey, { sent: number; replies: number; positive: number; ats: number }>();
   const of = (v: VariantKey) => counts.get(v) ?? counts.set(v, { sent: 0, replies: 0, positive: 0, ats: 0 }).get(v)!;
+  const inTest = new Set(input.weekIds);
   const touchVariant = new Map<string, VariantKey>(); // approachId|round|step → variant
   for (const t of input.touches) {
-    const week = weekOfDay(input.weeks, t.sentOn);
-    const v = week && input.variantOf(week, t.memberId);
+    const v = t.lotWeekId && inTest.has(t.lotWeekId) ? input.variantOf(t.lotWeekId, t.memberId) : null;
     if (!v) continue;
     of(v).sent++;
     touchVariant.set(`${t.approachId}|${t.round}|${t.step}`, v);

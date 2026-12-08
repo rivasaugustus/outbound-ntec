@@ -1,5 +1,7 @@
 import prisma from "@/backend/services/db";
-import { nextTouchOf, planSelect, type CadenceContext } from "@/backend/services/queue/context";
+import { nextTouchOf, planSelect, ymdOf, type CadenceContext } from "@/backend/services/queue/context";
+import { mostFrequent } from "@/lib/outbound/lot";
+import { touchesByLot } from "./queries";
 import type { AdvanceCard } from "@/lib/outbound/metrics";
 
 // Pieces shared by the panel, Evolução and Início (A5a/A5b).
@@ -38,3 +40,24 @@ export async function advanceCards(dealIds: number[]) {
   return { cards, advanceStages: new Set(adv.map((s) => s.stageId)) };
 }
 
+
+/**
+ * Setor da cadência (user decision 2026-12-08): the sector of the companies whose contacts a hunter is
+ * working now = their allocation in the lot week (lib/outbound/lot.ts) of the contacts they sent
+ * touches to in the week (the most frequent lot). Without touches yet: their allocation in week n-1.
+ * Name of the subsector when there is one, else of the sector; null = no allocation there.
+ */
+export async function cadenceSectors(week: { cycleId: string; number: number; startsOn: Date; endsOn: Date }, memberIds: string[]) {
+  if (!memberIds.length) return new Map<string, string | null>();
+  const [touched, previous] = await Promise.all([
+    touchesByLot(week.cycleId, ymdOf(week.startsOn), ymdOf(week.endsOn)),
+    prisma.week.findFirst({ where: { cycleId: week.cycleId, number: week.number - 1 }, select: { id: true } }),
+  ]);
+  const lotOf = new Map(memberIds.map((m) => [m, mostFrequent(touched.filter((t) => t.memberId === m).map((t) => ({ key: t.lotWeekId, n: t.sent }))) ?? previous?.id ?? null]));
+  const pairs = [...lotOf].flatMap(([memberId, weekId]) => (weekId ? [{ memberId, weekId }] : []));
+  const allocations = pairs.length
+    ? await prisma.allocation.findMany({ where: { OR: pairs }, select: { weekId: true, memberId: true, sector: { select: { name: true } }, subsector: { select: { name: true } } } })
+    : [];
+  const name = new Map(allocations.map((a) => [`${a.weekId}|${a.memberId}`, a.subsector?.name ?? a.sector.name]));
+  return new Map(memberIds.map((m) => [m, name.get(`${lotOf.get(m)}|${m}`) ?? null]));
+}

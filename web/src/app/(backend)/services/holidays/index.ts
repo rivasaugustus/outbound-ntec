@@ -1,4 +1,5 @@
 import prisma from "@/backend/services/db";
+import { forgetCadenceConfig } from "@/backend/services/queue/context";
 import type { CreateHolidayInput } from "@/backend/schemas";
 import { notFound } from "@/utils/api/server/apiError";
 
@@ -12,11 +13,15 @@ export async function listHolidays(year?: number) {
 }
 
 export async function createHoliday(data: CreateHolidayInput) {
-  return prisma.holiday.create({ data }); // duplicate date → P2002 → 409
+  const holiday = await prisma.holiday.create({ data }); // duplicate date → P2002 → 409
+  forgetCadenceConfig();
+  return holiday;
 }
 
 export async function deleteHoliday(date: Date) {
   const holiday = await prisma.holiday.findUnique({ where: { date } });
   if (!holiday) throw notFound("Feriado");
-  return prisma.holiday.delete({ where: { date } });
+  const deleted = await prisma.holiday.delete({ where: { date } });
+  forgetCadenceConfig();
+  return deleted;
 }

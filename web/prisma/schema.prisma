@@ -12,6 +12,8 @@
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
+  // one SQL query per findMany, relations included (instead of one per relation level): fewer round trips
+  previewFeatures = ["relationJoins"]
 }
 
 // Prisma 7: URLs ficam em web/prisma.config.ts (CLI → DIRECT_URL) e no driver adapter (app → DATABASE_URL).

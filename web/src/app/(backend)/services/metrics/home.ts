@@ -5,7 +5,7 @@ import { loadCadenceContext, ymdOf } from "@/backend/services/queue/context";
 import { addDays, dayStartUtc } from "@/lib/date-only";
 import { ymdDate } from "@/lib/outbound/dates";
 import { businessDaysBetween, mean } from "@/lib/outbound/metrics";
-import { cycleHunters, lateTodayBy } from "./shared";
+import { cadenceSectors, cycleHunters, lateTodayBy } from "./shared";
 
 // Início (A5b): the header numbers of the home screen for the caller. Everyone sees the team's
 // ATs of the week; a member sees their own numbers; leadership also gets the team's attention
@@ -27,7 +27,7 @@ export async function getHome(actor: HomeActor, now = new Date()) {
   const hunters = await cycleHunters(cycle.id);
   const [teamAts, mine] = await Promise.all([
     prisma.at.count({ where: weekAts }),
-    actor.memberId ? memberNumbers(actor.memberId, week.id, weekAts, range, ctx) : null,
+    actor.memberId ? memberNumbers(actor.memberId, { ...week, cycleId: cycle.id }, weekAts, range, ctx) : null,
   ]);
   const prospects = !!hunters.find((h) => h.id === actor.memberId)?.prospects;
   return {
@@ -40,17 +40,23 @@ export async function getHome(actor: HomeActor, now = new Date()) {
   };
 }
 
-async function memberNumbers(memberId: string, weekId: string, weekAts: object, range: object, ctx: Awaited<ReturnType<typeof loadCadenceContext>>) {
-  const [ats, companies, allocation, late, resumptions] = await Promise.all([
+type HomeWeek = { id: string; number: number; startsOn: Date; endsOn: Date; cycleId: string };
+
+async function memberNumbers(memberId: string, week: HomeWeek, weekAts: object, range: object, ctx: Awaited<ReturnType<typeof loadCadenceContext>>) {
+  const weekId = week.id;
+  const [ats, companies, allocation, late, resumptions, cadence] = await Promise.all([
     prisma.at.count({ where: { ...weekAts, hunterId: memberId } }),
     prisma.companyProspection.count({ where: { memberId, prospectedOn: range } }),
     prisma.allocation.findUnique({ where: { weekId_memberId: { weekId, memberId } }, select: { sector: { select: { name: true } }, subsector: { select: { name: true } } } }),
     lateTodayBy([memberId], ctx),
     prisma.resumption.count({ where: { resumedAt: null, resumeOn: { lte: ymdDate(ctx.today) }, approach: { memberId } } }),
+    cadenceSectors(week, [memberId]),
   ]);
   return {
     ats, companies, lateToday: late.get(memberId) ?? 0, resumptionsDue: resumptions,
+    // sector = what they prospect this week; cadenceSector = the companies of the contacts they work now (lot)
     sector: allocation ? allocation.subsector?.name ?? allocation.sector.name : null,
+    cadenceSector: cadence.get(memberId) ?? null,
   };
 }
 

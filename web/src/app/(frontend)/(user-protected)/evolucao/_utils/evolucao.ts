@@ -1,4 +1,4 @@
-import type { EvoHunter, EvoWeek, Rate } from "../actions/evolucao";
+import type { EvoHunter, EvoWeek, LotNumbers, Rate } from "../actions/evolucao";
 
 // Pure numbers and text of Evolução (B6b), unit-tested.
 
@@ -58,4 +58,13 @@ export function hunterRows(hunters: EvoHunter[], metric: HunterMetric) {
   const rows = (metric === "companies" ? hunters.filter((h) => h.prospects) : hunters).map((h) => ({ ...h, values: h[metric] as (number | null)[] }));
   const top = Math.max(1, ...rows.flatMap((r) => r.values.filter((v): v is number => v !== null)));
   return { rows, yMax: HUNTER_METRIC[metric].yMax ?? Math.ceil(top * 1.15) };
+}
+
+/** "Por lote": the columns of one lot row (team or hunter). */
+export const LOT_COLUMNS = ["Empresas", "Contatos", "Contatos/empresa", "Toques", "Resposta", "Positivas", "ATs", "Contato → AT"] as const;
+export function lotCells(l: LotNumbers): string[] {
+  return [
+    String(l.companies), String(l.contacts), l.contactsPerCompany === null ? "—" : br(l.contactsPerCompany, 1), String(l.sent),
+    `${pct(l.replyRate)} (${l.replies})`, String(l.positive), String(l.ats), pct(l.contactToAt),
+  ];
 }
