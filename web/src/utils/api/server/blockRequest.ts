@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/auth";
 import type { Role } from "@/generated/prisma/enums";
 import { hasAnyRole } from "@/lib/auth/access";
-import { headers } from "next/headers";
+import { sessionOf } from "./getUserFromRequest";
 
 export async function blockForbiddenRequests(
   request: NextRequest,
   allowedRoles?: readonly Role[] // indefinido = basta estar logado; admin sempre passa
 ) {
-  const session = await auth.api.getSession({ ...request, headers: await headers() });
+  const session = await sessionOf(request);
 
   if (!session?.user) {
     return NextResponse.json(

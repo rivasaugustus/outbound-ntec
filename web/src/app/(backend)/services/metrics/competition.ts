@@ -75,19 +75,20 @@ export async function getCompetition({ cycleId }: { cycleId?: string }, now = ne
   const members = new Map(hunters.map((h) => [h.id, h]));
   const frozen = await frozenWeeks(weekRows.map((w) => w.id));
 
-  const weeks: CompetitionWeek[] = [];
   const config = await getHunterScoreConfig(); // the weights in use now (open weeks)
-  for (const w of weekRows) { // one week at a time: each reads the AT log and the card history
+  const ids = new Set(members.keys());
+  // the open weeks in parallel (each reads the AT log and the card history); order kept
+  const data = await Promise.all(weekRows.map((w) => frozen.get(w.id) ?? liveWeek(w, ids, now)));
+  const weeks: CompetitionWeek[] = weekRows.map((w, i) => {
     const f = frozen.get(w.id);
     const { monday, sunday } = span(w);
-    const data = f ?? await liveWeek(w, new Set(members.keys()), now);
-    weeks.push({
-      weekId: w.id, number: w.number, monday, sunday, partial: ctx.today <= sunday, pending: data.pending,
-      winner: data.ranking[0] ?? null, ranking: data.ranking,
+    return {
+      weekId: w.id, number: w.number, monday, sunday, partial: ctx.today <= sunday, pending: data[i].pending,
+      winner: data[i].ranking[0] ?? null, ranking: data[i].ranking,
       closed: f ? { at: f.closedAt.toISOString(), by: f.closedBy, config: f.config } : null,
       closable: !f && ctx.today > sunday,
-    });
-  }
+    };
+  });
 
   const ranking = cycleStandings(weeks.map((w) => w.ranking)).map((s) => ({
     ...s, name: members.get(s.memberId)?.displayName ?? weeks.flatMap((w) => w.ranking).find((r) => r.memberId === s.memberId)?.name ?? "?",
