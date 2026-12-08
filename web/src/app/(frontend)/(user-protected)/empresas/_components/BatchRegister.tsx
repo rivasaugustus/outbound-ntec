@@ -9,29 +9,31 @@ import { SectorFields, type SectorTree } from "@/components/app/SectorFields";
 import { weekCode } from "@/lib/period-label";
 import { ddmm } from "@/lib/date-only";
 import { registerable } from "../_utils/companies";
-import type { Batch, PreviewRow } from "../actions/companies";
+import type { Batch, PreviewRow, WeekOption } from "../actions/companies";
 import { PreviewList } from "./PreviewList";
 
-type Week = { id: string; number: number; startsOn: string; endsOn: string };
-
-/** "Cadastrar em lote": one per line; one sector/size/article/week for the whole batch. */
-export function BatchRegister({ text, onText, preview, loading, tree, sizes, weeks, defaultWeekId, onRegister }: {
+/**
+ * "Cadastrar em lote": one per line; one sector/size/article/week for the whole batch. The week starts
+ * empty: the hunter says which week they prospected them (often last week's work registered on Monday).
+ * `weeks` = the weeks already started, newest first.
+ */
+export function BatchRegister({ text, onText, preview, loading, tree, sizes, weeks, onRegister }: {
   text: string; onText: (t: string) => void; preview: PreviewRow[] | undefined; loading: boolean;
-  tree: SectorTree; sizes: { id: string; label: string; active: boolean }[]; weeks: Week[]; defaultWeekId: string | null;
+  tree: SectorTree; sizes: { id: string; label: string; active: boolean }[]; weeks: WeekOption[];
   onRegister: (b: Batch) => Promise<void>;
 }) {
   const [sector, setSector] = useState({ sectorId: "", subsectorId: "" });
   const [sizeId, setSizeId] = useState("");
   const [gender, setGender] = useState<GrammaticalGender>("FEMININO");
-  const [weekId, setWeekId] = useState(defaultWeekId ?? "");
+  const [weekId, setWeekId] = useState("");
   const [busy, setBusy] = useState(false);
   const names = registerable(preview ?? []).map((r) => r.name);
-  const ready = names.length > 0 && !!sector.sectorId && !loading;
+  const ready = names.length > 0 && !!sector.sectorId && !!weekId && !loading;
 
   const submit = async () => {
     setBusy(true);
     try {
-      await onRegister({ names, sectorId: sector.sectorId, subsectorId: sector.subsectorId || null, sizeId: sizeId || null, gender, ...(weekId ? { weekId } : {}) });
+      await onRegister({ names, sectorId: sector.sectorId, subsectorId: sector.subsectorId || null, sizeId: sizeId || null, gender, weekId });
     } catch { /* page shows the error */ } finally { setBusy(false); }
   };
 
@@ -52,12 +54,13 @@ export function BatchRegister({ text, onText, preview, loading, tree, sizes, wee
         </Field>
         <Field label="Semana da prospecção" htmlFor="emp-w">
           <Select id="emp-w" value={weekId} onChange={(e) => setWeekId(e.target.value)}>
+            <option value="" disabled>Escolha a semana</option>
             {weeks.map((w) => <option key={w.id} value={w.id}>{weekCode(w.number)} · {ddmm(w.startsOn)}–{ddmm(w.endsOn)}</option>)}
           </Select>
         </Field>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <span className="text-[13px] text-muted-foreground">As bloqueadas e as que já são suas são ignoradas. As parecidas entram como novas: confira antes.</span>
+        <span className="text-[13px] text-muted-foreground">Semana: a em que você prospectou, não a de hoje. As bloqueadas e as que já são suas são ignoradas. As parecidas entram como novas: confira antes.</span>
         <Button disabled={!ready || busy} onClick={submit}><Plus />Cadastrar {names.length} {names.length === 1 ? "empresa" : "empresas"}</Button>
       </div>
     </Panel>

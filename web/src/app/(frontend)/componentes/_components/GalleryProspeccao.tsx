@@ -44,8 +44,8 @@ export function GalleryProspeccao() {
     <>
       <Panel title="Tela: Empresas (B3a)">
         <div className="flex flex-col gap-[18px]">
-          <BatchRegister text={text} onText={setText} preview={preview} loading={false} tree={tree} sizes={sizes} weeks={weeks} defaultWeekId="w8" onRegister={async () => { toast.success("3 empresas cadastradas em S08. Agora são 11 de 10."); }} />
-          <CompaniesByWeek list={[P("a", "Hospital Santa Aurora", 8, 4), P("b", "Clínica Vida Plena", 8, 0), P("c", "TransVale Logística", 7, 6)]} currentWeek={8} target={10} onEdit={(p) => toast(`Editar ${p.company.name}`)} />
+          <BatchRegister text={text} onText={setText} preview={preview} loading={false} tree={tree} sizes={sizes} weeks={[...weeks].reverse()} onRegister={async () => { toast.success("3 empresas cadastradas em S08. Agora são 11 de 10."); }} />
+          <CompaniesByWeek list={[P("a", "Hospital Santa Aurora", 8, 4), P("b", "Clínica Vida Plena", 8, 0), P("c", "TransVale Logística", 7, 6)]} currentWeek={8} target={10} weeks={[...weeks].reverse()} onEdit={(p) => toast(`Editar ${p.company.name}`)} onMove={async (ids, w) => { toast.success(`${ids.length} movida(s) para ${w}.`); }} />
         </div>
       </Panel>
       <Panel title="Tela: Importar conexões (B3a)">

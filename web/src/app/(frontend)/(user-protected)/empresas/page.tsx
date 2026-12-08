@@ -4,10 +4,11 @@ import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 import { useDebounced } from "@/hooks/useDebounced";
-import { registerCompanies, updateCompany, useCompanyPreview, useProspections, type Batch, type Prospection } from "./actions/companies";
+import { moveProspections, registerCompanies, updateCompany, useCompanyPreview, useProspections, type Batch, type Prospection } from "./actions/companies";
 import { useCycle } from "@/frontend/(user-protected)/ciclos/actions/cycles";
 import { useCompanySizes, useSectorTree } from "@/frontend/(user-protected)/setores/actions/taxonomy";
-import { registeredMessage } from "./_utils/companies";
+import { movedMessage, registeredMessage, startedWeeks } from "./_utils/companies";
+import { todayYmd } from "@/lib/date-only";
 import { goalSignal } from "@/lib/goal-signal";
 import { weekCode } from "@/lib/period-label";
 
@@ -33,20 +34,25 @@ export default function EmpresasPage() {
   const weekId = period.week?.id ?? null;
   const target = period.week?.companyTarget ?? null;
   const thisWeek = (list.data ?? []).filter((p) => p.weekId === weekId).length;
-  const weeks = useMemo(() => (cycle.data?.weeks ?? []).map((w) => ({ id: w.id, number: w.number, startsOn: w.startsOn, endsOn: w.endsOn })), [cycle.data]);
+  // the weeks a prospection can go to: already started, newest first (the hunter picks, B21)
+  const weeks = useMemo(() => startedWeeks((cycle.data?.weeks ?? []).map((w) => ({ id: w.id, number: w.number, startsOn: w.startsOn, endsOn: w.endsOn })), todayYmd()), [cycle.data]);
+  const label = (id: string) => weekCode(weeks.find((w) => w.id === id)?.number ?? 0);
 
   const onRegister = async (b: Batch) => {
     try {
       const res = await registerCompanies(b);
       const saved = res.filter((r) => r.status !== "skipped").length;
       const skipped = res.filter((r) => r.status === "skipped");
-      const label = weekCode(weeks.find((w) => w.id === (b.weekId ?? weekId))?.number ?? period.week?.number ?? 0);
-      const inThisWeek = (b.weekId ?? weekId) === weekId ? thisWeek + saved : thisWeek;
-      if (saved) toast.success(registeredMessage(saved, label, inThisWeek, target));
+      const inThisWeek = b.weekId === weekId ? thisWeek + saved : thisWeek;
+      if (saved) toast.success(registeredMessage(saved, label(b.weekId), inThisWeek, b.weekId === weekId ? target : null));
       if (skipped.length) toast.error(`${skipped.length} ignorada(s): ${skipped.map((s) => `${s.name} (${s.reason})`).join("; ")}`, { duration: 8000 });
       setText("");
       await list.mutate();
     } catch (e) { report(e); throw e; }
+  };
+
+  const onMove = async (ids: string[], to: string) => {
+    try { const r = await moveProspections(ids, to); toast.success(movedMessage(r.moved, label(to))); await list.mutate(); } catch (e) { report(e); throw e; }
   };
 
   const onSave = async (id: string, v: CompanyEdit) => {
@@ -64,11 +70,11 @@ export default function EmpresasPage() {
       />
       {tree.data && sizes.data
         ? <BatchRegister text={text} onText={setText} preview={preview.data} loading={text !== debounced || preview.isLoading}
-            tree={tree.data} sizes={sizes.data} weeks={weeks} defaultWeekId={weekId} onRegister={onRegister} />
+            tree={tree.data} sizes={sizes.data} weeks={weeks} onRegister={onRegister} />
         : <LoadingState rows={1} />}
       {list.error ? <ErrorState onRetry={() => list.mutate()} />
         : !list.data ? <LoadingState rows={3} />
-        : <CompaniesByWeek list={list.data} currentWeek={period.week?.number ?? null} target={target} onEdit={setEditing} />}
+        : <CompaniesByWeek list={list.data} currentWeek={period.week?.number ?? null} target={target} weeks={weeks} onEdit={setEditing} onMove={onMove} />}
       <EditCompanyDialog key={editing?.id ?? "none"} item={editing} tree={tree.data ?? []} sizes={sizes.data ?? []} onOpenChange={(o) => !o && setEditing(null)} onSave={onSave} />
     </>
   );

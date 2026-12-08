@@ -20,6 +20,6 @@ export async function POST(request: NextRequest) {
   return handleRoute(request, PROSPECTORS, async () => {
     const input = await parseBody(request, registerCompaniesSchema);
     const access = await getActorAccess(request);
-    return registerCompanies(input, access.memberId, access.cycleId);
+    return registerCompanies(input, access.memberId);
   }, 201);
 }
