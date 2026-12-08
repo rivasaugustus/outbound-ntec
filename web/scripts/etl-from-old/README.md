@@ -27,6 +27,14 @@ pnpm exec tsx scripts/etl-from-old/index.ts                      # carga no dest
 pnpm exec tsx scripts/etl-from-old/index.ts --cutover            # só na virada (C3): permite destino remoto
 ```
 
+### Virada (C3)
+
+1. `pg_dump` do banco novo no ar para `~/Documents/outbound-backups/` (antes da limpeza).
+2. `backup.ts` (dump novo do app antigo + restauração local). O que entrar no app antigo depois desse dump não vem.
+3. `ETL_TARGET_URL` = URL direta do banco no ar em `web/.env.dev` → `index.ts --cutover`. A origem continua sendo a restauração local.
+4. **Apague `ETL_TARGET_URL` do `.env.dev` logo depois**, senão a próxima rodada aponta para o banco no ar.
+5. Rodar de novo é seguro **só até** a skill e o webhook apontarem para o app novo e o time começar a usá-lo. Depois disso, uma nova rodada apaga dados reais.
+
 O dump e o relatório têm dados pessoais. Os dois vão para `~/Documents/outbound-backups/` (modo 600), fora do repositório e do vault. O console mostra só as contagens.
 
 ## Fases
