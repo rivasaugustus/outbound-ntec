@@ -6,7 +6,7 @@ import { UserMenu } from "@/components/app/shell/UserMenu";
 
 // Account menu inside a box that clips like the rail (overflow hidden), to check the panel escapes it.
 const value: AppContextValue = {
-  me: { name: "Gabriel Lima", email: "gabriel.lima@polijunior.com.br", image: null, roles: ["LO", "CN"], isAdmin: false },
+  me: { name: "Gabriel Lima", email: "gabriel.lima@polijunior.com.br", image: null, roles: ["LO", "CN"], isAdmin: false, gender: "MASCULINO" },
   nav: [],
   period: { cycle: { code: "26.2", kind: "CYCLE", status: "ACTIVE" }, week: null },
 };

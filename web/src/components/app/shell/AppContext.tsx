@@ -2,12 +2,12 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { SWRConfig } from "swr";
-import type { Role } from "@/generated/prisma/enums";
+import type { GrammaticalGender, Role } from "@/generated/prisma/enums";
 import type { NavSection } from "@/lib/nav";
 import type { PeriodView } from "@/lib/period-label";
 
 export type AppContextValue = {
-  me: { name: string; email: string; image: string | null; roles: Role[]; isAdmin: boolean };
+  me: { name: string; email: string; image: string | null; roles: Role[]; isAdmin: boolean; gender: GrammaticalGender | null };
   nav: NavSection[];
   period: PeriodView;
 };

@@ -28,3 +28,26 @@ test('account menu opens fully visible outside the rail, closes on Escape and ou
   await page.getByRole('heading', { name: 'Componentes', level: 1 }).click()
   await expect(menu).toBeHidden()
 })
+
+// Each person picks "consultor" or "consultora" for their own messages, from the account menu.
+test('account menu saves the gender used in the messages', async ({ page }) => {
+  let sent: unknown = null
+  await page.route('**/api/members/me', async (route) => {
+    sent = route.request().postDataJSON()
+    await route.fulfill({ json: { gender: 'FEMININO' } })
+  })
+  await page.goto('/componentes')
+  const rail = page.getByTestId('user-menu-rail')
+  await rail.scrollIntoViewIfNeeded()
+  const menu = page.getByRole('menu')
+  await expect(async () => {
+    await rail.getByRole('button', { name: /menu da conta/ }).click()
+    await expect(menu).toBeVisible({ timeout: 1000 })
+  }).toPass()
+
+  await expect(menu.getByRole('tab', { name: 'consultor', exact: true })).toHaveAttribute('aria-selected', 'true')
+  await menu.getByRole('tab', { name: 'consultora' }).click()
+  await expect(menu.getByRole('tab', { name: 'consultora' })).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => sent).toEqual({ gender: 'FEMININO' })
+  await expect(page.getByText(/você aparece como consultora/)).toBeVisible()
+})
