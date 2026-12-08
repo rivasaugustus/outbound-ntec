@@ -14,8 +14,8 @@ export const NO_ACCESS: Access = { memberId: null, isAdmin: false, cycleId: null
 export const LEADERSHIP: Role[] = ["CN", "LO", "GC"];
 /** Só o LO configura ciclos, semanas, alocações, cadências, modelos, personas e metas (B3). */
 export const CONFIGURATORS: Role[] = ["LO"];
-/** O GC administra pessoas e papéis (B1). */
-export const PEOPLE_ADMINS: Role[] = ["GC"];
+/** O GC e o LO administram pessoas e papéis, ou seja, liberam quem entrou (B1). */
+export const PEOPLE_ADMINS: Role[] = ["GC", "LO"];
 /** Quem prospecta e faz cadência (B2). */
 export const PROSPECTORS: Role[] = ["HUNTER", "INGRESSANTE"];
 

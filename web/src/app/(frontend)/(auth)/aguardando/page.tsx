@@ -12,8 +12,8 @@ import { Mascot } from "@/components/app/Mascot";
 export default async function AguardandoPage() {
   const session = await auth.api.getSession({ headers: await headers() });
   const name = session?.user.name || session?.user.email || "";
-  const gcs = await getPeopleAdminNames();
-  const contact = gcs.length ? `Fale com o GC (${gcs.join(", ")}).` : "Fale com o GC do núcleo.";
+  const admins = await getPeopleAdminNames();
+  const contact = admins.length ? `Fale com o GC ou o LO (${admins.join(", ")}).` : "Fale com o GC ou o LO do núcleo.";
 
   return (
     <main className="grid min-h-screen place-items-center p-6">
@@ -21,7 +21,7 @@ export default async function AguardandoPage() {
         <Mascot size={96} />
         <div>
           <h1>Quase lá.</h1>
-          <p className="mt-1.5 text-muted-foreground">Seu login funcionou, mas falta o GC liberar seu papel no ciclo.</p>
+          <p className="mt-1.5 text-muted-foreground">Seu login funcionou, mas falta o GC ou o LO liberar seu papel no ciclo.</p>
         </div>
         <div className="flex w-full items-center gap-3 rounded-card bg-raised p-3.5">
           <Avatar src={session?.user.image} name={name} size="lg" />

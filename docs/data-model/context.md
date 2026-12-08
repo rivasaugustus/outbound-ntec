@@ -63,7 +63,7 @@ criado: 2026-11-29
 - *(app antigo, confirmar)* Hoje só existe o papel `admin`, dado por e-mails fixos no código, e uma senha extra (ADMIN_PASSWORD) protege as ações destrutivas.
 
 **Implicações para o modelo:**
-- O papel é **por pessoa e por ciclo**: `membership(pessoa, ciclo, papéis[])`. O **GC gerencia os papéis** (Q1).
+- O papel é **por pessoa e por ciclo**: `membership(pessoa, ciclo, papéis[])`. O **GC gerencia os papéis** (Q1); desde 2026-12-08 o LO também.
 - O que cada papel pode fazer (Q2–Q5):
   - `hunter`: prospecta, faz cadência e vê só os próprios números.
   - `cn` e `gc`: veem tudo do ciclo.
@@ -354,7 +354,7 @@ criado: 2026-11-29
 > Estas regras serão a base do modelo de dados. Se alguma estiver errada, corrija aqui mesmo.
 
 **Pessoas**
-- **B1.** Papéis por ciclo: `hunter`, `cn`, `lo`, `gc` e `ingressante` (hackathon). Uma pessoa pode ter mais de um papel. O GC atribui os papéis.
+- **B1.** Papéis por ciclo: `hunter`, `cn`, `lo`, `gc` e `ingressante` (hackathon). Uma pessoa pode ter mais de um papel. O GC atribui os papéis; o LO também pode (decidido 2026-12-08), para liberar quem entrou.
 - **B2.** Só hunters (e ingressantes no hackathon) prospectam e fazem cadência.
 - **B3.** Só o LO configura: ciclos, semanas, alocações, cadências, modelos de mensagem, personas, metas e testes A/B.
 - **B4.** O hunter vê apenas os próprios números. A liderança vê tudo. A pontuação e o ranking são restritos.

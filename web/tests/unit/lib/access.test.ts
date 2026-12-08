@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { hasAnyRole, isAdminEmail, parseAdminEmails, LEADERSHIP, CONFIGURATORS, NO_ACCESS, type Access } from "@/lib/auth/access";
+import { hasAnyRole, isAdminEmail, parseAdminEmails, LEADERSHIP, CONFIGURATORS, PEOPLE_ADMINS, NO_ACCESS, type Access } from "@/lib/auth/access";
 
 const access = (roles: Access["roles"], isAdmin = false): Access => ({ memberId: "m", isAdmin, cycleId: "c", roles });
 
@@ -16,6 +16,8 @@ describe("hasAnyRole", () => {
     expect(hasAnyRole(access(["CN"]), LEADERSHIP)).toBe(true);
     expect(hasAnyRole(access(["CN", "LO"]), CONFIGURATORS)).toBe(true);
     expect(hasAnyRole(access(["GC"]), CONFIGURATORS)).toBe(false);
+    expect(hasAnyRole(access(["LO"]), PEOPLE_ADMINS)).toBe(true);
+    expect(hasAnyRole(access(["CN"]), PEOPLE_ADMINS)).toBe(false);
   });
   it("membro sem papel no ciclo ativo não passa em nada que exija papel", () => {
     expect(hasAnyRole(access([]), LEADERSHIP)).toBe(false);
