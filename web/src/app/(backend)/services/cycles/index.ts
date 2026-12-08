@@ -1,3 +1,4 @@
+import { PEOPLE_ADMINS } from "@/lib/auth/access";
 import prisma from "@/backend/services/db";
 import type { CreateCycleInput, UpdateCycleInput } from "@/backend/schemas";
 import { conflict, notFound } from "@/utils/api/server/apiError";
@@ -43,10 +44,10 @@ export async function activateCycle(id: string) {
   if (cycle.status !== "PLANNED") throw conflict("Só um ciclo planejado pode ser ativado");
   const active = await prisma.cycle.findFirst({ where: { status: "ACTIVE" }, select: { code: true } });
   if (active) throw conflict(`Já existe um período ativo (${active.code}). Encerre-o antes de ativar outro.`);
-  // Once active, only this cycle's roles count (getAccess). Without a GC nobody could give roles
-  // and everyone but admins would land on "Aguardando acesso".
-  const gcs = await prisma.cycleMember.count({ where: { cycleId: id, roles: { has: "GC" }, member: { active: true } } });
-  if (!gcs) throw conflict(`Ninguém tem papel de GC no ${cycle.code}. Atribua os papéis do ciclo antes de ativar.`);
+  // Once active, only this cycle's roles count (getAccess). Without a GC or LO nobody could give
+  // roles and everyone but admins would land on "Aguardando acesso".
+  const admins = await prisma.cycleMember.count({ where: { cycleId: id, roles: { hasSome: PEOPLE_ADMINS }, member: { active: true } } });
+  if (!admins) throw conflict(`Ninguém tem papel de GC ou LO no ${cycle.code}. Atribua os papéis do ciclo antes de ativar.`);
   return prisma.cycle.update({ where: { id }, data: { status: "ACTIVE" } });
 }
 

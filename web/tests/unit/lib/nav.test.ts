@@ -26,9 +26,9 @@ describe("navFor", () => {
     expect(h).not.toContain("/pessoas");
   });
 
-  it("LO gets Configuração, GC gets Pessoas e papéis (and not each other's)", () => {
+  it("LO gets Configuração and Pessoas e papéis; GC gets only Pessoas e papéis", () => {
     expect(ids(acc(["LO"]))).toContain("config");
-    expect(ids(acc(["LO"]))).not.toContain("pessoas");
+    expect(ids(acc(["LO"]))).toContain("pessoas");
     expect(ids(acc(["GC"]))).toContain("pessoas");
     expect(ids(acc(["GC"]))).not.toContain("config");
   });

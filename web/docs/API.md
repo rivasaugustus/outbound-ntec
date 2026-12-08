@@ -61,7 +61,7 @@ Leitura: qualquer pessoa logada. Escrita: só LO (`CONFIGURATORS`, B3). Datas no
 | DELETE | `/api/holidays/:date` | Remove |
 
 ### Pessoas, papéis e alocações (A1b)
-Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita só pelo GC (`PEOPLE_ADMINS`, B1). Alocações: leitura por qualquer pessoa logada; escrita só pelo LO (B3). Sem `cycleId`, vale o ciclo ativo.
+Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita pelo GC e pelo LO (`PEOPLE_ADMINS`, B1). Alocações: leitura por qualquer pessoa logada; escrita só pelo LO (B3). Sem `cycleId`, vale o ciclo ativo.
 
 | Método | Rota | O que faz |
 |---|---|---|
@@ -69,7 +69,7 @@ Pessoas e papéis: leitura pela liderança (CN, LO, GC); escrita só pelo GC (`P
 | GET | `/api/members/avatars` | Qualquer pessoa logada. `{ [memberId]: url }`: foto da conta Google (`user.image`, atualizada a cada login) de quem já entrou e tem foto https; quem não aparece usa as iniciais |
 | POST | `/api/members` | Cadastra antes do primeiro login (`email` do domínio permitido, `displayName`, `messageName?`, `gender?`, `login?`, `roles?`, `cycleId?`); e-mail/login repetido → 409 |
 | PATCH | `/api/members/:id` | Nome, nome nas mensagens, gênero, login, apelidos, IDs do Pipedrive, `active`. Sem DELETE e sem trocar e-mail. Não dá para desativar a si mesmo |
-| PUT | `/api/members/:id/roles` | `{ roles, cycleId? }` substitui os papéis no ciclo; lista vazia tira a pessoa do ciclo. O GC não pode tirar o próprio GC; ciclo encerrado → 409 |
+| PUT | `/api/members/:id/roles` | `{ roles, cycleId? }` substitui os papéis no ciclo; lista vazia tira a pessoa do ciclo. Quem edita não pode tirar de si o último papel de GC/LO; ciclo encerrado → 409 |
 | GET | `/api/weeks/:id/allocations` | Alocações da semana (pessoa, setor, subsetor) |
 | PUT | `/api/weeks/:id/allocations/:memberId` | `{ sectorId, subsectorId? }`: só hunter/ingressante do ciclo; setor de 1º nível e ativo; subsetor do mesmo setor. Alocação nova numa semana coberta por um teste A/B recebe a variante do hunter nesse teste (`experiment_member`, A5e); uma existente mantém a sua. Copiar uma semana também tira a variante dos testes, nunca da semana de origem |
 | DELETE | `/api/weeks/:id/allocations/:memberId` | Remove a alocação |
@@ -121,7 +121,7 @@ Leitura: liderança. Escrita: só LO. B5: empresa trabalhada por um hunter fica 
 | DELETE | `/api/cycles/:id` | Só ciclo planejado, sem semanas e sem pessoas (erros e dados de teste); senão 409 |
 | GET | `/api/cycles/:id/members` | Quem tem papel no ciclo (liderança) |
 
-`POST /api/cycles/:id/activate` agora recusa (409) um ciclo em que ninguém tem papel de GC: ao ativar, só os papéis dele valem, e sem GC ninguém conseguiria liberar acesso.
+`POST /api/cycles/:id/activate` agora recusa (409) um ciclo em que ninguém tem papel de GC ou LO: ao ativar, só os papéis dele valem, e sem eles ninguém conseguiria liberar acesso.
 
 ### Empresas (A2a)
 B21: cumprir a prospecção = cadastrar N empresas por semana. B5: bloqueio rígido de 90 dias (manual ou trabalhada por outro hunter). B5a: identidade pelo nome normalizado.

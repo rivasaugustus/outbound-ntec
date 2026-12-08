@@ -12,7 +12,7 @@ A autenticação usa o Better Auth (`src/auth.ts`) com o adapter Prisma em Postg
 - **Papéis** (`src/lib/auth/access.ts`):
   - `LEADERSHIP` = CN, LO e GC: vê tudo do ciclo;
   - `CONFIGURATORS` = LO: configura;
-  - `PEOPLE_ADMINS` = GC: administra pessoas e papéis;
+  - `PEOPLE_ADMINS` = GC e LO: administram pessoas e papéis (liberam quem entrou);
   - `PROSPECTORS` = HUNTER e INGRESSANTE.
   `hasAnyRole(access, grupo)` é a checagem única: admin passa em tudo e "sem grupo" significa que basta estar logado.
 

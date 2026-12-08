@@ -47,8 +47,8 @@ describe("GET /api/users/[id]", () => {
 describe("DELETE /api/users/[id]", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("403 quando um CN apaga outra pessoa (só GC ou admin)", async () => {
-    setCurrentAccess(access(["CN", "LO"]));
+  it("403 quando um CN apaga outra pessoa (só GC, LO ou admin)", async () => {
+    setCurrentAccess(access(["CN"]));
     const res = await DELETE(req("DELETE"), returnParams({ id: OTHER }) as never);
     expect(res.status).toBe(403);
     expect(userService.deleteUser).not.toHaveBeenCalled();

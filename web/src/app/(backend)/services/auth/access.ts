@@ -1,5 +1,5 @@
 import prisma from "../db";
-import { isAdminEmail, NO_ACCESS, type Access } from "@/lib/auth/access";
+import { isAdminEmail, NO_ACCESS, PEOPLE_ADMINS, type Access } from "@/lib/auth/access";
 
 /**
  * Papéis do usuário logado + admin. Usado pelo customSession do Better Auth.
@@ -56,14 +56,14 @@ export async function linkOrCreateMember(user: { id: string; email: string; name
   });
 }
 
-/** Names of the GCs to contact on "Aguardando acesso": active cycle, else the most recent one. */
+/** Names of the GCs and LOs to contact on "Aguardando acesso": active cycle, else the most recent one. */
 export async function getPeopleAdminNames(): Promise<string[]> {
   const cycle =
     (await prisma.cycle.findFirst({ where: { status: "ACTIVE" }, select: { id: true } })) ??
     (await prisma.cycle.findFirst({ orderBy: { startsOn: "desc" }, select: { id: true } }));
   if (!cycle) return [];
   const rows = await prisma.cycleMember.findMany({
-    where: { cycleId: cycle.id, roles: { has: "GC" }, member: { active: true } },
+    where: { cycleId: cycle.id, roles: { hasSome: PEOPLE_ADMINS }, member: { active: true } },
     select: { member: { select: { displayName: true } } },
   });
   return rows.map((r) => r.member.displayName);

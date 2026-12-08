@@ -18,7 +18,7 @@ import { RolesDialog, type RolesSave } from "./RolesDialog";
 
 const fail = (e: unknown) => { toast.error(e instanceof Error ? e.message : "Não foi possível salvar."); throw e; };
 
-// Pessoas e papéis (GC, B1): roles per cycle, people added before first login, deactivate/reactivate.
+// Pessoas e papéis (GC e LO, B1): roles per cycle, people added before first login, deactivate/reactivate.
 export function PessoasScreen({ domain }: { domain: string }) {
   const cycles = useCycles();
   const [picked, setPicked] = useState<string | null>(null);
