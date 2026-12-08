@@ -4,6 +4,8 @@ import { z } from "zod";
 export const weekPanelQuery = z.object({
   weekId: z.string().uuid().optional(),
   cycleId: z.string().uuid().optional(),
+  /** the Painel's week picker: week number in the cycle (cycleId, else the current one) */
+  week: z.coerce.number().int().min(1).optional(),
 });
 
 // Hunter da Semana: any day of the week (Monday→Sunday); default today.

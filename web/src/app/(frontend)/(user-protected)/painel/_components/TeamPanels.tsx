@@ -1,11 +1,12 @@
 import type { FullPanel } from "../actions/painel";
-import { lateRows, onTimeLow, pctOf, plural, SEVERITY } from "../_utils/painel";
+import { lateRows, onTimeLow, pctOf, plural, SEVERITY, weekLateRows } from "../_utils/painel";
 import { Badge, GoalMeter, Panel, Signal } from "@/components/app/ui";
 import { Avatar } from "@/components/app/Avatar";
 import { cn } from "@/lib/utils";
 
 /** Q5: who is late in the cadence now, with this week's % on time. */
 export function LatePanel({ p }: { p: FullPanel }) {
+  if (!p.current) return <WeekLatePanel p={p} />;
   const rows = lateRows(p.hunters);
   return (
     <Panel title="Quem está atrasado na cadência?" description="Atrasados agora e % de toques feitos no dia na semana.">
@@ -26,6 +27,30 @@ export function LatePanel({ p }: { p: FullPanel }) {
                 </li>
               );
             })}
+          </ul>
+        )}
+    </Panel>
+  );
+}
+
+/** Q5 for a week already over: who sent touches late during it (there is no "now" for it). */
+function WeekLatePanel({ p }: { p: FullPanel }) {
+  const rows = weekLateRows(p.hunters);
+  return (
+    <Panel title="Quem atrasou na cadência?" description="Toques enviados depois do dia previsto, nesta semana.">
+      {rows.length === 0
+        ? <p className="text-[13px] text-muted-foreground">Ninguém enviou toque atrasado nesta semana.</p>
+        : (
+          <ul className="flex flex-col gap-1.5" aria-label="Hunters com atraso na semana">
+            {rows.map((h) => (
+              <li key={h.memberId} className="flex items-center justify-between gap-3 rounded-lg bg-well px-3 py-2">
+                <span className="flex items-center gap-2.5">
+                  <Avatar memberId={h.memberId} name={h.name} /><b className="text-heading">{h.name}</b>
+                  <span className="text-[13px] text-muted-foreground">{plural(h.lateTouches, "toque atrasado", "toques atrasados")} de {h.touches}</span>
+                </span>
+                <span className={cn("text-[13px]", onTimeLow(h.onTime) ? "text-danger-text" : "text-muted-foreground")}>{pctOf(h.onTime)} no dia</span>
+              </li>
+            ))}
           </ul>
         )}
     </Panel>

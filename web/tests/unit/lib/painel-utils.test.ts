@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { barWidth, headerStats, highlights, lateRows, onTimeLow, paceText, pctOf, rateRows, weekLabel } from "@/frontend/(user-protected)/painel/_utils/painel";
+import { barWidth, headerStats, highlights, lateRows, onTimeLow, paceText, pctOf, rateRows, weekLabel, weekLateRows, weekOptions } from "@/frontend/(user-protected)/painel/_utils/painel";
 import { SAMPLE_PANEL as P } from "@/frontend/componentes/_components/GalleryPainel";
 
 const pace = (o: Partial<typeof P.pace>) => ({ ...P.pace, ...o });
@@ -16,6 +16,16 @@ describe("painel utils", () => {
     expect(paceText(pace({ missing: 0, done: 12 })).title).toBe("Meta batida");
     expect(paceText(pace({ perDay: null, left: 1 })).detail).toMatch(/^Ainda sem ritmo/);
     expect(paceText(pace({ left: 1 })).title).toBe("Faltam 6 · 1 dia útil");
+  });
+  it("week picker: most recent first, today's week marked", () => {
+    expect(weekOptions(P.weeks, P.today).map((o) => o.label)).toEqual(["S03 · 07/12 a 11/12 (atual)", "S02 · 30/11 a 04/12", "S01 · 23/11 a 27/11"]);
+  });
+  it("a week already over: how it ended, no days left", () => {
+    expect(paceText(pace({ left: 0, missing: 4, done: 8 }), true)).toEqual({ title: "8 de 12 ATs", detail: "Faltaram 4 ATs para a meta. Ritmo: 2,5 ATs por dia útil." });
+    expect(paceText(pace({ missing: 0, done: 12 }), true).title).toBe("Meta batida");
+    expect(paceText(pace({ target: null, missing: null }), true).detail).toBe("Esta semana não teve meta de ATs.");
+    expect(weekLateRows(P.hunters).every((h, i, a) => h.lateTouches > 0 && (i === 0 || a[i - 1].lateTouches >= h.lateTouches))).toBe(true);
+    expect(headerStats(P).lateInWeek).toBe(P.hunters.reduce((s, h) => s + h.lateTouches, 0));
   });
   it("late hunters, worst first; on time under 80% is flagged", () => {
     expect(lateRows(P.hunters).map((h) => h.name)).toEqual(["Bruno Lima", "Diego Souza", "Júlia Alves"]);
@@ -35,6 +45,6 @@ describe("painel utils", () => {
     ]);
   });
   it("header stats", () => {
-    expect(headerStats(P)).toEqual({ ats: 6, target: 12, missing: 6, left: 3, late: 9 });
+    expect(headerStats(P)).toMatchObject({ ats: 6, target: 12, missing: 6, left: 3, late: 9 });
   });
 });

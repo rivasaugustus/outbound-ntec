@@ -26,12 +26,13 @@ export function PanelKpis({ p }: { p: FullPanel }) {
   return (
     <div className="grid grid-cols-2 gap-3">
       <Kpi href="/ats" label="ATs que avançaram" value={p.advanced.count} foot={`de ${p.advanced.of} · Aprofundamento ou Proposta`} />
-      <Kpi href="/retomadas" label="Retomadas na semana" value={p.resumptions.dueThisWeek}
-        foot={<>vencem até {ddmm(p.week.endsOn)}{p.resumptions.overdue > 0 && <span className="text-danger-text"> · {p.resumptions.overdue} vencidas</span>}<ArrowRight className="size-3.5" aria-hidden /></>} />
-      <Kpi href="/conciliacao" label="Na fila de conciliação" value={p.reconciliation} alert={p.reconciliation > 0} foot={<>Conciliar<ArrowRight className="size-3.5" aria-hidden /></>} />
+      {/* retomadas and the reconciliation queue are numbers of now: only for the current week */}
+      {p.current && <Kpi href="/retomadas" label="Retomadas na semana" value={p.resumptions.dueThisWeek}
+        foot={<>vencem até {ddmm(p.week.endsOn)}{p.resumptions.overdue > 0 && <span className="text-danger-text"> · {p.resumptions.overdue} vencidas</span>}<ArrowRight className="size-3.5" aria-hidden /></>} />}
+      {p.current && <Kpi href="/conciliacao" label="Na fila de conciliação" value={p.reconciliation} alert={p.reconciliation > 0} foot={<>Conciliar<ArrowRight className="size-3.5" aria-hidden /></>} />}
       <Kpi label="Hunter da semana"
-        value={best ? <span className="mt-1 flex items-center gap-2 text-base leading-6"><Avatar memberId={best.memberId} name={best.name} size="lg" /><b className="text-heading">{best.name}</b></span> : <span className="text-base text-subtle">Ninguém ainda</span>}
-        foot={best ? `Nota ${best.score.toFixed(1).replace(".", ",")} · ${plural(best.M, "AT marcada", "ATs marcadas")}` : "Aparece com a primeira AT da semana"} />
+        value={best ? <span className="mt-1 flex items-center gap-2 text-base leading-6"><Avatar memberId={best.memberId} name={best.name} size="lg" /><b className="text-heading">{best.name}</b></span> : <span className="text-base text-subtle">{p.current ? "Ninguém ainda" : "Ninguém"}</span>}
+        foot={best ? `Nota ${best.score.toFixed(1).replace(".", ",")} · ${plural(best.M, "AT marcada", "ATs marcadas")}` : p.current ? "Aparece com a primeira AT da semana" : "Nenhuma AT nesta semana"} />
     </div>
   );
 }

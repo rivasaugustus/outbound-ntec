@@ -119,9 +119,19 @@ describe("eventsFromPipedrive", () => {
     ]);
     expect(ev({ pipedriveStageId: 31 }, { stage_id: 31 }, [{ ...TASK_AT, done: true, outcome: 665 }]).map((e) => e.type)).toEqual(["NO_SHOW"]);
   });
-  it("card lost still at the AT stage cancels, with the loss reason", () => {
+  it("card lost still at the AT stage before the meeting time cancels, with the loss reason", () => {
     const r = ev({ pipedriveStageId: 108 }, { status: "lost", lost_reason: "Timing", lost_time: "2026-11-17T12:00:00Z" }, [{ ...TASK_AT, done: true }]);
     expect(r).toEqual([expect.objectContaining({ type: "CANCELED", reason: "Card perdido: Timing", occurredAt: new Date("2026-11-17T12:00:00.000Z") })]);
+  });
+  it("card lost at the AT stage after the meeting time = done and didn't advance (also fixes an AT canceled by the old rule)", () => {
+    const lost = { status: "lost", lost_reason: "Sem orçamento", lost_time: "2026-11-19T15:00:00Z" };
+    const r = ev({ pipedriveStageId: 108 }, lost, [{ ...TASK_AT, done: true }]);
+    expect(r).toEqual([expect.objectContaining({
+      type: "DONE", reason: "Card perdido: Sem orçamento (não avançou)", occurredAt: new Date("2026-11-19T15:00:00.000Z"),
+      pipedriveRef: "deal:94331:perdido-realizada:2026-11-19T15:00:00.000Z",
+    })]);
+    expect(ev({ pipedriveStageId: 108, status: "CANCELED" }, lost, [{ ...TASK_AT, done: true }]).map((e) => e.type)).toEqual(["DONE"]);
+    expect(ev({ pipedriveStageId: 108, status: "DONE" }, lost, [{ ...TASK_AT, done: true }])).toEqual([]);
   });
   it("in doubt, no change: task done without Resultado and card still at the AT stage", () => {
     expect(ev({ pipedriveStageId: 108 }, {}, [{ ...TASK_AT, done: true }])).toEqual([]);

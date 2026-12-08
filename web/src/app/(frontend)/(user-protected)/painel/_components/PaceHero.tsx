@@ -20,17 +20,17 @@ export function AtGauge({ done, target }: { done: number; target: number }) {
 }
 
 /** Q3 "Estamos no ritmo da meta de ATs?" */
-export function PaceHero({ pace }: { pace: Pace }) {
-  const t = paceText(pace);
+export function PaceHero({ pace, closed = false }: { pace: Pace; closed?: boolean }) {
+  const t = paceText(pace, closed);
   return (
     <section aria-label="Ritmo da meta de ATs" className="flex flex-wrap items-center gap-5 rounded-card border border-outline bg-raised px-5 py-[18px]">
       {pace.target !== null && pace.target > 0
         ? <AtGauge done={Math.min(pace.done, pace.target)} target={pace.target} />
         : <b className="w-[220px] text-center text-5xl font-bold text-heading tabular-nums">{pace.done}</b>}
       <div className="flex min-w-[180px] flex-1 flex-col gap-1.5">
-        <span className="text-[12.5px] font-[550] text-muted-foreground">Estamos no ritmo da meta de ATs?</span>
+        <span className="text-[12.5px] font-[550] text-muted-foreground">{closed ? "Como a semana fechou na meta de ATs" : "Estamos no ritmo da meta de ATs?"}</span>
         <b className="text-[22px] leading-7 font-bold text-heading">{t.title}</b>
-        {pace.signal && <Signal kind={pace.signal} />}
+        {pace.signal && !closed && <Signal kind={pace.signal} />}
         <span className="text-[13px] text-muted-foreground">{t.detail}</span>
       </div>
     </section>

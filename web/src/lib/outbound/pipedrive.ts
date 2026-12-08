@@ -94,7 +94,7 @@ const OUTCOME_EVENT = { done: ["DONE", null], noShow: ["NO_SHOW", null], cancele
 /**
  * Events the log is missing for the AT to reflect Pipedrive. Outcome priority: the AT task's
  * "Resultado"; then the card at a stage after the AT (done); then the card lost still at the AT
- * stage (canceled). An open task with another date/time is a reschedule (also after a no-show).
+ * stage (after the meeting time: done, it didn't advance; before it: canceled). An open task with another date/time is a reschedule (also after a no-show).
  * With none of these, an open card at a stage before the AT reopens it (back to scheduled, same
  * time): the card went back in the funnel. Each event carries the moment of the change in its ref,
  * so moving forward and back several times logs each time.
@@ -134,8 +134,13 @@ export function eventsFromPipedrive(at: AtState, deal: PdDeal, acts: readonly Pd
     const when = isoFromPipedrive(deal.stage_change_time) ?? dealAt;
     outcome = { type: "DONE", ref: `deal:${deal.id}:realizada:${deal.stage_id}:${when}`, when, reason: null };
   } else if (deal.status === "lost" && deal.stage_id === cfg.atStageId) {
+    // user decision 2026-12-08: a card lost after the meeting time = the AT happened and didn't
+    // advance (done; Q10 counts it as not advanced); lost before the meeting = canceled
     const when = isoFromPipedrive(deal.lost_time) ?? dealAt;
-    outcome = { type: "CANCELED", ref: `deal:${deal.id}:perdido:${when}`, when, reason: deal.lost_reason ? `Card perdido: ${deal.lost_reason}` : "Card perdido no Pipedrive" };
+    const why = deal.lost_reason ? `Card perdido: ${deal.lost_reason}` : "Card perdido no Pipedrive";
+    outcome = Date.parse(when) >= at.scheduledCurrent.getTime()
+      ? { type: "DONE", ref: `deal:${deal.id}:perdido-realizada:${when}`, when, reason: `${why} (não avançou)` }
+      : { type: "CANCELED", ref: `deal:${deal.id}:perdido:${when}`, when, reason: why };
   }
 
   // an open card back before the AT (e.g. from "AT Diag. Realizada" to "AT Diag. Agendada"), no

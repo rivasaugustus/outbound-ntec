@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { activitiesOf, AT_STATUS, cardFor, cardTitleParts, EVENT_ORIGIN, importedAtFromCard, mapped } from "../../../scripts/etl-from-old/lib/ats";
+import { activitiesOf, AT_STATUS, cardFor, cardTitleParts, existingAtFor, EVENT_ORIGIN, importedAtFromCard, mapped } from "../../../scripts/etl-from-old/lib/ats";
 import type { PdActivity, PdDeal, PipedriveConfig } from "../../../src/lib/outbound/pipedrive";
 
 const cfg: PipedriveConfig = {
@@ -46,12 +46,32 @@ describe("ETL ATs: imported AT from its card", () => {
     expect(r.events.map((e) => e.type)).toEqual(["PIPEDRIVE_STAGE"]);
   });
 
-  it("is done when the card moved past the AT, canceled when lost at the AT stage", () => {
+  it("is done when the card moved past the AT; lost at the AT stage: done (didn't advance) after the meeting, canceled before it", () => {
     expect(importedAtFromCard(noon, deal({ stage_id: 31 }), [task({ done: true })], cfg).events.map((e) => e.type)).toEqual(["PIPEDRIVE_STAGE", "DONE"]);
-    expect(importedAtFromCard(noon, deal({ status: "lost", lost_time: "2026-11-19T10:00:00.000Z" }), [], cfg).events.map((e) => e.type)).toEqual(["PIPEDRIVE_STAGE", "CANCELED"]);
+    const lostOn = (t: string) => importedAtFromCard(noon, deal({ status: "lost", lost_time: t }), [], cfg).events.map((e) => e.type);
+    expect(lostOn(new Date(noon.getTime() + 86_400_000).toISOString())).toEqual(["PIPEDRIVE_STAGE", "DONE"]);
+    expect(lostOn(new Date(noon.getTime() - 86_400_000).toISOString())).toEqual(["PIPEDRIVE_STAGE", "CANCELED"]);
   });
 
   it("keeps the old date at midday without an AT task", () => {
     expect(importedAtFromCard(noon, deal({}), [task({ subject: "TP1 - mensagem" })], cfg).scheduled).toEqual(noon);
+  });
+});
+
+describe("ETL ATs: card-less AT already registered", () => {
+  const rows = [
+    { id: "icl", prospect: "Júlio Miyamoto", company: "ICL América do Sul" },
+    { id: "altus", prospect: "Leonardo Santos", company: "Altus Sistemas de Automação" },
+    { id: "r1", prospect: "Ana Lima", company: "Roche" },
+    { id: "r2", prospect: "Ana Souza", company: "Roche" },
+  ];
+  it("matches by company and first name, accents and extra names aside", () => {
+    expect(existingAtFor({ prospect: "Julio Miyamoto", company: "ICL América do Sul" }, rows)).toBe("icl");
+    expect(existingAtFor({ prospect: "Leonardo Carvalho Santos", company: "Altus Sistemas de Automação" }, rows)).toBe("altus");
+  });
+  it("is null when the company or the first name differs, or two rows match", () => {
+    expect(existingAtFor({ prospect: "Pedro Miyamoto", company: "ICL América do Sul" }, rows)).toBeNull();
+    expect(existingAtFor({ prospect: "Júlio Miyamoto", company: "Outra" }, rows)).toBeNull();
+    expect(existingAtFor({ prospect: "Ana", company: "Roche" }, rows)).toBeNull();
   });
 });
