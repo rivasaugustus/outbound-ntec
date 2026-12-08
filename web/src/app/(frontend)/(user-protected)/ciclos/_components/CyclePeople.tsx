@@ -4,12 +4,12 @@ import { ROLE_LABELS } from "@/lib/role-labels";
 import type { Role } from "@/generated/prisma/enums";
 import type { CyclePerson } from "../actions/types";
 
-/** "Quem participa": read-only here; the GC edits roles in Pessoas e papéis. */
+/** "Quem participa": read-only here; the GC or LO edits roles in Pessoas e papéis. */
 export function CyclePeople({ people }: { people: CyclePerson[] }) {
   return (
     <Panel
       title="Quem participa"
-      description="Somente leitura aqui. Papéis são editados pelo GC em Pessoas e papéis."
+      description="Somente leitura aqui. Papéis são editados pelo GC ou pelo LO em Pessoas e papéis."
       actions={<Link href="/pessoas" className="text-[13px] font-semibold text-ntec-text hover:underline">Abrir Pessoas e papéis</Link>}
     >
       {people.length === 0 ? (

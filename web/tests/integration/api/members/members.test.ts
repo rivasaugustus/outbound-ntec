@@ -35,7 +35,7 @@ describe("/api/members", () => {
     expect((await GET(req("members?cycleId=x"))).status).toBe(400);
   });
 
-  it.each([["LO"], ["CN"], ["HUNTER"]] as const)("POST 403 for %s (only GC manages people)", async (role) => {
+  it.each([["CN"], ["HUNTER"]] as const)("POST 403 for %s (only GC and LO manage people)", async (role) => {
     as([role]);
     expect((await POST(req("members", "POST", person))).status).toBe(403);
     expect(svc.createMember).not.toHaveBeenCalled();
@@ -65,9 +65,12 @@ describe("/api/members", () => {
 describe("/api/members/[id] and roles", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("PATCH 403 for LO; GC passes their own member id as actor", async () => {
-    as(["LO"]);
+  it("PATCH 403 for CN; GC and LO pass their own member id as actor", async () => {
+    as(["CN"]);
     expect((await PATCH(req("x", "PATCH", { active: false }), ctx({ id: ID }))).status).toBe(403);
+    as(["LO"]);
+    (svc.updateMember as Mock).mockResolvedValue({ id: ID });
+    expect((await PATCH(req("x", "PATCH", { active: false }), ctx({ id: ID }))).status).toBe(200);
     as(["GC"]);
     (svc.updateMember as Mock).mockResolvedValue({ id: ID });
     expect((await PATCH(req("x", "PATCH", { active: false }), ctx({ id: ID }))).status).toBe(200);
@@ -79,11 +82,13 @@ describe("/api/members/[id] and roles", () => {
     expect((await PATCH(req("x", "PATCH", { email: "x@polijunior.com.br" }), ctx({ id: ID }))).status).toBe(400);
   });
 
-  it("PUT roles: 403 for CN, 200 for GC, 400 for an unknown role", async () => {
+  it("PUT roles: 403 for CN, 200 for LO and GC, 400 for an unknown role", async () => {
     as(["CN"]);
     expect((await PUT(req("x", "PUT", { roles: ["HUNTER"] }), ctx({ id: ID }))).status).toBe(403);
-    as(["GC"]);
     (svc.setRoles as Mock).mockResolvedValue({ roles: ["HUNTER"] });
+    as(["LO"]);
+    expect((await PUT(req("x", "PUT", { roles: ["HUNTER"] }), ctx({ id: ID }))).status).toBe(200);
+    as(["GC"]);
     expect((await PUT(req("x", "PUT", { roles: ["HUNTER"] }), ctx({ id: ID }))).status).toBe(200);
     expect(svc.setRoles).toHaveBeenCalledWith(ID, ["HUNTER"], undefined, "m");
     expect((await PUT(req("x", "PUT", { roles: ["ADMIN"] }), ctx({ id: ID }))).status).toBe(400);

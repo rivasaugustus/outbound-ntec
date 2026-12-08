@@ -1,3 +1,4 @@
+import { PEOPLE_ADMINS } from "@/lib/auth/access";
 import prisma from "@/backend/services/db";
 import type { CreateMemberInput, UpdateMemberInput } from "@/backend/schemas";
 import type { Role } from "@/generated/prisma/enums";
@@ -60,8 +61,8 @@ export async function setRoles(memberId: string, roles: Role[], cycleId: string 
   const member = await prisma.member.findUnique({ where: { id: memberId }, select: { active: true } });
   if (!member) throw notFound("Pessoa");
   if (!member.active && roles.length) throw new ApiError(400, "Reative a pessoa antes de dar papéis");
-  if (memberId === actorMemberId && !roles.includes("GC") && cycle.status === "ACTIVE") {
-    throw conflict("Você não pode tirar o próprio papel de GC");
+  if (memberId === actorMemberId && !roles.some((r) => PEOPLE_ADMINS.includes(r)) && cycle.status === "ACTIVE") {
+    throw conflict("Você perderia o acesso a Pessoas e papéis: mantenha o papel de GC ou de LO");
   }
 
   const where = { cycleId_memberId: { cycleId: cycle.id, memberId } };
