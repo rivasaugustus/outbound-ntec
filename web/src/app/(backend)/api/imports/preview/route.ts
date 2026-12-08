@@ -9,8 +9,8 @@ import { previewImport } from "@/backend/services/imports";
 export async function POST(request: NextRequest) {
   return handleRoute(request, PROSPECTORS, async () => {
     const { text, fromDate } = await parseBody(request, previewImportSchema);
-    const { memberId } = await getActorAccess(request);
+    const { memberId, cycleId } = await getActorAccess(request);
     if (!memberId) throw new ApiError(400, "Seu usuário não tem cadastro de pessoa: peça ao GC");
-    return previewImport(text, fromDate ?? null, memberId);
+    return previewImport(text, fromDate ?? null, memberId, cycleId);
   });
 }

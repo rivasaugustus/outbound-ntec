@@ -48,6 +48,8 @@ export async function loadCadenceContext(now = new Date()): Promise<CadenceConte
 /** Fields of an approach the plan needs (select it with `planSelect`). */
 export const planSelect = {
   id: true, memberId: true, status: true, currentRound: true, cadenceStartOn: true, closeReason: true, companyProspectionId: true,
+  // the lot (lib/outbound/lot.ts): its week's allocation gives the A/B variant of the contact's messages
+  cycleId: true, companyProspection: { select: { weekId: true, prospectedOn: true } },
   contact: { select: { noWhatsapp: true, personaId: true, personaSuggestedId: true, company: { select: { sectorId: true, subsectorId: true } } } },
   touches: { select: { id: true, step: true, round: true, sentOn: true, skipped: true, createdAt: true } },
   // rounds started by a retomada (roundStartOf) + the pending one, which pauses the cadence (A3c)

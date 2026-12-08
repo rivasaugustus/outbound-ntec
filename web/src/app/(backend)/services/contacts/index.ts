@@ -60,7 +60,7 @@ export async function updateContact(id: string, data: UpdateContactInput, actor:
   let startCadence: { companyProspectionId: string } | null = null;
 
   if (companyId) {
-    const prospection = await prisma.companyProspection.findFirst({ where: { companyId, memberId: a.memberId }, orderBy: { lastActivityAt: "desc" }, select: { id: true } });
+    const prospection = await prisma.companyProspection.findFirst({ where: { companyId, memberId: a.memberId }, orderBy: [{ prospectedOn: "desc" }, { lastActivityAt: "desc" }], select: { id: true } });
     if (!prospection) throw new ApiError(400, "A empresa não é deste hunter: cadastre-a em Empresas");
     const block = await getBlockStatus(companyId, a.memberId, now);
     if (block.blocked) throw new ApiError(409, block.kind === "manual" ? `Empresa bloqueada: ${block.reason}` : `Empresa bloqueada: ${block.by} trabalha nela`);

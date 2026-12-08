@@ -10,7 +10,8 @@ test('contatos redirects a logged-out visitor to login', async ({ page }) => {
 
 test('contatos table: selection drives the bulk bar', async ({ page }) => {
   await page.goto('/componentes')
-  const table = page.getByRole('table').filter({ hasText: 'Cadência' })
+  // the contacts table: the one with a "Cadência" column (other gallery tables may mention "em cadência")
+  const table = page.getByRole('table').filter({ has: page.getByRole('columnheader', { name: 'Cadência', exact: true }) })
   await expect(table).toBeVisible()
   await expect(table.getByText('sem empresa')).toBeVisible()
   await expect(table.getByText('Owner da Operação · sugerida')).toBeVisible()

@@ -7,6 +7,8 @@ vi.mock("@/backend/services/db", () => {
   return { default: db };
 });
 vi.mock("@/backend/services/companies", () => ({ resolveWeek: vi.fn().mockResolvedValue("w8") }));
+// current week S8 of cycle c1: the expected lot is S7
+vi.mock("@/backend/services/cycles", () => ({ getCurrentPeriod: vi.fn().mockResolvedValue({ cycle: { id: "c1" }, week: { id: "w8", number: 8 } }) }));
 vi.mock("@/backend/services/personas", () => ({
   loadCompiledRules: vi.fn().mockResolvedValue({
     defaultCode: "owner_operacao", labels: new Map(),
@@ -40,25 +42,37 @@ describe("previewImport (old buildImportRows cases)", () => {
       ["Bruno Lima", "Diretor de TI na Alfa", "26 de novembro de 2026"],
       ["Carla Dias", "Gerente de Operações na Gerdau", "1 de novembro de 2026"],
     ]);
-    const r = await previewImport(text, "2026-11-05", "ana", NOW);
+    const r = await previewImport(text, "2026-11-05", "ana", "c1", NOW);
     expect(r.map((x) => [x.name, x.status])).toEqual([["Ana Souza", "duplicate"], ["Bruno Lima", "new"], ["Bruno Lima", "duplicate"], ["Carla Dias", "filtered"]]);
     expect(r[1]).toMatchObject({ jobTitle: "Diretor de TI", company: { id: "c-alfa", name: "Alfa" }, companyGuess: null, persona: { id: "p-ti" } });
     expect(r[3]).toMatchObject({ company: null, companyGuess: "Gerdau", persona: { id: "p-op" } });
+  });
+
+  it("lot of the suggested company: S7 (n-1) is expected; the same week S8 is flagged; latest prospection asked first", async () => {
+    db.companyProspection.findMany.mockResolvedValue([
+      { company: { id: "c-alfa", name: "Alfa", nameKey: "alfa" }, week: { number: 7, cycleId: "c1" } },
+      { company: { id: "c-beta", name: "Beta", nameKey: "beta" }, week: { number: 8, cycleId: "c1" } },
+      { company: { id: "c-gama", name: "Gama", nameKey: "gama" }, week: null },
+    ]);
+    db.approach.findMany.mockResolvedValue([]);
+    const r = await previewImport(page([["Bruno", "CEO na Alfa", "26 de novembro de 2026"], ["Clara", "CEO na Beta", "26 de novembro de 2026"], ["Davi", "CEO na Gama", "26 de novembro de 2026"], ["Eva", "CEO na Zeta", "26 de novembro de 2026"]]), null, "ana", "c1", NOW);
+    expect(r.map((x) => x.lot)).toEqual([{ number: 7, expected: true }, { number: 8, expected: false }, null, null]);
+    expect(db.companyProspection.findMany.mock.calls[0][0].orderBy).toEqual([{ prospectedOn: "desc" }, { lastActivityAt: "desc" }]);
   });
 
   it("a suggested company that is blocked marks the row", async () => {
     db.companyProspection.findMany.mockResolvedValue([{ company: { id: "c-alfa", name: "Alfa", nameKey: "alfa" } }]);
     db.approach.findMany.mockResolvedValue([]);
     db.companyBlock.findFirst.mockResolvedValue({ reason: "Já é cliente", until: null });
-    const r = await previewImport(page([["Bruno", "CEO na Alfa", "26 de novembro de 2026"]]), null, "ana", NOW);
+    const r = await previewImport(page([["Bruno", "CEO na Alfa", "26 de novembro de 2026"]]), null, "ana", "c1", NOW);
     expect(r[0]).toMatchObject({ status: "blocked", blockedNote: "Bloqueada · já é cliente" });
   });
 
   it("only blank lines → nothing; text without the page format still yields rows (old parser behavior)", async () => {
-    expect(await previewImport("\n\n  \n", null, "ana", NOW)).toEqual([]);
+    expect(await previewImport("\n\n  \n", null, "ana", "c1", NOW)).toEqual([]);
     db.companyProspection.findMany.mockResolvedValue([]);
     db.approach.findMany.mockResolvedValue([]);
-    const r = await previewImport("texto qualquer sem formato", "2026-11-01", "ana", NOW);
+    const r = await previewImport("texto qualquer sem formato", "2026-11-01", "ana", "c1", NOW);
     expect(r.map((x) => x.status)).toEqual(["noDate"]); // with a date filter it stays out of the import
   });
 });

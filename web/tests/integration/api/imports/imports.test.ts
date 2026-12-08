@@ -11,7 +11,7 @@ beforeEach(() => vi.clearAllMocks());
 const row = { name: "Ana", headline: "CEO na Acme", jobTitle: "CEO", connectedAt: "2026-11-26", companyId: ID, personaId: null };
 
 describe("/api/imports", () => {
-  it("preview: prospectors only; passes text, date and member", async () => {
+  it("preview: prospectors only; passes text, date, member and cycle", async () => {
     loggedOut();
     expect((await preview(req("x", "POST", { text: "x" }))).status).toBe(401);
     as(["CN"]);
@@ -19,7 +19,7 @@ describe("/api/imports", () => {
     as(["HUNTER"]);
     (svc.previewImport as Mock).mockResolvedValue([]);
     expect((await preview(req("x", "POST", { text: "Ana\nCEO", fromDate: "2026-11-17" }))).status).toBe(200);
-    expect(svc.previewImport).toHaveBeenCalledWith("Ana\nCEO", "2026-11-17", "m");
+    expect(svc.previewImport).toHaveBeenCalledWith("Ana\nCEO", "2026-11-17", "m", "c");
   });
 
   it("preview: 400 on empty text or a bad date", async () => {

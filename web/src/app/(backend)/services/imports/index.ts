@@ -11,6 +11,8 @@ import { todayInTimezone } from "@/lib/outbound/dates";
 export { previewImport } from "./preview";
 
 // Saves the import (B6, B7, B14): each row becomes an approach of the hunter in the cycle/week.
+// - Lot (user decision 2026-12-08): the approach links to the hunter's latest prospection of the
+//   company (by prospectedOn); its week is the contact's lot (lib/outbound/lot.ts), as a rule week n-1.
 // - With a company: it must be one of the hunter's companies and not blocked; the contact is reused
 //   when name + company match (B6), the approach starts the cadence today, and the company's last
 //   activity moves to now (extends the 90-day window, B5).
@@ -40,7 +42,7 @@ export async function commitImport({ rows }: CommitImportInput, memberId: string
     let prospectionId: string | null = null;
     if (row.companyId) {
       const prospection = await prisma.companyProspection.findFirst({
-        where: { companyId: row.companyId, memberId }, orderBy: { lastActivityAt: "desc" }, select: { id: true },
+        where: { companyId: row.companyId, memberId }, orderBy: [{ prospectedOn: "desc" }, { lastActivityAt: "desc" }], select: { id: true },
       });
       if (!prospection) { skip("A empresa não é sua: cadastre-a em Empresas"); continue; }
       const block = await getBlockStatus(row.companyId, memberId, now, today);

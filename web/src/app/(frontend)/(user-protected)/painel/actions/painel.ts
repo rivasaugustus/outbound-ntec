@@ -10,11 +10,19 @@ export type Pace = {
   perDay: number | null; neededPerDay: number | null; projected: number; signal: GoalSignal | null;
 };
 export type PanelHunter = {
-  memberId: string; name: string; login: string | null; sector: string | null; ats: number; advanced: number; share: number | null;
+  memberId: string; name: string; login: string | null; ats: number; advanced: number; share: number | null;
+  /** sector = allocation this week (what they prospect); cadenceSector = the lot of the contacts they work now */
+  sector: string | null; cadenceSector: string | null; imported: number;
   prospects: boolean; companies: number; prospection: GoalSignal | null;
   touches: number; lateTouches: number; onTime: Rate; lateToday: number; severity: "high" | "medium" | "low" | null;
   replies: number; positive: number;
 };
+/** Lote (user decision 2026-12-08): the companies of week n-1, whose contacts this week imports as a rule. */
+export type PanelLot = {
+  weekId: string; number: number; companies: number; contacts: number; sent: number; replies: number; positive: number; ats: number; discarded: number;
+  contactsPerCompany: number | null; replyRate: Rate; positiveRate: Rate; contactToAt: Rate;
+};
+export type PanelImports = { total: number; fromPreviousLot: number; fromThisWeek: number; older: number; noLot: number };
 export type ReplyRow = { sent: number; replies: Rate; positive: Rate };
 export type ConversionRow = { key: string; label: string; prospects: number; positive: number; ats: number; allAts: number; positiveToAt: Rate; prospectToAt: Rate };
 export type HunterWeekRow = { position: number; memberId: string; name: string; M: number; C: number; R: number; A: number; P: number; noShows: number; points: number; f: number; score: number };
@@ -27,6 +35,8 @@ export type PanelData = {
   noHunter?: number;
   hunterOfWeek?: HunterWeekRow | null;
   advanced?: { count: number; of: number };
+  imports?: PanelImports;
+  lot?: PanelLot | null;
   resumptions?: { dueThisWeek: number; overdue: number };
   reconciliation?: number;
   rates?: {

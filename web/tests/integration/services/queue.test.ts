@@ -34,8 +34,8 @@ beforeEach(() => {
   db.cadenceStep.findMany.mockResolvedValue(STEPS);
   db.holiday.findMany.mockResolvedValue([]);
   db.orgConfig.findUnique.mockResolvedValue({ timezone: "America/Sao_Paulo" });
-  db.week.findFirst.mockResolvedValue({ id: "w1" });
-  db.allocation.findFirst.mockResolvedValue({ experimentVariantId: null });
+  db.week.findMany.mockResolvedValue([]);
+  db.allocation.findMany.mockResolvedValue([]);
   db.messageTemplate.findMany.mockResolvedValue([
     { id: "default2", code: "WT01", version: 1, body: "Oi [FIRST NAME]", step: 2, sectorId: null, personaId: null, experimentVariantId: null },
     { id: "saude2", code: "WT01-saude", version: 2, body: "[SAUDACAO], [FIRST NAME]! Sobre [DOR_DO_SETOR] [NA_EMPRESA], na [DIA_SUGERIDO]?", step: 2, sectorId: "saude", personaId: null, experimentVariantId: null },
@@ -45,6 +45,28 @@ beforeEach(() => {
 });
 
 describe("markSent", () => {
+  it("A/B: the variant comes from the hunter's allocation in the contact's lot week (company prospected in w0), not this week", async () => {
+    db.approach.findUnique.mockResolvedValue(approach({ cycleId: "c1", companyProspection: { weekId: "w0", prospectedOn: D("2026-10-02") } }));
+    db.allocation.findMany.mockResolvedValue([{ weekId: "w0", experimentVariantId: "vA" }]);
+    db.messageTemplate.findMany.mockResolvedValue([
+      { id: "default2", code: "WT01", version: 1, body: "Oi", step: 2, sectorId: null, personaId: null, experimentVariantId: null },
+      { id: "a2", code: "WT01-A", version: 1, body: "Oi A", step: 2, sectorId: null, personaId: null, experimentVariantId: "vA" },
+    ]);
+    await markSent({ approachId: "a1", step: 2 }, me, NOW);
+    expect(db.allocation.findMany.mock.calls[0][0].where).toEqual({ weekId: { in: ["w0"] }, memberId: "ana" });
+    expect(db.touch.create.mock.calls[0][0].data).toMatchObject({ templateId: "a2" });
+  });
+  it("A/B: a prospection without weekId takes the week of its cycle that contains the day", async () => {
+    db.approach.findUnique.mockResolvedValue(approach({ cycleId: "c1", companyProspection: { weekId: null, prospectedOn: D("2026-10-06") } }));
+    db.week.findMany.mockResolvedValue([{ id: "w1", cycleId: "c1", startsOn: D("2026-10-05"), endsOn: D("2026-10-09") }]);
+    db.allocation.findMany.mockResolvedValue([{ weekId: "w1", experimentVariantId: "vB" }]);
+    db.messageTemplate.findMany.mockResolvedValue([
+      { id: "default2", code: "WT01", version: 1, body: "Oi", step: 2, sectorId: null, personaId: null, experimentVariantId: null },
+      { id: "b2", code: "WT01-B", version: 1, body: "Oi B", step: 2, sectorId: null, personaId: null, experimentVariantId: "vB" },
+    ]);
+    await markSent({ approachId: "a1", step: 2 }, me, NOW);
+    expect(db.touch.create.mock.calls[0][0].data).toMatchObject({ templateId: "b2" });
+  });
   it("writes a due touch: chained plannedOn, template of the sector, company lock extended; WhatsApp is never late (B10b)", async () => {
     db.approach.findUnique.mockResolvedValue(approach());
     const r = await markSent({ approachId: "a1", step: 2 }, me, NOW);

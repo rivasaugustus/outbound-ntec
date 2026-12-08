@@ -44,3 +44,10 @@ Thiago Rocha
 Consultor independente
 Conexão feita há 3 dias
 Enviar mensagem`;
+
+/** Lote (user decision 2026-12-08): contacts imported this week should be of companies prospected last week. */
+export function lotNote(lot: { number: number; expected: boolean } | null): { text: string; warn: boolean } | null {
+  if (!lot) return null;
+  const wk = `S${String(lot.number).padStart(2, "0")}`;
+  return lot.expected ? { text: `lote ${wk}`, warn: false } : { text: `lote ${wk}: o esperado é a semana passada`, warn: true };
+}

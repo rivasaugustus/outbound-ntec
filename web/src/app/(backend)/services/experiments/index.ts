@@ -5,11 +5,13 @@ import { getCurrentPeriod } from "@/backend/services/cycles";
 import { loadCadenceContext, ymdOf } from "@/backend/services/queue/context";
 import { ymdDate } from "@/lib/outbound/dates";
 import { compareVariants, SMALL_SAMPLE_ATS } from "@/lib/outbound/ab-test";
+import { lotSelect, lotWeeksOf } from "@/backend/services/weeks/lot";
 import { ApiError, conflict, notFound } from "@/utils/api/server/apiError";
 
 // Testes A/B (A5d, B15): the LO's tests over weeks of one cycle, variants A and B. The hunters of a
 // variant live in experiment_member (A5e, user decision 2026-12-06: tests are set up before the
-// weeks are allocated). Their allocations in the test's weeks carry the variant
+// weeks are allocated). The test weeks are PROSPECTION weeks: the contacts of the companies prospected
+// in them get the variant for their whole cadence (lot, lib/outbound/lot.ts). Their allocations in the test's weeks carry the variant
 // (allocation.experimentVariantId, what the queue uses): written when the test is saved and when a
 // hunter is allocated later (allocations service). The comparison: lib/outbound/ab-test.ts.
 
@@ -33,30 +35,37 @@ async function weeksOf(e: Pick<ExperimentRow, "startWeek" | "endWeek">) {
 
 async function comparison(e: ExperimentRow) {
   const weeks = await weeksOf(e);
-  // the week's own dates (Mon–Fri): the queue only uses the variant's messages inside a Week row
-  const spans = weeks.map((w) => ({ weekId: w.id, from: ymdOf(w.startsOn), to: ymdOf(w.endsOn) }));
+  const weekIds = weeks.map((w) => w.id);
   const variantIds = e.variants.map((v) => v.id);
   const allocations = await prisma.allocation.findMany({
-    where: { weekId: { in: weeks.map((w) => w.id) }, experimentVariantId: { in: variantIds } },
+    where: { weekId: { in: weekIds }, experimentVariantId: { in: variantIds } },
     select: { weekId: true, memberId: true, experimentVariantId: true },
   });
-  // a touch counts for the variant on the hunter's allocation that week (the messages actually used)
+  // a touch counts for the variant on the hunter's allocation in the contact's lot week (what the queue uses)
   const variantOf = new Map(allocations.map((a) => [`${a.weekId}|${a.memberId}`, a.experimentVariantId!]));
   const memberIds = [...new Set(allocations.map((a) => a.memberId))];
 
-  const touches = !memberIds.length || !spans.length ? [] : await prisma.touch.findMany({
-    where: { skipped: false, sentOn: { gte: ymdDate(spans[0].from), lte: ymdDate(spans.at(-1)!.to) }, approach: { memberId: { in: memberIds } } },
-    select: { approachId: true, round: true, step: true, sentOn: true, approach: { select: { memberId: true } } },
+  // touches to contacts whose company was prospected in the test weeks (by weekId, or by the day when it has none)
+  const touches = !memberIds.length || !weeks.length ? [] : await prisma.touch.findMany({
+    where: {
+      skipped: false, sentOn: { not: null },
+      approach: {
+        memberId: { in: memberIds }, cycleId: e.startWeek.cycleId,
+        companyProspection: { OR: [{ weekId: { in: weekIds } }, { weekId: null, prospectedOn: { gte: weeks[0].startsOn, lte: weeks.at(-1)!.endsOn } }] },
+      },
+    },
+    select: { approachId: true, round: true, step: true, approach: { select: { id: true, memberId: true, ...lotSelect } } },
   });
-  const approachIds = [...new Set(touches.map((t) => t.approachId))];
+  const lots = await lotWeeksOf([...new Map(touches.map((t) => [t.approachId, t.approach])).values()]);
+  const approachIds = [...lots.keys()];
   const [replies, ats] = approachIds.length ? await Promise.all([
     prisma.contactResponse.findMany({ where: { approachId: { in: approachIds } }, select: { approachId: true, round: true, originStep: true, kind: true } }),
     prisma.at.findMany({ where: { approachId: { in: approachIds }, type: "DIAGNOSTICO" }, select: { approachId: true } }),
   ]) : [[], []];
 
   const counts = compareVariants({
-    weeks: spans, variantOf: (w, m) => variantOf.get(`${w}|${m}`) ?? null,
-    touches: touches.map((t) => ({ approachId: t.approachId, round: t.round, step: t.step, memberId: t.approach.memberId, sentOn: ymdOf(t.sentOn!) })),
+    weekIds, variantOf: (w, m) => variantOf.get(`${w}|${m}`) ?? null,
+    touches: touches.map((t) => ({ approachId: t.approachId, round: t.round, step: t.step, memberId: t.approach.memberId, lotWeekId: lots.get(t.approachId) ?? null })),
     replies: replies.map((r) => ({ approachId: r.approachId, round: r.round, originStep: r.originStep, positive: r.kind === "POSITIVE" })),
     ats,
   });
