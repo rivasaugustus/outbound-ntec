@@ -103,7 +103,7 @@ Os pesos do Hunter da Semana começam nos padrões de `lib/outbound/hunter-score
    1. Entre com um usuário que **vê todos os cards** do funil com a etiqueta do núcleo (de preferência um admin). O Pipedrive só manda o evento de um card que o dono do webhook pode abrir.
    2. Abra Configurações → (Ferramentas e apps) → Webhooks → **Criar novo webhook**.
    3. Objeto do evento: `deal`; ação: `*` (todas). URL: `{BETTER_AUTH_URL}/api/public/pipedrive/webhook`. Usuário e senha HTTP: os valores de `PIPEDRIVE_WEBHOOK_USER` e `PIPEDRIVE_WEBHOOK_PASSWORD`. Versão 2.0.
-   4. Repita com o objeto `activity` e depois com o objeto `note`.
+   4. Repita com o objeto `activity` e depois com o objeto `note`. A ação precisa ser `*`: um webhook só de `change` não avisa a criação do card nem da task da AT.
    5. Teste: mova um card e confira, na tela Conciliação → "Pipedrive · ATs", que "Último webhook" virou "agora".
 3. O cron diário completa o que o webhook perder (o plano Hobby da Vercel só aceita cron diário).
 4. **ATs pelo Pipedrive (plano 003):** com `PIPEDRIVE_AT_AUTO_SINCE` preenchida, todo card de outbound (funil + etiqueta + Canal de Entrada = Outbound), aberto e na etapa "AT Diag. Agendada", vira AT sozinho, com os dados que a skill mandaria. O CN é a pessoa cujo "ID do usuário no Pipedrive" (Pessoas e papéis) é o dono do card. Cadastre esse ID de cada CN.

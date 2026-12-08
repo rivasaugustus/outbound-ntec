@@ -59,3 +59,7 @@ export async function fetchCard(deal: PdAtDeal, options: FieldOptions, cns: Card
 /** People who can be the card's CN: every member with a Pipedrive user id. */
 export const cnCandidates = () =>
   prisma.member.findMany({ where: { pipedriveUserId: { not: null } }, select: { id: true, login: true, email: true, pipedriveUserId: true } });
+
+/** Members for the Hunter field (by option id, then label as login, alias or e-mail), as the card copy does. */
+export const hunterCandidates = () =>
+  prisma.member.findMany({ select: { id: true, login: true, email: true, aliases: true, displayName: true, pipedriveHunterOptionId: true } });

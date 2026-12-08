@@ -19,6 +19,8 @@ export type BookingOptions = {
   origin: "SKILL" | "PIPEDRIVE_WEBHOOK" | "PIPEDRIVE_SYNC";
   /** CN already resolved (Pipedrive: member.pipedriveUserId = deal owner); undefined = by login, like the skill. */
   cnId?: string | null;
+  /** Hunter already resolved (Pipedrive: the Hunter option id, then its label); undefined/null = by login. */
+  hunterId?: string | null;
 };
 
 /**
@@ -29,7 +31,8 @@ export async function gravarMarcacao(p: PedidoMarcar, o: BookingOptions): Promis
   const { bookedAt } = o;
   const ja = { status: 200, corpo: { ok: true, ja_existia: true, card: p.card } };
   if (await prisma.at.findUnique({ where: { pipedriveDealId: p.card }, select: { id: true } })) return ja;
-  const [hunter, cnByLogin, timezone] = await Promise.all([memberByLogin(p.hunter), o.cnId === undefined ? memberByLogin(p.cn) : null, timezoneOf()]);
+  const [hunterByLogin, cnByLogin, timezone] = await Promise.all([o.hunterId ? null : memberByLogin(p.hunter), o.cnId === undefined ? memberByLogin(p.cn) : null, timezoneOf()]);
+  const hunter = o.hunterId ? { id: o.hunterId } : hunterByLogin;
   const cnId = o.cnId === undefined ? cnByLogin?.id ?? null : o.cnId;
   const candidates = hunter
     ? (await prisma.approach.findMany({

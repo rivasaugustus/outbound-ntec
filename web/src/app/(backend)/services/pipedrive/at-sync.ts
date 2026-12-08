@@ -4,7 +4,8 @@ import { gravarMarcacao } from "@/backend/services/ats/skill";
 import { isoFromPipedrive, type PipedriveConfig } from "@/lib/outbound/pipedrive";
 import { atEligibility, fichaNote, marcarDoCard, parseFicha, mensagemDoCanal, type AtSyncConfig, type CnCandidate, type PdAtDeal } from "@/lib/outbound/pipedrive-at";
 import type { AtSyncState } from "@/generated/prisma/enums";
-import { cnCandidates, fetchCard, fetchDeal, fetchNotes, fieldOptions, loadAtConfig, type FieldOptions } from "./card";
+import { cnCandidates, fetchCard, fetchDeal, fetchNotes, fieldOptions, hunterCandidates, loadAtConfig, type FieldOptions } from "./card";
+import { hunterMember, type MirrorMember } from "@/lib/outbound/pipedrive-mirror";
 import { pdAll } from "./client";
 import { loadConfig, syncAt, type Origin } from "./index";
 
@@ -16,11 +17,11 @@ import { loadConfig, syncAt, type Origin } from "./index";
 export type ProcessResult = { deal: number; state: AtSyncState | "SKIPPED"; reason?: string | null; issues?: string[]; written?: string[] };
 
 /** Shared per run (cron reads the config and field options once for every card). */
-export type ProcessContext = { atCfg: AtSyncConfig; statusCfg: PipedriveConfig; timezone: string; options: FieldOptions | null; cns: CnCandidate[] };
+export type ProcessContext = { atCfg: AtSyncConfig; statusCfg: PipedriveConfig; timezone: string; options: FieldOptions | null; cns: CnCandidate[]; hunters: MirrorMember[] };
 
 export async function processContext(): Promise<ProcessContext> {
-  const [atCfg, { cfg: statusCfg, timezone }, cns] = await Promise.all([loadAtConfig(), loadConfig(), cnCandidates()]);
-  return { atCfg, statusCfg, timezone, options: null, cns };
+  const [atCfg, { cfg: statusCfg, timezone }, cns, hunters] = await Promise.all([loadAtConfig(), loadConfig(), cnCandidates(), hunterCandidates()]);
+  return { atCfg, statusCfg, timezone, options: null, cns, hunters };
 }
 
 const optionsOf = async (ctx: ProcessContext) => (ctx.options ??= await fieldOptions(ctx.atCfg));
@@ -86,7 +87,9 @@ export async function processDeal(dealId: number, origin: Origin, ctx?: ProcessC
     }
     const added = isoFromPipedrive(deal.add_time);
     const bookedAt = added && Date.parse(added) < now.getTime() ? new Date(added) : now;
-    const answer = await gravarMarcacao(built.pedido, { bookedAt, origin, cnId: built.cnId });
+    // the hunter like the card copy: the option id saved on the member first, then the label
+    const hunterId = built.hunterOptionId === null ? null : hunterMember(built.hunterOptionId, built.pedido.hunter, c.hunters);
+    const answer = await gravarMarcacao(built.pedido, { bookedAt, origin, cnId: built.cnId, hunterId });
     const issues = [...built.issues];
     if (answer.corpo["hunter_com_conta"] === false && built.pedido.hunter) issues.push(`hunter ${built.pedido.hunter} sem pessoa na plataforma (AT na fila de Conciliação)`);
     const saved = await prisma.at.findUnique({ where: { pipedriveDealId: dealId }, select: { id: true } });

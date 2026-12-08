@@ -44,7 +44,10 @@ beforeEach(() => {
   db.orgConfig.findUnique.mockResolvedValue({ pipedrivePipelineId: 6, pipedriveLabelId: 34, timezone: "America/Sao_Paulo", pipedriveFieldKeys: { hunter: HUNTER, entryChannel: CANAL, entryChannelOutboundOption: 28, suborigem: SUB, suborigemChannels: { 191: "linkedin" } } });
   db.pipedriveStage.findFirst.mockResolvedValue({ stageId: 108 });
   db.pipedriveStage.findMany.mockResolvedValue([{ stageId: 108, name: "AT Diag. Agendada", sort: 1, funnelStage: "AT_DIAGNOSTICO_MARCADA" }, { stageId: 31, name: "AT Diag. Realizada", sort: 2, funnelStage: "AT_DIAGNOSTICO_REALIZADA" }]);
-  db.member.findMany.mockResolvedValue([{ id: "cn-sophia", login: "sophia.labadessa", email: "sophia.labadessa@polijunior.com.br", pipedriveUserId: 77 }]);
+  db.member.findMany.mockResolvedValue([
+    { id: "cn-sophia", login: "sophia.labadessa", email: "sophia.labadessa@polijunior.com.br", aliases: [], displayName: "Sophia Labadessa", pipedriveUserId: 77, pipedriveHunterOptionId: null },
+    { id: "joao", login: "joao", email: "joao.silva@polijunior.com.br", aliases: [], displayName: "João Silva", pipedriveUserId: null, pipedriveHunterOptionId: 1234 },
+  ]);
   db.at.findUnique.mockResolvedValue(null);
   db.pipedriveAtSync.findUnique.mockResolvedValue(null);
 });
@@ -65,7 +68,8 @@ describe("a new card", () => {
     expect(gravarMarcacao).toHaveBeenCalledTimes(1);
     const [pedido, opts] = (gravarMarcacao as Mock).mock.calls[0];
     expect(pedido).toMatchObject({ card: 9001, hunter: "joao.silva", cn: "sophia.labadessa", canal: "LinkedIn", empresa: "Empresa Exemplo", prospect: "Fulana Souza", motivo: "Frota própria.", agendada: "2026-11-26T09:30:00-03:00", tasks: { at: 15 } });
-    expect(opts).toEqual({ bookedAt: new Date("2026-11-23T13:00:00Z"), origin: "PIPEDRIVE_WEBHOOK", cnId: "cn-sophia" });
+    // the hunter by the option id saved on the member, even with a login that differs from the label
+    expect(opts).toEqual({ bookedAt: new Date("2026-11-23T13:00:00Z"), origin: "PIPEDRIVE_WEBHOOK", cnId: "cn-sophia", hunterId: "joao" });
     expect(lastState()).toMatchObject({ state: "REGISTERED", atId: "at1" });
   });
 

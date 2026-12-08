@@ -29,7 +29,7 @@ Cards do **inbound** do NTec ficam de fora: só entra card com Canal de Entrada 
 | Campo do `marcar` | Origem | Conferência |
 |---|---|---|
 | card | `deal.id` | |
-| hunter | campo Hunter `2e9e1eda…` (opção → rótulo `nome.sobrenome`, lido de `/dealFields`); pessoa por `pipedriveHunterOptionId`, depois pelo login | ok (106 opções; 424 = augustus.rivas) |
+| hunter | campo Hunter `2e9e1eda…` (opção → rótulo `nome.sobrenome`, lido de `/dealFields`); pessoa pelo `pipedriveHunterOptionId`, depois pelo rótulo como login, apelido ou e-mail (igual à cópia dos cards) | ok (106 opções; 424 = augustus.rivas) |
 | cn | `deal.owner_id` → `member.pipedriveUserId` | regra do código |
 | canal | Suborigem `4fd6987b…`: 191 linkedin, 39 email, 37 whatsapp, 610 coldcall, 36 instagram | ok. 36 e 37 também são usadas pelo inbound, por isso o filtro abaixo |
 | (filtro) | Canal de Entrada `97d0502c…` = 28 (Outbound). 27 = Inbound fica de fora | ok |
@@ -76,7 +76,9 @@ Card elegível para virar AT: funil 6, etiqueta 34, Canal de Entrada Outbound, s
 3. URL `https://outbound-ntec.vercel.app/api/public/pipedrive/webhook`, usuário e senha HTTP iguais a `PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD`.
 4. Depois de criar, mova um card de teste e confira em "Pipedrive · ATs" (tela de Conciliação) a hora do último webhook.
 
-O webhook atual (deal e activity) é aproveitado; falta só o de `note`.
+Conferido em 2026-12-08 com 10.750 webhooks reais (cópia local do app antigo): todos são v2, de `deal` e `activity`, e **só da ação `change`**. Se o webhook atual estiver configurado só para alterações, a criação do card e a da task "AT - " não chegam. Por isso: confira a ação dos webhooks atuais e deixe em `*` (ou crie os de `create`), e crie o de `note`. Sem isso o cron diário ainda registra, mas até um dia depois.
+
+Rodando as regras sobre 3.000 desses payloads, 579 dos 603 eventos de card (outros núcleos, outro funil ou sem a etiqueta) são descartados sem chamar a API.
 
 ## Variáveis de ambiente (Production)
 | Variável | Para quê |
@@ -97,12 +99,15 @@ O webhook atual (deal e activity) é aproveitado; falta só o de `note`.
 | Ficha fora do padrão | campo vazio | parser tolerante (caixa, acento, emoji, espaços); campo vazio fica vazio e aparece como aviso |
 | Hunter ou CN sem mapeamento | AT sem hunter/CN | a AT entra mesmo assim (sem hunter ela cai na fila de Conciliação), com aviso na tela |
 | Remarcação da skill sem nota | motivo genérico | espera de 10 min e depois o motivo genérico |
+| As mudanças no `syncAt` valem para **toda AT existente** assim que o deploy sair, com ou sem a variável: espera da Ficha de Remarcação, tasks apontando para as mais novas, campos da ficha preenchidos | comportamento novo nas ATs atuais | impacto quase nulo hoje (o app antigo é o que está em uso e as ATs são reimportadas no cutover); testado |
+| Depois de uma remarcação da skill, a task da AT fica `reuniao_remarcada`; uma nova remarcação **feita à mão** também espera a ficha | essa remarcação pode só entrar no cron do dia seguinte | aceitável por ora; se incomodar, limitar a espera a tasks cujo `update_time` é mais novo que a última nota de remarcação |
 
 ## Decisões em aberto (com recomendação)
 1. **Quando ligar** (`PIPEDRIVE_AT_AUTO_SINCE`): no dia do cutover, depois de reimportar as ATs do app antigo. Recomendo a própria data do cutover.
 2. **Usuário dono dos webhooks**: recomendo um admin da conta, para ver todos os cards NTec.
 3. **Quem vê e reprocessa**: implementei para a liderança (CN, LO, GC), igual à Conciliação. Reprocessar não escreve no Pipedrive e é idempotente.
-4. **Cron mais frequente**: só com o plano Pro da Vercel, ou com um agendador externo chamando o mesmo endpoint. Não recomendo agora: o webhook cobre.
+4. **Espera da remarcação manual depois de uma remarcação da skill** (risco acima): recomendo aceitar por ora.
+5. **Cron mais frequente**: só com o plano Pro da Vercel, ou com um agendador externo chamando o mesmo endpoint. Não recomendo agora: o webhook cobre.
 
 ## Fontes consultadas (2026-12-08)
 - Webhooks v2: https://pipedrive.readme.io/docs/guide-for-webhooks-v2 (payload `meta`/`data`/`previous`, ações create/change/delete, objeto `note`, `user_id` e permissões, retries após 3, 30 e 150 s, timeout de 10 s, ban após 10 falhas, remoção após 3 dias sem sucesso)

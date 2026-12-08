@@ -25,3 +25,4 @@
 | 2026-12-08 | P5 | reconcileAts (pending + fresh AT-stage outbound cards, 60/run, 2 at a time, run recorded) in the cron; leadership status / run now / reprocess routes with tests | |
 | 2026-12-08 | P6 | Pipedrive · ATs panel (on/off, last webhook/run, pending/error/warning cards, Reprocessar, Rodar agora) + utils tests | |
 | 2026-12-08 | P7 | API.md (plan 003 section, routes, webhook/cron rows), FORKING.md (webhook per object step by step, env var, reprocess), .env.example; branch pushed | |
+| 2026-12-08 | review | real webhook log: v2, deal+activity, only `change` actions → docs say set action `*`; prefilter drops 579/603 deal events; current CNs all have pipedriveUserId; hunter resolved by option id first | |
