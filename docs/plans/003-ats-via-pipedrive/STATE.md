@@ -2,9 +2,9 @@
 
 - **Branch:** `feat/ats-via-pipedrive` (from origin/dev 9e5c7ee). No PR, no merge (user request).
 - **Updated:** 2026-12-08
-- **Current step:** P6
-- **Last completed:** P5 (reconcileAts in the daily cron; GET/POST /api/pipedrive/ats and POST /api/pipedrive/ats/[dealId])
-- **Next action:** P6 "Pipedrive · ATs" panel on the Conciliação screen.
+- **Current step:** P7
+- **Last completed:** P6 ("Pipedrive · ATs" panel on Conciliação)
+- **Next action:** P7 docs (web/docs/API.md, docs/FORKING.md) and push.
 
 ## Blockers
 - none
@@ -23,3 +23,4 @@
 | 2026-12-08 | P3 | migration pipedrive_at_sync + pipedrive_sync_run + field keys (Suborigem, Setor), applied on local only; services/pipedrive/card.ts (GETs only) | |
 | 2026-12-08 | P4 | processDeal (services/pipedrive/at-sync.ts); skill marcar → gravarMarcacao (origin, bookedAt, cnId); syncAt waits for the Ficha de Remarcação and points tasks to the newest; webhook answers 200 and works in after(); 802 tests | |
 | 2026-12-08 | P5 | reconcileAts (pending + fresh AT-stage outbound cards, 60/run, 2 at a time, run recorded) in the cron; leadership status / run now / reprocess routes with tests | |
+| 2026-12-08 | P6 | Pipedrive · ATs panel (on/off, last webhook/run, pending/error/warning cards, Reprocessar, Rodar agora) + utils tests | |

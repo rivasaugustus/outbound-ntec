@@ -118,7 +118,7 @@ O webhook atual (deal e activity) é aproveitado; falta só o de `note`.
 - [x] **P3** cliente: leituras de card, pessoa, organização, notas e campos (somente leitura) + migração (`pipedrive_at_sync`, `pipedrive_sync_run`, chaves de campos)
 - [x] **P4** `processDeal` + webhook (`after()`, deal/activity/note)
 - [x] **P5** reconciliação no cron diário + rotas "Reprocessar card" e "Rodar agora"
-- [ ] **P6** tela "Pipedrive · ATs" na Conciliação (último webhook, última execução, pendentes, erros, sem ficha)
+- [x] **P6** tela "Pipedrive · ATs" na Conciliação (último webhook, última execução, pendentes, erros, sem ficha)
 - [ ] **P7** docs (API.md, FORKING.md) e push da branch
 
 ## Verificação

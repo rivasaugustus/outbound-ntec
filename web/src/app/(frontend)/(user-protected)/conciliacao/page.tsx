@@ -11,7 +11,7 @@ import { CircleCheck } from "lucide-react";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, Stat } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
 import { useApp } from "@/components/app/shell/AppContext";
-import { ReconcileCard, SearchApproachDialog, type ReconcileHandlers } from "./_components";
+import { PipedriveAtsPanel, ReconcileCard, SearchApproachDialog, type ReconcileHandlers } from "./_components";
 
 const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
 
@@ -53,12 +53,13 @@ export default function ConciliacaoPage() {
 
   return (
     <>
-      <PageHeader sub="ATs que chegaram pela skill (nome + empresa) e que o sistema não ligou sozinho a uma abordagem."
+      <PageHeader sub="ATs que chegaram pela skill ou pelo Pipedrive e que o sistema não ligou sozinho a uma abordagem."
         stats={queue.data ? <Stat emphasis={queue.data.total ? "alert" : "none"} value={queue.data.total} label="na fila" /> : undefined} />
       {queue.error ? <ErrorState onRetry={() => queue.mutate()} />
         : !queue.data ? <LoadingState rows={3} />
         : items.length === 0 ? <EmptyState icon={CircleCheck} celebrate title="Nenhuma AT para conciliar" text="Todas as ATs recebidas estão ligadas a uma abordagem." />
         : <div className="flex flex-col gap-3.5">{items.map((at) => <ReconcileCard key={at.id} at={at} hunters={hunters} busy={busy === at.id} handlers={handlers} />)}</div>}
+      <div className="mt-[18px]"><PipedriveAtsPanel /></div>
       <ConfirmDialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)} danger={false} title="Vincular a AT a esta abordagem?"
         text={confirm ? confirmText(confirm.at, confirm.c) : ""} confirmLabel="Vincular" onConfirm={doLink} />
       {searching && (
