@@ -2,9 +2,10 @@ import prisma from "@/backend/services/db";
 import { isUniqueViolation } from "@/utils/api/server/apiError";
 import { gravarMarcacao } from "@/backend/services/ats/skill";
 import { isoFromPipedrive, type PipedriveConfig } from "@/lib/outbound/pipedrive";
-import { atEligibility, fichaNote, marcarDoCard, parseFicha, mensagemDoCanal, type AtSyncConfig, type CnCandidate } from "@/lib/outbound/pipedrive-at";
+import { atEligibility, fichaNote, marcarDoCard, parseFicha, mensagemDoCanal, type AtSyncConfig, type CnCandidate, type PdAtDeal } from "@/lib/outbound/pipedrive-at";
 import type { AtSyncState } from "@/generated/prisma/enums";
 import { cnCandidates, fetchCard, fetchDeal, fetchNotes, fieldOptions, loadAtConfig, type FieldOptions } from "./card";
+import { pdAll } from "./client";
 import { loadConfig, syncAt, type Origin } from "./index";
 
 // processDeal (plan 003): the single idempotent function every entry point calls (webhook, daily
@@ -97,4 +98,73 @@ export async function processDeal(dealId: number, origin: Origin, ctx?: ProcessC
     try { await saveState(dealId, "ERROR", { reason }, now); } catch { /* the log above is enough */ }
     return { deal: dealId, state: "ERROR", reason };
   }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Reconciliation (daily cron and "Rodar agora"): open cards at the AT stage changed since the last
+// run, plus every card still pending or with an error. Catches lost webhooks and hand-made cards.
+
+export type ReconcileResult = { enabled: boolean; processed: number; registered: number; pending: number; errors: number; remaining: number };
+
+/** Runs `fn` on every item, `n` at a time (Pipedrive's burst limit). */
+async function inBatches<T>(items: readonly T[], n: number, fn: (t: T) => Promise<void>) {
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => { while (next < items.length) await fn(items[next++]); }));
+}
+
+export async function reconcileAts(kind: "cron" | "manual", now = new Date(), limit = 60): Promise<ReconcileResult> {
+  const ctx = await processContext();
+  const empty = { processed: 0, registered: 0, pending: 0, errors: 0, remaining: 0 };
+  if (!ctx.atCfg.autoSince || ctx.atCfg.pipelineId === null) return { enabled: false, ...empty };
+  const run = await prisma.pipedriveSyncRun.create({ data: { kind, startedAt: now }, select: { id: true } });
+  try {
+    const last = await prisma.pipedriveSyncRun.findFirst({ where: { finishedAt: { not: null }, error: null, id: { not: run.id } }, orderBy: { startedAt: "desc" }, select: { startedAt: true } });
+    // an hour of overlap with the previous run; the first run looks back to autoSince
+    const since = last ? new Date(last.startedAt.getTime() - 3_600_000) : new Date(`${ctx.atCfg.autoSince}T00:00:00-03:00`);
+    const listed = await pdAll<PdAtDeal>(`/deals?pipeline_id=${ctx.atCfg.pipelineId}&stage_id=${ctx.atCfg.atStageId}&status=open&updated_since=${encodeURIComponent(since.toISOString().replace(/\.\d{3}Z$/, "Z"))}`);
+    const fresh = listed.filter((d) => atEligibility(d, ctx.atCfg).ok).map((d) => d.id);
+    const open = (await prisma.pipedriveAtSync.findMany({ where: { state: { in: ["PENDING", "ERROR"] } }, orderBy: { lastTriedAt: "asc" }, select: { dealId: true } })).map((r) => r.dealId);
+    const withAt = new Set((await prisma.at.findMany({ where: { pipedriveDealId: { in: fresh } }, select: { pipedriveDealId: true } })).map((a) => a.pipedriveDealId!));
+    const ids = [...new Set([...open, ...fresh.filter((id) => !withAt.has(id))])];
+    const batch = ids.slice(0, limit);
+    const out = { ...empty, remaining: ids.length - batch.length };
+    await inBatches(batch, 2, async (id) => {
+      const r = await processDeal(id, "PIPEDRIVE_SYNC", ctx, now);
+      out.processed++;
+      if (r.state === "REGISTERED") out.registered++;
+      else if (r.state === "PENDING") out.pending++;
+      else if (r.state === "ERROR") out.errors++;
+    });
+    await prisma.pipedriveSyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), processed: out.processed, registered: out.registered, pending: out.pending, errors: out.errors } });
+    return { enabled: true, ...out };
+  } catch (e) {
+    await prisma.pipedriveSyncRun.update({ where: { id: run.id }, data: { finishedAt: new Date(), error: (e as Error).message } });
+    throw e;
+  }
+}
+
+/**
+ * What leadership sees about the AT sync: whether it is on, the last webhook and run, and every card
+ * pending, with an error, ignored after being followed, or registered with a warning (30 days).
+ */
+export async function atSyncStatus(now = new Date()) {
+  const since = new Date(now.getTime() - 30 * 86_400_000);
+  const [lastWebhook, lastRun, rows] = await Promise.all([
+    prisma.pipedriveWebhookLog.findFirst({ orderBy: { receivedAt: "desc" }, select: { receivedAt: true } }),
+    prisma.pipedriveSyncRun.findFirst({ orderBy: { startedAt: "desc" }, select: { kind: true, startedAt: true, finishedAt: true, processed: true, registered: true, pending: true, errors: true, error: true } }),
+    prisma.pipedriveAtSync.findMany({
+      where: { OR: [{ state: { in: ["PENDING", "ERROR"] } }, { lastTriedAt: { gte: since }, OR: [{ state: "IGNORED" }, { issues: { isEmpty: false } }] }] },
+      orderBy: { lastTriedAt: "desc" }, take: 200,
+      select: {
+        dealId: true, state: true, reason: true, issues: true, attempts: true, firstSeenAt: true, lastTriedAt: true,
+        at: { select: { id: true, prospectNameRaw: true, companyNameRaw: true, scheduledCurrent: true, hunterId: true } },
+      },
+    }),
+  ]);
+  return {
+    autoSince: (await loadAtConfig().catch(() => null))?.autoSince ?? null,
+    lastWebhookAt: lastWebhook?.receivedAt ?? null,
+    lastRun,
+    cards: rows,
+  };
 }

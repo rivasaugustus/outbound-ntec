@@ -3,7 +3,7 @@ import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 // processDeal (plan 003): cases 3, 4, 5 and 6 of the plan, with a fake Pipedrive (fetch) and a fake DB.
 vi.mock("@/backend/services/db", () => {
   const m = () => ({ findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), update: vi.fn(), upsert: vi.fn(), deleteMany: vi.fn() });
-  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), pipedriveStage: m(), orgConfig: m(), pipedriveAtSync: m(), member: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
+  const db = { at: m(), atEvent: m(), atPipedriveActivity: m(), pipedriveStage: m(), orgConfig: m(), pipedriveAtSync: m(), pipedriveSyncRun: m(), pipedriveWebhookLog: m(), member: m(), $transaction: vi.fn(), $queryRaw: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
 });
@@ -13,7 +13,7 @@ vi.mock("@/backend/services/pipedrive/mirror", () => ({ syncCards: vi.fn() }));
 
 import prisma from "@/backend/services/db";
 import { gravarMarcacao } from "@/backend/services/ats/skill";
-import { processDeal } from "@/backend/services/pipedrive/at-sync";
+import { processDeal, reconcileAts } from "@/backend/services/pipedrive/at-sync";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const HUNTER = "2e9e1edaa8c01d43869bc9e949a5873ba2163ca4", CANAL = "97d0502cc2b489986844a93b374656e5acf179e1", SUB = "4fd6987bdbb61585b82d4fe99ed0cf6cbb2b2218";
@@ -142,5 +142,37 @@ describe("reschedules of a registered AT", () => {
     expect(db.atPipedriveActivity.create).toHaveBeenCalledWith({ data: { atId: "at1", kind: "at", activityId: 21 } });
     expect(db.atPipedriveActivity.create).toHaveBeenCalledWith({ data: { atId: "at1", kind: "tp4", activityId: 22 } });
     expect((db.atEvent.createMany as Mock).mock.calls[0][0].data[0]).toMatchObject({ type: "RESCHEDULED", newScheduledFor: NEW });
+  });
+});
+
+describe("reconciliation (daily cron, Rodar agora)", () => {
+  it("off without PIPEDRIVE_AT_AUTO_SINCE: no run, no API call", async () => {
+    delete process.env.PIPEDRIVE_AT_AUTO_SINCE;
+    expect(await reconcileAts("cron", NOW)).toMatchObject({ enabled: false, processed: 0 });
+    expect(db.pipedriveSyncRun.create).not.toHaveBeenCalled();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("pending cards + fresh outbound cards at the AT stage without an AT; inbound and cards with an AT are left out; the run is recorded", async () => {
+    db.pipedriveSyncRun.create.mockResolvedValue({ id: BigInt(5) });
+    db.pipedriveSyncRun.findFirst.mockResolvedValue({ startedAt: new Date("2026-11-22T09:00:00Z") });
+    db.pipedriveAtSync.findMany.mockResolvedValue([{ dealId: 7000 }]);
+    const inbound = { ...DEAL, id: 9002, custom_fields: { ...DEAL.custom_fields, [CANAL]: 27 } };
+    const already = { ...DEAL, id: 9003 };
+    db.at.findMany.mockResolvedValue([{ pipedriveDealId: 9003 }]);
+    const list = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (url: string) => (url.includes("/deals?") ? v2([DEAL, inbound, already]) : list(url)));
+    pd.acts = [AT_TASK];
+    (gravarMarcacao as Mock).mockResolvedValue({ status: 201, corpo: { ok: true } });
+
+    const r = await reconcileAts("cron", NOW);
+    expect(r).toMatchObject({ enabled: true, processed: 2, remaining: 0 });
+    const listUrl = fetchMock.mock.calls.map((c) => c[0] as string).find((u) => u.includes("/deals?"))!;
+    expect(listUrl).toContain("pipeline_id=6&stage_id=108&status=open&updated_since=2026-11-22T08%3A00%3A00Z");
+    const processed = (gravarMarcacao as Mock).mock.calls.map((c) => c[0].card);
+    expect(processed).toContain(9001);
+    expect(processed).not.toContain(9002);
+    expect(processed).not.toContain(9003);
+    expect(db.pipedriveSyncRun.update).toHaveBeenCalledWith({ where: { id: BigInt(5) }, data: expect.objectContaining({ processed: 2, finishedAt: expect.any(Date) }) });
   });
 });

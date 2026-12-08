@@ -10,7 +10,7 @@ import { processContext, processDeal } from "./at-sync";
 import { syncCards } from "./mirror";
 
 export { syncCards, type MirrorResult } from "./mirror";
-export { processDeal, type ProcessResult } from "./at-sync";
+export { atSyncStatus, processDeal, reconcileAts, type ProcessResult, type ReconcileResult } from "./at-sync";
 
 // AT status from Pipedrive (A4b): the webhook says a card or task changed, the daily sync goes over
 // every AT that can still change; both fetch the current state (API v2) and log what
