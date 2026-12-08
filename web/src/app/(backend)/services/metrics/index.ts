@@ -9,7 +9,7 @@ import {
   type ConversionRow, type ReplyCount,
 } from "@/lib/outbound/metrics";
 import { getHunterWeek, mondayOf } from "./hunter-week";
-import { advanceCards, cadenceSectors, cycleHunters, lateTodayBy } from "./shared";
+import { advanceCards, cadenceSectors, cycleHunters, lateTodayBy, weekProspectionWhere } from "./shared";
 import { lotView, sumLots } from "@/lib/outbound/lot";
 export { getEvolution } from "./evolution";
 export { getCompetition, closeCompetitionWeek, reopenCompetitionWeek } from "./competition";
@@ -156,7 +156,7 @@ export async function getWeekPanel({ weekId, cycleId, week: number }: { weekId?:
         approach: { select: { contact: { select: { company: { select: { sector: sectorSelect } } } } } },
       },
     }),
-    prisma.companyProspection.groupBy({ by: ["memberId"], where: { prospectedOn: range }, _count: { _all: true } }),
+    prisma.companyProspection.groupBy({ by: ["memberId"], where: weekProspectionWhere(week), _count: { _all: true } }), // by lot week
     weekTouchesByMember(startsOn, endsOn),
     weekRepliesByMember(startsOn, endsOn),
     prisma.resumption.count({ where: { resumedAt: null, resumeOn: range, approach: { memberId: { in: ids } } } }),

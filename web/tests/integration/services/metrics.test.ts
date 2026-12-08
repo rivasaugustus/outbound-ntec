@@ -102,6 +102,13 @@ describe("getWeekPanel", () => {
     expect(db.at.findMany.mock.calls[0][0].where.OR).toEqual([{ cycleId: "c1" }, { cycleId: null }]);
   });
 
+  it("Q6 counts companies by the lot week (weekId), falling back to the date for prospections without one", async () => {
+    await getWeekPanel({ weekId: "w1" }, NOW);
+    expect(db.companyProspection.groupBy.mock.calls[0][0].where).toEqual({
+      OR: [{ weekId: "w1" }, { weekId: null, prospectedOn: { gte: WEEK.startsOn, lte: WEEK.endsOn } }],
+    });
+  });
+
   it("the Painel's week picker: the cycle's started weeks; the current week has the 'now' numbers", async () => {
     db.week.findMany.mockResolvedValueOnce([{ id: "w0", number: 1, startsOn: d("2026-11-30"), endsOn: d("2026-12-04") }, { id: "w1", number: 2, startsOn: d("2026-12-07"), endsOn: d("2026-12-11") }]);
     const p = await getWeekPanel({ weekId: "w1" }, NOW);

@@ -88,6 +88,31 @@ describe("getEvolution", () => {
   });
 });
 
+describe("companies count by the lot week (decision 2026-12-08)", () => {
+  it("Evolução: a company registered in S1 for the S2 lot counts in S2; without a lot, by the date", async () => {
+    db.week.findMany.mockResolvedValue([S1, S2]);
+    db.at.findMany.mockResolvedValue([]);
+    db.pipedriveStage.findMany.mockResolvedValue([]);
+    db.companyProspection.groupBy.mockResolvedValue([
+      { memberId: "h1", weekId: "w2", prospectedOn: d("2026-12-11"), _count: { _all: 5 } },
+      { memberId: "h1", weekId: null, prospectedOn: d("2026-12-08"), _count: { _all: 3 } },
+    ]);
+    (q.touchesByMemberDay as Mock).mockResolvedValue([]); (q.lateTouchesOf as Mock).mockResolvedValue([]); (q.repliesByDay as Mock).mockResolvedValue([]);
+    const e = await getEvolution({}, NOW);
+    expect(e.hunters.find((h) => h.memberId === "h1")?.companies).toEqual([3, 5]);
+    const where = db.companyProspection.groupBy.mock.calls[0][0].where;
+    expect(where.OR).toEqual([{ weekId: { in: ["w1", "w2"] } }, { weekId: null, prospectedOn: { gte: d("2026-12-07"), lte: d("2026-12-18") } }]);
+  });
+  it("Início: the count is by the lot week, falling back to the date", async () => {
+    db.companyProspection.count.mockResolvedValue(4);
+    await getHome({ memberId: "h1", leader: false, cycleId: "c1" }, NOW);
+    expect(db.companyProspection.count.mock.calls[0][0].where).toEqual({
+      memberId: "h1",
+      OR: [{ weekId: "w2" }, { weekId: null, prospectedOn: { gte: S2.startsOn, lte: S2.endsOn } }],
+    });
+  });
+});
+
 describe("ingressantes after the hackathon (no company target)", () => {
   const withIngressante = () => db.cycleMember.findMany.mockResolvedValue([
     { roles: ["HUNTER"], cycle: { kind: "CYCLE" }, member: { id: "h1", displayName: "Ana", login: "ana" } },

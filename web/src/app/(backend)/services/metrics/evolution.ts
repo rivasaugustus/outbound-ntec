@@ -33,7 +33,12 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
       where: { type: "DIAGNOSTICO", bookedAt: { gte: dayStartUtc(first, ctx.timezone), lt: dayStartUtc(addDays(last, 1), ctx.timezone) }, OR: [{ cycleId: cycle.id }, { cycleId: null }] },
       select: { id: true, hunterId: true, bookedAt: true, approachId: true, pipedriveDealId: true, pipedriveStageId: true },
     }),
-    prisma.companyProspection.groupBy({ by: ["memberId", "prospectedOn"], where: { memberId: { in: ids }, prospectedOn: { gte: ymdDate(first), lte: ymdDate(last) } }, _count: { _all: true } }),
+    // companies count in their lot week (chosen when registering); without a week, by the day
+    prisma.companyProspection.groupBy({
+      by: ["memberId", "weekId", "prospectedOn"],
+      where: { memberId: { in: ids }, OR: [{ weekId: { in: weekRows.map((w) => w.id) } }, { weekId: null, prospectedOn: { gte: ymdDate(first), lte: ymdDate(last) } }] },
+      _count: { _all: true },
+    }),
     touchesByMemberDay(ids, first, last),
     lateTouchesOf(ids, first),
     repliesByDay(ids, first, last),
@@ -58,8 +63,9 @@ export async function getEvolution({ cycleId }: { cycleId?: string }, now = new 
     if (m) m.ats[i]++;
   }
   const prospectors = new Set(hunters.filter((h) => h.prospects).map((h) => h.id));
+  const weekIndex = new Map(weeks.map((w, i) => [w.id, i]));
   for (const p of prospections) {
-    const i = at(ymdOf(p.prospectedOn));
+    const i = p.weekId ? weekIndex.get(p.weekId) ?? -1 : at(ymdOf(p.prospectedOn));
     if (i < 0) continue;
     if (prospectors.has(p.memberId)) team.companies[i] += p._count._all; // the mean is over who has the target
     mine.get(p.memberId)!.companies[i] += p._count._all;
