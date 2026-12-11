@@ -16,12 +16,12 @@ type Props = {
   sent?: boolean;
   /** wa.me link (WhatsApp step with a valid phone), else null. */
   whatsapp: string | null;
-  onManual: (variable: string, value: string) => void; onToggle: () => void; onCopy: () => void;
+  onManual: (variable: string, value: string) => void; onSuggest: () => string | null; suggestIssue: string | null; onToggle: () => void; onCopy: () => void;
   onSent: () => void; onReplied: () => void; onMore: () => void; onFix: () => void;
 };
 
 /** One contact due today (prototype `.qcard`). Copy needs every variable; "Marcar como enviado" doesn't. */
-export function QueueCard({ item, composed, manual, open, busy, sent = false, whatsapp, onManual, onToggle, onCopy, onSent, onReplied, onMore, onFix }: Props) {
+export function QueueCard({ item, composed, manual, open, busy, sent = false, whatsapp, onManual, onSuggest, suggestIssue, onToggle, onCopy, onSent, onReplied, onMore, onFix }: Props) {
   const c = item.contact;
   const ready = !!composed?.ready;
   const isWa = item.channel === "WHATSAPP";
@@ -77,7 +77,7 @@ export function QueueCard({ item, composed, manual, open, busy, sent = false, wh
           </Note>
         )}
         {composed && (open || composed.manualMissing.length > 0) && (
-          <MessageBox id={manualKey(item)} composed={composed} manual={manual} onManual={onManual} showPreview={open} />
+          <MessageBox id={manualKey(item)} composed={composed} manual={manual} onManual={onManual} onSuggest={onSuggest} suggestIssue={suggestIssue} showPreview={open} />
         )}
         {composed && !open && !fixData && composed.manualMissing.length === 0 && (
           <p className="truncate text-[13px] text-subtle">“{firstLine}”</p>

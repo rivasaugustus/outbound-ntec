@@ -153,7 +153,7 @@ describe("undoTouch", () => {
 
 describe("getQueue", () => {
   const company = { id: "h", name: "Hospital Santa Aurora", gender: "MASCULINO", sectorId: "saude", subsectorId: null, sector: { pain: "a fila de atendimento", name: "Saúde" }, subsector: null };
-  const row = (id: string, name: string, touches: object[], co: object | null = company) => ({ ...approach({ id, touches }, { name, id: `c-${id}`, jobTitle: "Gerente", headline: "", phone: "11987651020", persona: null, personaSuggested: { id: "op", label: "Owner da Operação" }, company: co }) });
+  const row = (id: string, name: string, touches: object[], co: object | null = company) => ({ ...approach({ id, touches }, { name, id: `c-${id}`, jobTitle: "Gerente", headline: "", phone: "11987651020", linkedinUrl: "https://linkedin.com/in/x", persona: null, personaSuggested: { id: "op", label: "Owner da Operação" }, company: co }) });
   beforeEach(() => {
     db.approach.findMany.mockResolvedValue([
       row("onTime", "Bruno", [touch(1, "2026-10-12")]), // WhatsApp 1 planned 13/10 (due); LinkedIn 2 14/10
@@ -167,7 +167,7 @@ describe("getQueue", () => {
     expect(db.approach.findMany.mock.calls[0][0].where).toEqual({ memberId: "ana", status: "IN_CADENCE" });
     if (q.mode !== "today") throw new Error(q.mode);
     expect(q.items.map((i) => [i.approachId, i.step, i.late])).toEqual([["late", 3, true], ["late", 2, false], ["onTime", 2, false]]);
-    expect(q.items[0].contact).toMatchObject({ name: "Carla", persona: { label: "Owner da Operação" }, personaConfirmed: false });
+    expect(q.items[0].contact).toMatchObject({ name: "Carla", linkedinUrl: "https://linkedin.com/in/x", persona: { label: "Owner da Operação" }, personaConfirmed: false });
     expect(q.progress).toEqual({ done: 1, pending: 3, late: 1, total: 4 });
     expect(q.withMissingData).toBe(1); // Carla's LinkedIn 2: this fixture has templates for step 2 only
     // the card's company: id, name and sector names

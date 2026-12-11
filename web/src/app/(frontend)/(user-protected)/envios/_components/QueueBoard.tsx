@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react";
 import type { QueueToday } from "../actions/envios";
+import type { Values } from "@/lib/outbound/message";
 import { compose, manualKey, stepTabs, trackStates } from "../_utils/envios";
 import { ddmm } from "@/lib/date-only";
 
@@ -12,7 +13,7 @@ import type { CardHandlers } from "./TodayQueue";
 const PER_COLUMN = 30;
 
 /** "Quadro do dia": one column per step. Copying the message and fixing data stay in the Fila. */
-export function QueueBoard({ q, busy, sent, handlers }: { q: QueueToday; busy: Set<string>; sent: Set<string>; handlers: Pick<CardHandlers, "onSent"> }) {
+export function QueueBoard({ q, busy, sent, handlers, manual }: { q: QueueToday; busy: Set<string>; sent: Set<string>; handlers: Pick<CardHandlers, "onSent">; manual: Record<string, Values> }) {
   return (
     <section className="panel flex flex-col gap-3.5">
       <div>
@@ -26,7 +27,7 @@ export function QueueBoard({ q, busy, sent, handlers }: { q: QueueToday; busy: S
             <BoardColumn key={col.step} label={col.label} count={col.count} attention={col.late > 0}>
               {items.length ? <>
                 {items.slice(0, PER_COLUMN).map((i) => {
-                  const c = compose(i);
+                  const c = compose(i, manual[i.approachId]);
                   // like the Fila: only missing contact data blocks it (no template doesn't)
                   const missing = !!c && c.data.length > 0;
                   const done = sent.has(manualKey(i));
