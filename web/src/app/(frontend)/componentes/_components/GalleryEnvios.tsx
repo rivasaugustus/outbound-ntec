@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Panel } from "@/components/app/ui";
 import { DaySummary, DoneToday, ResponseDialog, ResumeDialog, TodayQueue } from "@/frontend/(user-protected)/envios/_components";
 import type { QueueItem, QueueToday, TrackStep } from "@/frontend/(user-protected)/envios/actions/envios";
-import type { ManualFields } from "@/frontend/(user-protected)/envios/actions/useManualFields";
+import { useManualFields } from "@/frontend/(user-protected)/envios/actions/useManualFields";
 
 // Envios de hoje (B4a) with sample data.
 const steps = [
@@ -42,12 +42,8 @@ const q: QueueToday = {
 };
 
 export function GalleryEnvios() {
-  const [manual, setManual] = useState<ManualFields["manual"]>({ carla: { "[DIA_SUGERIDO]": "segunda (30/11) às 14h ou terça (01/12) às 15h" } });
-  const fields: ManualFields = {
-    manual, issue: null,
-    onManual: (id, v, value) => setManual((m) => ({ ...m, [id]: { ...m[id], [v]: value } })),
-    suggestAgain: (id) => { const t = "quarta (02/12) às 16h ou quinta (03/12) às 14h"; setManual((m) => ({ ...m, [id]: { ...m[id], "[DIA_SUGERIDO]": t } })); return t; },
-  };
+  // the real hook: [DIA_SUGERIDO] comes from /api/calendar/availability (mocked in e2e; logged out it fails and stays empty)
+  const fields = useManualFields(q);
   const [reply, setReply] = useState(false);
   const [resume, setResume] = useState(false);
   const say = (m: string) => () => toast(m);

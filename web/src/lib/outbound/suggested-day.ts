@@ -33,18 +33,37 @@ export function suggestionText(slots: PoolSlot[]): string {
 }
 
 /**
- * One suggestion per key (a contact), 2 slots each, taken in turn from `start`; wraps around only
- * when there are more contacts than slots. Returns the cursor for keys that show up later.
+ * The pool cut into pairs in order: each slot goes with the first later free slot on another day
+ * (it can be a morning one); the same day only when no other day has a slot left; a lone slot alone.
+ */
+export function suggestionPairs(pool: PoolSlot[]): PoolSlot[][] {
+  const used = new Set<number>();
+  const pairs: PoolSlot[][] = [];
+  pool.forEach((s, i) => {
+    if (used.has(i)) return;
+    used.add(i);
+    const free = (j: number) => j > i && !used.has(j);
+    let j = pool.findIndex((o, k) => free(k) && o.ymd !== s.ymd);
+    if (j < 0) j = pool.findIndex((_, k) => free(k));
+    if (j >= 0) used.add(j);
+    pairs.push(j >= 0 ? [s, pool[j]] : [s]);
+  });
+  return pairs;
+}
+
+/**
+ * One suggestion per key (a contact): the pairs in turn from `start` (a pair index); wraps around
+ * only when there are more contacts than pairs. Returns the cursor for keys that show up later.
  */
 export function assignSuggestions(keys: string[], pool: PoolSlot[], start = 0): { byKey: Record<string, string>; next: number } {
   const byKey: Record<string, string> = {};
-  if (!pool.length) return { byKey, next: start };
+  const pairs = suggestionPairs(pool);
+  if (!pairs.length) return { byKey, next: start };
   let cursor = start;
   for (const key of keys) {
     if (key in byKey) continue;
-    const pair = pool.length === 1 ? [pool[0]] : [pool[cursor % pool.length], pool[(cursor + 1) % pool.length]];
-    byKey[key] = suggestionText(pair);
-    cursor += 2;
+    byKey[key] = suggestionText(pairs[cursor % pairs.length]);
+    cursor += 1;
   }
   return { byKey, next: cursor };
 }

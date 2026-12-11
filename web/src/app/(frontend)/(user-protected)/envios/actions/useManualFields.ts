@@ -32,7 +32,7 @@ export function useManualFields(q: QueueToday | null) {
     const empty = [...new Set(q.items.filter((i) => i.message?.manual.includes(DIA)).map((i) => i.approachId))]
       .filter((id) => manual[id]?.[DIA] === undefined);
     if (!empty.length) return;
-    cursor.current ??= 2 * new Set(q.doneToday.map((d) => d.approachId)).size;
+    cursor.current ??= new Set(q.doneToday.map((d) => d.approachId)).size;
     const { byKey, next } = assignSuggestions(empty, pool, cursor.current);
     cursor.current = next;
     setManual((m) => {

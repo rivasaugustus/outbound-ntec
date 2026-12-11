@@ -11,6 +11,9 @@ const CHANNELS: { channel: string; title: string }[] = [
   { channel: "LINKEDIN", title: "LinkedIn" },
 ];
 
+/** Link destination safe in markdown: an unbalanced ")" in the text (e.g. ":)") would end the link early. */
+const mdUrl = (url: string) => url.replace(/\(/g, "%28").replace(/\)/g, "%29");
+
 export const exportFilename = (date: string) => `envios-${date}.md`;
 
 /** LinkedIn people search by name + company (the import doesn't bring the profile URL yet). */
@@ -25,9 +28,9 @@ function itemBlock(i: QueueItem, manual: Values | undefined): string {
   const composed = compose(i, manual);
   if (i.channel === "WHATSAPP") {
     const link = whatsappLink(c.phone, composed?.text ?? "");
-    out.push(link ? `${c.phone} · [abrir no WhatsApp](${link})` : "Sem telefone válido.", "");
+    out.push(link ? `${c.phone} · [abrir no WhatsApp](${mdUrl(link)})` : "Sem telefone válido.", "");
   } else if (i.channel === "LINKEDIN") {
-    out.push(`${c.linkedinUrl ? `[perfil](${c.linkedinUrl}) · ` : ""}[buscar no LinkedIn](${linkedinSearch(c.name, c.company?.name ?? null)})`, "");
+    out.push(`${c.linkedinUrl ? `[perfil](${mdUrl(c.linkedinUrl)}) · ` : ""}[buscar no LinkedIn](${mdUrl(linkedinSearch(c.name, c.company?.name ?? null))})`, "");
   }
   if (!composed) out.push("> Sem modelo de mensagem para este passo.", "");
   else {

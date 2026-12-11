@@ -43,6 +43,13 @@ describe("queueMarkdown", () => {
     expect(out).toContain("> ⚠ Falta a empresa e o dia sugerido ([EMPRESA], [DIA_SUGERIDO]).");
     expect(out).toContain("> Sem modelo de mensagem para este passo.");
   });
+  it("parentheses in links are encoded (a ':)' in the text doesn't cut the link)", () => {
+    const smile = item("s", "WHATSAPP", { message: { ...item("x", "WHATSAPP").message!, body: "Oi [FIRST NAME] :) Podemos falar [DIA_SUGERIDO]?" } });
+    const out = queueMarkdown({ date: "2026-12-11", hunter: "Ana", items: [smile], manual: { s: dia } });
+    const link = out.match(/\[abrir no WhatsApp\]\(([^)]*)\)/)![1];
+    expect(link).toContain("%3A%29");
+    expect(decodeURIComponent(link.split("?text=")[1])).toBe("Oi x :) Podemos falar terça (15/12) às 14h ou quarta (16/12) às 15h?");
+  });
   it("file name and LinkedIn search", () => {
     expect(exportFilename("2026-12-11")).toBe("envios-2026-12-11.md");
     expect(linkedinSearch("Ana Lima", "Hospital X")).toBe("https://www.linkedin.com/search/results/people/?keywords=Ana%20Lima%20Hospital%20X");
