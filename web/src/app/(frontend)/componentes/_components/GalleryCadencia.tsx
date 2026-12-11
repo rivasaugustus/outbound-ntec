@@ -22,7 +22,7 @@ const T = (id: string, step: number, code: string, body: string, sectorId: strin
 });
 const templates = [
   T("d1", 1, "IN01", "Olá, [FIRST NAME]! Tudo bem?\n\nSou [NOME], [CONSULTOR] da Poli Júnior. Vi que você atua como [CARGO] [NA_EMPRESA] e queria trocar uma ideia rápida.", null, 3),
-  T("s1", 1, "IN01-3f9a2c1b", "Olá, [FIRST NAME]! [RAPPORT]\n\nNa saúde, [DOR_DO_SETOR] é comum. Podemos conversar na [DIA_SUGERIDO]?", "saude", 2),
+  T("s1", 1, "IN01-3f9a2c1b", "Olá, [FIRST NAME]!\n\nNa saúde, [DOR_DO_SETOR] é comum. Podemos conversar na [DIA_SUGERIDO]?", "saude", 2),
   T("d2", 2, "WT01", "[SAUDACAO], [FIRST NAME]! Aqui é [NOME], da Poli Júnior. Te mandei uma mensagem no LinkedIn; [OBRIGADO] pela atenção!"),
 ];
 const sectors = [{ id: "saude", label: "Saúde" }];

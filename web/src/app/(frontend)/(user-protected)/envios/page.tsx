@@ -5,8 +5,14 @@ import toast from "react-hot-toast";
 
 import { createResponse, createResumption, markSent, undoResponse, undoTouch, useQueue, type QueueItem } from "./actions/envios";
 import { discardContacts, restoreContacts, updateContact } from "@/frontend/(user-protected)/contatos/actions/contacts";
+import { useManualFields } from "./actions/useManualFields";
 import { longDay, manualKey, sentMessage } from "./_utils/envios";
+import { exportFilename, queueMarkdown } from "./_utils/export-md";
+import { downloadText } from "@/lib/download";
 import { ddmm } from "@/lib/date-only";
+
+import { Download, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import { ErrorState, LoadingState, Segmented, Stat, toastUndo } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
@@ -21,10 +27,11 @@ const small = (n: number) => <small className="text-[15px] font-semibold text-mu
 
 // Envios de hoje (B4a): the hunter's queue of the day, a past day's history or a future day's forecast.
 export default function EnviosPage() {
-  const { period } = useApp();
+  const { period, me } = useApp();
   const [date, setDate] = useState<string | null>(null);
   const queue = useQueue(date);
   const q = queue.data;
+  const fields = useManualFields(q?.mode === "today" ? q : null);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [sent, setSent] = useState<Set<string>>(new Set());
   const [reply, setReply] = useState<ReplyTarget | null>(null);
@@ -86,6 +93,12 @@ export default function EnviosPage() {
   });
 
   const today = q?.mode === "today" ? q : null;
+  const onExport = () => today && downloadText(exportFilename(today.date), queueMarkdown({ date: today.date, hunter: me.name, items: today.items, manual: fields.manual }), "text/markdown");
+  const exportButton = today && today.items.length > 0 && (
+    <Button variant="outline" size="sm" onClick={onExport} disabled={fields.loading} title={fields.loading ? "Lendo as agendas para o dia sugerido…" : undefined}>
+      <Download />{fields.loading ? "Lendo agendas…" : "Exportar .md"}
+    </Button>
+  );
   const stats = today ? <>
     <Stat emphasis="lead" value={<>{today.progress.done}{small(today.progress.total)}</>} label="envios feitos" />
     <Stat emphasis="alert" value={today.progress.late} label="atrasados" />
@@ -95,15 +108,18 @@ export default function EnviosPage() {
   return (
     <>
       <PageHeader sub={`NTec · ${q ? longDay(q.date) : ""}${period.week ? ` · S${String(period.week.number).padStart(2, "0")}` : ""}`} stats={stats}
-        actions={q && <DayNav today={q.today} date={q.date} onChange={setDate} />} />
+        actions={q && <div className="flex flex-wrap items-center gap-2">{exportButton}<DayNav today={q.today} date={q.date} onChange={setDate} /></div>} />
       {queue.error ? <ErrorState onRetry={refresh} />
         : !q ? <LoadingState rows={4} />
         : q.mode !== "today" ? <DaySummary q={q} onToday={() => setDate(null)} />
         : <>
+          {q.items.length > 0 && fields.issue && (
+            <p role="note" className="flex items-center gap-2 text-[13px] text-muted-foreground"><Info className="size-4" aria-hidden />Dia sugerido: {fields.issue}</p>
+          )}
           {q.items.length > 0 && <Segmented label="Visualização" value={view} onChange={setView} options={[{ value: "fila", label: "Fila" }, { value: "quadro", label: "Quadro" }]} />}
           {view === "quadro" && q.items.length > 0
-            ? <QueueBoard q={q} busy={busy} sent={sent} handlers={handlers} />
-            : <TodayQueue key={q.date} q={q} busy={busy} sent={sent} handlers={handlers} />}
+            ? <QueueBoard q={q} busy={busy} sent={sent} handlers={handlers} manual={fields.manual} />
+            : <TodayQueue key={q.date} q={q} busy={busy} sent={sent} handlers={handlers} fields={fields} />}
           <DoneToday done={q.doneToday} steps={q.steps} onUndo={(t) => undoing(() => undoTouch(t.touchId), `Envio de ${t.name} desfeito.`)()} />
         </>}
 

@@ -8,7 +8,7 @@ export function MessagePreview({ body, values, className }: { body: string; valu
   return <SegmentsPreview segments={renderSegments(body, values)} className={className} />;
 }
 
-/** Already rendered segments (e.g. `buildMessage(...).segments`, with the empty [RAPPORT] line gone). */
+/** Already rendered segments (e.g. `buildMessage(...).segments`, with retired variables already dropped). */
 export function SegmentsPreview({ segments, className }: { segments: Segment[]; className?: string }) {
   return (
     <div className={cn(box, className)}>

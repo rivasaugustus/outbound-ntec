@@ -17,12 +17,12 @@ export { reconcileCadence } from "./reconcile";
 // one select for the plan, the message and the card (company replaces planSelect's narrower one)
 const contactSelect = {
   ...planSelect.contact.select, ...messageContactSelect,
-  id: true, headline: true, phone: true,
+  id: true, headline: true, phone: true, linkedinUrl: true,
   persona: { select: { id: true, label: true } },
   personaSuggested: { select: { id: true, label: true } },
 } as const;
 
-type QueueContact = { id: string; name: string; jobTitle: string; headline: string; phone: string | null; noWhatsapp: boolean; company: { id: string; name: string; sector: string; subsector: string | null } | null; persona: { id: string; label: string } | null; personaConfirmed: boolean };
+type QueueContact = { id: string; name: string; jobTitle: string; headline: string; phone: string | null; linkedinUrl: string | null; noWhatsapp: boolean; company: { id: string; name: string; sector: string; subsector: string | null } | null; persona: { id: string; label: string } | null; personaConfirmed: boolean };
 /** `track` = every active step of the round (the card's cadence track and the reply dialog's "em qual toque"). */
 type QueueItem = { approachId: string; round: number; contact: QueueContact; track: Pick<StepPlan, "step" | "label" | "state" | "late" | "sentOn">[]; message?: ItemMessage } & NextTouch;
 
@@ -34,8 +34,8 @@ async function dueItems(memberId: string, date: Ymd, now: Date, withMessages = f
   const entries = rows.flatMap((a) => {
     const plan = pendingResumption(a) ? null : planOf(a, ctx);
     if (!plan?.nexts.length) return [];
-    const { id, name, jobTitle, headline, phone, noWhatsapp, company, persona, personaSuggested } = a.contact;
-    const contact: QueueContact = { id, name, jobTitle, headline, phone, noWhatsapp, company: company && { id: company.id, name: company.name, sector: company.sector.name, subsector: company.subsector?.name ?? null }, persona: persona ?? personaSuggested, personaConfirmed: !!persona };
+    const { id, name, jobTitle, headline, phone, linkedinUrl, noWhatsapp, company, persona, personaSuggested } = a.contact;
+    const contact: QueueContact = { id, name, jobTitle, headline, phone, linkedinUrl, noWhatsapp, company: company && { id: company.id, name: company.name, sector: company.sector.name, subsector: company.subsector?.name ?? null }, persona: persona ?? personaSuggested, personaConfirmed: !!persona };
     const track = plan.steps.map(({ step, label, state, late, sentOn }) => ({ step, label, state, late, sentOn }));
     return plan.nexts.map((next) => {
       const item: QueueItem = { approachId: a.id, round: a.currentRound, contact, track, ...next, ...(make && { message: make(a, next.step) }) };
