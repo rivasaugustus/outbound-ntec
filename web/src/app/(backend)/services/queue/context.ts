@@ -50,7 +50,7 @@ export const planSelect = {
   id: true, memberId: true, status: true, currentRound: true, cadenceStartOn: true, closeReason: true, companyProspectionId: true,
   // the lot (lib/outbound/lot.ts): its week's allocation gives the A/B variant of the contact's messages
   cycleId: true, companyProspection: { select: { weekId: true, prospectedOn: true } },
-  contact: { select: { noWhatsapp: true, personaId: true, personaSuggestedId: true, company: { select: { sectorId: true, subsectorId: true } } } },
+  contact: { select: { noWhatsapp: true, phone: true, personaId: true, personaSuggestedId: true, company: { select: { sectorId: true, subsectorId: true } } } },
   touches: { select: { id: true, step: true, round: true, sentOn: true, skipped: true, createdAt: true } },
   // rounds started by a retomada (roundStartOf) + the pending one, which pauses the cadence (A3c)
   resumptions: { where: { OR: [{ startedRound: { not: null } }, { resumedAt: null }] }, select: { id: true, resumeOn: true, startedRound: true, resumedAt: true } },
@@ -69,7 +69,7 @@ export function planOf(a: PlanApproach, ctx: CadenceContext): RoundPlan | null {
   const roundStart = roundStartOf(a, ctx.timezone);
   if (!roundStart) return null;
   return planRound({
-    steps: ctx.steps, round: a.currentRound, roundStart, noWhatsapp: a.contact.noWhatsapp, today: ctx.today, holidays: ctx.holidays,
+    steps: ctx.steps, round: a.currentRound, roundStart, noWhatsapp: a.contact.noWhatsapp, noPhone: !a.contact.phone?.trim(), today: ctx.today, holidays: ctx.holidays,
     touches: a.touches.map((t) => ({ step: t.step, round: t.round, sentOn: t.sentOn ? ymdOf(t.sentOn) : null, skipped: t.skipped, skippedOn: todayYmd(ctx.timezone, t.createdAt) })),
   });
 }

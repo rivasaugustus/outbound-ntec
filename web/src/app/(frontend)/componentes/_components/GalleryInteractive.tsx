@@ -28,7 +28,7 @@ export function GalleryInteractive() {
           <Field label="Nome" htmlFor="g-n" hint="Como aparece nas mensagens."><TextInput id="g-n" placeholder="Ana Ribeiro" /></Field>
           <Field label="E-mail" htmlFor="g-e" error="Use um e-mail @polijunior.com.br."><TextInput id="g-e" defaultValue="ana@gmail.com" aria-invalid /></Field>
           <Field label="Setor" htmlFor="g-s"><Select id="g-s"><option>Saúde</option><option>Varejo</option></Select></Field>
-          <Field label="WhatsApp"><Checkbox label="Sem WhatsApp (pula os toques de WhatsApp)" /></Field>
+          <Field label="WhatsApp"><Checkbox label="Sem WhatsApp (pula WhatsApp e ligação)" /></Field>
           <div className="md:col-span-2"><Field label="Observação" htmlFor="g-t"><Textarea id="g-t" rows={3} /></Field></div>
         </div>
       </Panel>
