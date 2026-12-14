@@ -1,9 +1,10 @@
 import { ddmm } from "@/lib/date-only";
 import { weekdayOf, type SlotDay } from "@/lib/outbound/slots";
 
-// [DIA_SUGERIDO] from the calendars (user decisions 2026-12-11): 2 options on different days, the
-// afternoon first (morning only when the afternoons are full), spread over the day's contacts so two
-// leads don't get the same time. Slots = free for the hunter and at least 1 CN (lib/outbound/slots).
+// [DIA_SUGERIDO] from the calendars (user decisions 2026-12-11): 2 options on different days, spread
+// over the day's contacts so two leads don't get the same time while there are slots. Afternoons only
+// (user decision 2026-12-14): once every free afternoon was handed out they repeat, and a morning is
+// suggested only when no afternoon is free at all. Slots = free for the hunter and at least 1 CN (lib/outbound/slots).
 // Today is left out: the message goes out today, the meeting is from the next business day on.
 
 export const AFTERNOON_FROM = 13;
@@ -16,11 +17,12 @@ function interleave(days: PoolSlot[][]): PoolSlot[] {
   return out;
 }
 
-/** Slots to hand out, in order: afternoons (interleaved by day), then mornings. */
+/** Slots to hand out, interleaved by day: the free afternoons; the mornings only when no afternoon is free. */
 export function suggestionPool(days: SlotDay[], today: string): PoolSlot[] {
   const future = days.filter((d) => d.ymd > today);
   const part = (pm: boolean) => interleave(future.map((d) => d.slots.filter((s) => (s.hour >= AFTERNOON_FROM) === pm).map((s) => ({ ymd: d.ymd, hour: s.hour }))));
-  return [...part(true), ...part(false)];
+  const afternoons = part(true);
+  return afternoons.length ? afternoons : part(false);
 }
 
 const label = (s: PoolSlot) => `${weekdayOf(s.ymd)} (${ddmm(s.ymd)}) às ${s.hour}h`;
@@ -33,8 +35,9 @@ export function suggestionText(slots: PoolSlot[]): string {
 }
 
 /**
- * The pool cut into pairs in order: each slot goes with the first later free slot on another day
- * (it can be a morning one); the same day only when no other day has a slot left; a lone slot alone.
+ * The pool cut into pairs in order: each slot goes with the first later free slot on another day;
+ * the same day only when no other day has a slot left. A slot left over at the end goes with the
+ * first slot of another day again (a repeat beats a lone option); alone only if the pool has one slot.
  */
 export function suggestionPairs(pool: PoolSlot[]): PoolSlot[][] {
   const used = new Set<number>();
@@ -46,6 +49,7 @@ export function suggestionPairs(pool: PoolSlot[]): PoolSlot[][] {
     let j = pool.findIndex((o, k) => free(k) && o.ymd !== s.ymd);
     if (j < 0) j = pool.findIndex((_, k) => free(k));
     if (j >= 0) used.add(j);
+    else j = [pool.findIndex((o) => o.ymd !== s.ymd), pool.findIndex((_, k) => k !== i)].find((k) => k >= 0) ?? -1;
     pairs.push(j >= 0 ? [s, pool[j]] : [s]);
   });
   return pairs;

@@ -32,12 +32,13 @@ test('calendário: agendas, free slots, choosing slots changes the text', async 
   await expect(sec.getByLabel('Calendário sem agenda')).toContainText('Sua agenda do Google ainda não está liberada')
 })
 
-test('envios: [DIA_SUGERIDO] comes from the calendars (afternoon first, spread over contacts); "Sugerir outro horário" and editing still work', async ({ page }) => {
+test('envios: [DIA_SUGERIDO] comes from the calendars (afternoons only while one is free, spread over contacts); "Sugerir outro horário" and editing still work', async ({ page }) => {
   await page.route('**/api/calendar/availability', (r) => r.fulfill({ json: SAMPLE_AVAILABILITY }))
   await page.goto('/componentes')
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Envios de hoje', exact: true }) })
   const carla = panel.getByRole('article', { name: 'Carla Nunes' })
-  // today (15/12) is left out; the 2 contacts done today already took the first pairs, so Carla gets the 4th
+  // today (15/12) is left out; only afternoons (21/12 14h, 28/12 15h and 16h → 2 pairs, the leftover 16h
+  // pairs with 21/12 again); the 2 contacts done today + the one before took 3, so Carla wraps to the 2nd
   await expect(async () => {
     // the queue opens on the tab with late touches (LinkedIn); Carla is in WhatsApp 1
     await panel.getByRole('tab', { name: /^WhatsApp 1/ }).click()
@@ -45,7 +46,7 @@ test('envios: [DIA_SUGERIDO] comes from the calendars (afternoon first, spread o
   }).toPass({ timeout: 15000 })
   await carla.getByRole('button', { name: 'Ver mensagem' }).click()
   const day = carla.getByRole('textbox', { name: 'Dia sugerido' })
-  await expect(day).toHaveValue('terça (22/12) às 10h ou quinta (24/12) às 9h')
+  await expect(day).toHaveValue('segunda (21/12) às 14h ou segunda (28/12) às 16h')
   await carla.getByRole('button', { name: 'Sugerir outro horário' }).click()
   await expect(day).toHaveValue('segunda (21/12) às 14h ou segunda (28/12) às 15h')
   await day.fill('terça (22/12) às 15h')
