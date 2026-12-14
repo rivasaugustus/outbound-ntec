@@ -83,7 +83,7 @@ export default function EnviosPage() {
   const onNoWhatsapp = (i: QueueItem) => withBusy(i.approachId, async () => {
     await updateContact(i.approachId, { noWhatsapp: true });
     await refresh();
-    toastUndo(`Toques de WhatsApp de ${firstName(i)} pulados. Não contam como pendentes.`, undoing(() => updateContact(i.approachId, { noWhatsapp: false }), "Desfeito."));
+    toastUndo(`WhatsApp e ligação de ${firstName(i)} pulados. Não contam como pendentes.`, undoing(() => updateContact(i.approachId, { noWhatsapp: false }), "Desfeito."));
   });
   const onDiscard = (i: QueueItem) => withBusy(i.approachId, async () => {
     const { discarded } = await discardContacts([i.approachId]);

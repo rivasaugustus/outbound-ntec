@@ -13,6 +13,8 @@ import type { Channel } from "@/generated/prisma/enums";
 //   WhatsApp never holds the main track back. The round finishes when both tracks are done.
 // - "Sem WhatsApp": WhatsApp steps don't apply and are not pending (B11). They are computed, not
 //   stored, so the flag can be undone.
+// - Call steps (B11b, user decision 2026-12-13) don't apply without a phone or with "sem WhatsApp";
+//   otherwise they are main-track steps (late when past their day, the next main step waits).
 
 export type Ymd = string;
 export type Holidays = ReadonlySet<Ymd>;
@@ -56,7 +58,12 @@ export function addBusinessDays(ymd: Ymd, days: number, holidays: Holidays = NON
   return cur;
 }
 
-export const stepApplies = (s: Pick<StepDef, "channel">, noWhatsapp: boolean) => !(noWhatsapp && s.channel === "WHATSAPP");
+/** `noPhone` = the contact has no phone (call steps only; left out = it has one). */
+export function stepApplies(s: Pick<StepDef, "channel">, noWhatsapp: boolean, noPhone = false): boolean {
+  if (s.channel === "WHATSAPP") return !noWhatsapp;
+  if (s.channel === "CALL") return !noWhatsapp && !noPhone;
+  return true;
+}
 
 export const isWhatsappTrack = (s: Pick<StepDef, "channel">) => s.channel === "WHATSAPP";
 
@@ -66,8 +73,8 @@ export const isWhatsappTrack = (s: Pick<StepDef, "channel">) => s.channel === "W
  * `roundStart` = the day the round started (round 1: `approach.cadenceStartOn`; later rounds: the
  * resumption day, A3c). `today` decides "late".
  */
-export function planRound({ steps, touches, round, roundStart, noWhatsapp, today, holidays = NONE }: {
-  steps: StepDef[]; touches: TouchFact[]; round: number; roundStart: Ymd; noWhatsapp: boolean; today: Ymd; holidays?: Holidays;
+export function planRound({ steps, touches, round, roundStart, noWhatsapp, noPhone = false, today, holidays = NONE }: {
+  steps: StepDef[]; touches: TouchFact[]; round: number; roundStart: Ymd; noWhatsapp: boolean; noPhone?: boolean; today: Ymd; holidays?: Holidays;
 }): RoundPlan {
   const done = new Map(touches.filter((t) => t.round === round).map((t) => [t.step, t]));
   const ordered = [...steps].filter((x) => x.active).sort((a, b) => a.step - b.step);
@@ -94,7 +101,7 @@ export function planRound({ steps, touches, round, roundStart, noWhatsapp, today
     } else if (t?.skipped) {
       out.push({ ...head, state: "skipped", sentOn: null, late: false });
       reach.push({ day: t.skippedOn ?? plannedOn, done: true });
-    } else if (!stepApplies(s, noWhatsapp)) {
+    } else if (!stepApplies(s, noWhatsapp, noPhone)) {
       out.push({ ...head, state: "not_applicable", sentOn: null, late: false });
       reach.push({ day: plannedOn, done: true });
     } else if (!open[track] && anchorDone) {
