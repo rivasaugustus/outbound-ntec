@@ -1,7 +1,7 @@
 'use client';
 
 import type { AtItem } from "../actions/ats";
-import { cnOf, dayOf, hunterOf, meetingOf, prospectOf, wasLabel } from "../_utils/ats";
+import { cnOf, dayOf, hunterOf, meetingOf, prospectOf, SOURCE_LABEL, wasLabel } from "../_utils/ats";
 
 import { GitMerge } from "lucide-react";
 import { AtStatusBadge, Badge, DataTable, type Column } from "@/components/app/ui";
@@ -30,7 +30,8 @@ export function AtsTable({ items, showHunter, onOpen }: { items: AtItem[]; showH
     { key: "cn", header: "CN", cell: cnOf },
     { key: "status", header: "Status", cell: (a) => <AtStatusBadge status={a.status} /> },
     { key: "stage", header: "Etapa no Pipedrive", className: "text-[13px]", cell: (a) => a.stageName ?? <span className="text-subtle">—</span> },
-    { key: "queue", header: <span className="sr-only">Conciliação</span>, cell: (a) => (a.inQueue ? <Badge tone="warn"><GitMerge aria-hidden />Na fila de conciliação</Badge> : null) },
+    { key: "queue", header: <span className="sr-only">Conciliação</span>, cell: (a) => (a.inQueue ? <Badge tone="warn"><GitMerge aria-hidden />Na fila de conciliação</Badge>
+      : a.externalSource ? <Badge tone="outline">{SOURCE_LABEL[a.externalSource]}</Badge> : null) },
   ];
   return <DataTable rows={items} columns={columns} rowId={(a) => a.id} rowLabel={(a) => prospectOf(a).name} onRowClick={onOpen} />;
 }

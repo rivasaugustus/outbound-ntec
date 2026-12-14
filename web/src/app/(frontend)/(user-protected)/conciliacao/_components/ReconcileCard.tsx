@@ -1,10 +1,11 @@
 'use client';
 
+import type { AtSource } from "@/generated/prisma/enums";
 import type { Candidate, QueueItem } from "../actions/reconciliation";
 import { levelTone, sentAs } from "../_utils/reconciliation";
 import { dayOf, meetingOf } from "@/frontend/(user-protected)/ats/_utils/ats";
 
-import { Link2, Search } from "lucide-react";
+import { Link2, Mail, Search, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ApproachStatusBadge, Badge, Select } from "@/components/app/ui";
 
@@ -12,6 +13,7 @@ export type ReconcileHandlers = {
   onLink: (at: QueueItem, c: Candidate) => void;
   onSearch: (at: QueueItem) => void;
   onSetHunter: (at: QueueItem, memberId: string) => void;
+  onMarkExternal: (at: QueueItem, source: AtSource) => void;
 };
 
 /** One AT of the queue (prototype 5.9): what the card says, the hunter, similar approaches. */
@@ -62,6 +64,17 @@ export function ReconcileCard({ at, hunters, busy, handlers }: {
           </div>
         ))}
         <div><Button variant="ghost" size="sm" disabled={busy} onClick={() => handlers.onSearch(at)}><Search aria-hidden />Escolher outra abordagem</Button></div>
+      </div>
+      {/* B16a: booked outside the cadence, so there is no approach to link */}
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3 text-[13px]">
+        <span className="text-muted-foreground">Não veio da cadência?</span>
+        <Button variant="secondary" size="sm" disabled={busy || !at.hunter} onClick={() => handlers.onMarkExternal(at, "REFERRAL")} aria-label={`Marcar AT de ${title} como indicação`}>
+          <UserPlus aria-hidden />Indicação
+        </Button>
+        <Button variant="secondary" size="sm" disabled={busy || !at.hunter} onClick={() => handlers.onMarkExternal(at, "EMAIL")} aria-label={`Marcar AT de ${title} como marcada por e-mail`}>
+          <Mail aria-hidden />Marcada por e-mail
+        </Button>
+        {!at.hunter && <span className="text-xs text-warn-text">Defina o hunter antes: a AT conta para ele.</span>}
       </div>
     </section>
   );

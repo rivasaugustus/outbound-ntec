@@ -8,7 +8,7 @@ vi.mock("@/backend/services/db", () => {
 });
 
 import prisma from "@/backend/services/db";
-import { countReconciliation, getAt, listAts, reconcileAt, setAtHunter } from "@/backend/services/ats";
+import { countReconciliation, getAt, listAts, markAtExternal, reconcileAt, setAtHunter } from "@/backend/services/ats";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const D = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`);
@@ -46,7 +46,7 @@ describe("reconciliation (B16)", () => {
     await expect(reconcileAt("at1", "ap1", "lo", NOW)).rejects.toMatchObject({ status: 409 });
     db.at.updateMany.mockResolvedValue({ count: 0 });
     db.at.findUnique.mockResolvedValue({ id: "at1" });
-    await expect(reconcileAt("at1", "ap1", "lo", NOW)).rejects.toMatchObject({ status: 409, message: "Esta AT já está vinculada" });
+    await expect(reconcileAt("at1", "ap1", "lo", NOW)).rejects.toMatchObject({ status: 409, message: "Esta AT já saiu da fila de conciliação" });
   });
   it("set hunter: queue only", async () => {
     db.at.updateMany.mockResolvedValue({ count: 1 });
@@ -54,6 +54,21 @@ describe("reconciliation (B16)", () => {
     db.at.updateMany.mockResolvedValue({ count: 0 });
     db.at.findUnique.mockResolvedValue({ id: "at1" });
     await expect(setAtHunter("at1", "mari")).rejects.toMatchObject({ status: 409 });
+  });
+  it("indicação / e-mail (B16a): leaves the queue without an approach, only with a hunter", async () => {
+    db.at.updateMany.mockResolvedValue({ count: 1 });
+    expect(await markAtExternal("at1", "REFERRAL", "lo", NOW)).toEqual({ id: "at1", externalSource: "REFERRAL" });
+    expect(db.at.updateMany).toHaveBeenLastCalledWith({
+      where: { id: "at1", approachId: null, externalSource: null, hunterId: { not: null } },
+      data: { externalSource: "REFERRAL", reconciledAt: NOW, reconciledById: "lo" },
+    });
+    db.at.updateMany.mockResolvedValue({ count: 0 });
+    db.at.findUnique.mockResolvedValue({ hunterId: null, approachId: null, externalSource: null });
+    await expect(markAtExternal("at1", "EMAIL", "lo", NOW)).rejects.toMatchObject({ status: 400, message: "Defina o hunter antes: a AT conta para ele" });
+    db.at.findUnique.mockResolvedValue({ hunterId: "mari", approachId: null, externalSource: "EMAIL" });
+    await expect(markAtExternal("at1", "REFERRAL", "lo", NOW)).rejects.toMatchObject({ status: 409 });
+    db.at.findUnique.mockResolvedValue(null);
+    await expect(markAtExternal("at1", "REFERRAL", "lo", NOW)).rejects.toMatchObject({ status: 404 });
   });
 });
 
@@ -64,7 +79,7 @@ describe("list and detail scope", () => {
     expect(db.at.findMany.mock.calls[0][0].where).toEqual({ hunterId: "mari" });
     await expect(listAts({ memberId: "bia" }, { memberId: "mari", leader: false })).rejects.toMatchObject({ status: 403 });
     await listAts({ memberId: "bia", queue: true, status: "NO_SHOW" }, { memberId: "lo", leader: true });
-    expect(db.at.findMany.mock.calls[1][0].where).toEqual({ hunterId: "bia", approachId: null, status: "NO_SHOW" });
+    expect(db.at.findMany.mock.calls[1][0].where).toEqual({ hunterId: "bia", approachId: null, externalSource: null, status: "NO_SHOW" });
     db.at.findUnique.mockResolvedValue({ id: "at1", hunter: { id: "bia", displayName: "Bia" }, approachId: "x", _count: { events: 0 }, events: [], pipedriveActivities: [] });
     await expect(getAt("at1", { memberId: "mari", leader: false })).rejects.toMatchObject({ status: 403 });
   });
@@ -127,5 +142,5 @@ describe("listAts meeting (CN agenda, B6c)", () => {
 it("queue count: ATs without an approach", async () => {
   db.at.count.mockResolvedValue(3);
   expect(await countReconciliation()).toEqual({ total: 3 });
-  expect(db.at.count).toHaveBeenCalledWith({ where: { approachId: null } });
+  expect(db.at.count).toHaveBeenCalledWith({ where: { approachId: null, externalSource: null } });
 });

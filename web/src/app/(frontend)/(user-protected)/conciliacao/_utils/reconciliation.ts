@@ -14,6 +14,12 @@ export function confirmText(at: Pick<QueueItem, "prospectNameRaw" | "companyName
   return `A AT de ${sentAs(at)} passa a ser da abordagem de ${c.contactName}${c.companyName ? ` (${c.companyName})` : ""}, do hunter ${c.hunter}. A abordagem vai para "AT marcada" e, se a rodada não tinha resposta, ganha uma resposta positiva. Não dá para desfazer pela plataforma.`;
 }
 
+/** Confirm text of "Indicação" / "Marcada por e-mail" (B16a): it leaves the queue and counts for the hunter. */
+export function externalText(at: Pick<QueueItem, "prospectNameRaw" | "companyNameRaw" | "hunter">, source: "REFERRAL" | "EMAIL") {
+  const how = source === "REFERRAL" ? "veio de indicação" : "foi marcada por e-mail";
+  return `A AT de ${sentAs(at)} ${how}, fora da cadência da plataforma. Ela sai da fila sem abordagem e continua contando para ${at.hunter?.displayName ?? "o hunter"} (ATs da semana e Competição). Não dá para desfazer pela plataforma.`;
+}
+
 /** Hunters to choose for "Definir hunter": active people with a prospecting role, by name. */
 export function hunterOptions(people: { id: string; displayName: string; active: boolean; roles: string[] }[]) {
   return people.filter((p) => p.active && p.roles.some((r) => r === "HUNTER" || r === "INGRESSANTE"))
