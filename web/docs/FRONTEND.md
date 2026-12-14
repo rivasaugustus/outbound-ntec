@@ -14,3 +14,8 @@ A pasta que chama rotas do back deve se chamar actions para evitar redundâncias
 #### Ordem de importação
 - hooks -> funções auxiliares -> types
 - ícones/css -> componentes gerais -> componentes específicos (daquele domínio)
+## Erros de render (plano 003)
+
+- `(user-protected)/error.tsx` é o fallback de qualquer página logada: o menu continua, a mensagem do erro aparece e o erro é enviado para `/api/client-errors`. `app/global-error.tsx` cobre o root layout.
+- Para isolar uma parte da tela, use `<ErrorBoundary where="pagina:parte" resetKey={dados} fallback={(e, reset) => …}>` (`@/components/app/ErrorBoundary`). Em Envios, cada card tem o seu (`BrokenCard`), assim como a fila inteira, a tabela de Contatos e a ficha do contato.
+- Um cálculo feito em `useMemo`/`useEffect` fora de um boundary (como a sugestão da agenda) tem `try/catch` e chama `reportClientError`.

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAvailability } from "../../calendario/actions/calendario";
 import { calendarIssue } from "../../calendario/_utils/calendario";
-import { assignSuggestions, suggestionPool } from "@/lib/outbound/suggested-day";
+import { assignSuggestions, suggestionPairs, suggestionPool, suggestionText, type PoolSlot } from "@/lib/outbound/suggested-day";
+import { reportClientError } from "@/lib/report-client-error";
 import type { Values } from "@/lib/outbound/message";
 import type { QueueToday } from "./envios";
 
@@ -25,7 +26,18 @@ export function useManualFields(q: QueueToday | null) {
   const a = availability.data;
   const [manual, setManual] = useState<Record<string, Values>>({});
   const cursor = useRef<number | null>(null);
-  const pool = useMemo(() => (a && !calendarIssue(a, true) ? suggestionPool(a.days, a.today) : []), [a]);
+  // calendar data comes from Google: a surprise in it must cost the suggestion, never the page (plan 003).
+  // Every pair's text is built once here, so the effect and "Sugerir da agenda" below can't throw.
+  const { pool, broken } = useMemo(() => {
+    try {
+      const p = a && !calendarIssue(a, true) ? suggestionPool(a.days, a.today) : [];
+      suggestionPairs(p).forEach(suggestionText);
+      return { pool: p, broken: false };
+    } catch (e) {
+      reportClientError(e, "boundary", { where: "envios:suggestion-pool" });
+      return { pool: [] as PoolSlot[], broken: true };
+    }
+  }, [a]);
 
   useEffect(() => {
     if (!q || !pool.length) return;
@@ -57,6 +69,6 @@ export function useManualFields(q: QueueToday | null) {
     /** Still reading the calendars (export waits for it). */
     loading: !!q && !a && !availability.error,
     /** Why there is no suggestion (calendar not authorized, no CN…), shown as a notice. */
-    issue: availability.error ? "Não deu para ler as agendas: preencha o dia sugerido à mão." : a ? calendarIssue(a, true) ?? (pool.length ? null : "Nenhum horário livre com CN nos próximos 10 dias úteis.") : null,
+    issue: broken ? "Não deu para montar a sugestão da agenda: preencha o dia sugerido à mão." : availability.error ? "Não deu para ler as agendas: preencha o dia sugerido à mão." : a ? calendarIssue(a, true) ?? (pool.length ? null : "Nenhum horário livre com CN nos próximos 10 dias úteis.") : null,
   };
 }

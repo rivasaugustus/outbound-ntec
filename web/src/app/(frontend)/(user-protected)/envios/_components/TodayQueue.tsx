@@ -10,6 +10,8 @@ import { whatsappLink } from "@/lib/outbound/message";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState, PillTabs } from "@/components/app/ui";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
+import { BrokenCard } from "./BrokenCard";
 import { QueueCard } from "./QueueCard";
 
 const PAGE = 50;
@@ -60,17 +62,11 @@ export function TodayQueue({ q, busy, sent, handlers, fields }: { q: QueueToday;
       )}
       {list.length === 0
         ? <EmptyState icon={CircleCheck} title={`Nada em ${tabs.find((t) => t.step === current)?.label ?? "este passo"} para hoje`} text="Os próximos toques deste passo aparecem aqui no dia previsto." />
-        : list.slice(0, shown).map((i) => {
-          const key = manualKey(i);
-          const composed = compose(i, fields.manual[i.approachId]);
-          return (
-            <QueueCard key={key} item={i} composed={composed} manual={fields.manual[i.approachId] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)} sent={sent.has(key)}
-              whatsapp={i.channel === "WHATSAPP" ? whatsappLink(i.contact.phone, composed?.text ?? "") : null}
-              onManual={(v, value) => fields.onManual(i.approachId, v, value)} onSuggest={() => fields.suggestAgain(i.approachId)} suggestIssue={fields.issue}
-              onToggle={() => toggle(key)} onCopy={() => composed && handlers.onCopy(i, composed.text)}
-              onSent={() => handlers.onSent(i)} onReplied={() => handlers.onReplied(i)} onMore={() => handlers.onMore(i)} onFix={() => handlers.onFix(i)} />
-          );
-        })}
+        : list.slice(0, shown).map((i) => (
+          <ErrorBoundary key={manualKey(i)} where="envios:card" resetKey={i} fallback={(e) => <BrokenCard item={i} error={e} onFix={() => handlers.onFix(i)} />}>
+            <QueueEntry item={i} busy={busy} sent={sent} handlers={handlers} fields={fields} open={open.has(manualKey(i))} onToggle={() => toggle(manualKey(i))} />
+          </ErrorBoundary>
+        ))}
       {list.length > 0 && (
         <div className="flex items-center justify-between text-[13px] text-muted-foreground">
           <span>Mostrando {Math.min(shown, list.length)} de {list.length}</span>
@@ -78,5 +74,20 @@ export function TodayQueue({ q, busy, sent, handlers, fields }: { q: QueueToday;
         </div>
       )}
     </section>
+  );
+}
+
+/** One card; the message is composed here so a failure stays inside the card's boundary. */
+function QueueEntry({ item: i, busy, sent, handlers, fields, open, onToggle }: {
+  item: QueueItem; busy: Set<string>; sent: Set<string>; handlers: CardHandlers; fields: ManualFields; open: boolean; onToggle: () => void;
+}) {
+  const key = manualKey(i);
+  const composed = compose(i, fields.manual[i.approachId]);
+  return (
+    <QueueCard item={i} composed={composed} manual={fields.manual[i.approachId] ?? {}} open={open} busy={busy.has(i.approachId)} sent={sent.has(key)}
+      whatsapp={i.channel === "WHATSAPP" ? whatsappLink(i.contact.phone, composed?.text ?? "") : null}
+      onManual={(v, value) => fields.onManual(i.approachId, v, value)} onSuggest={() => fields.suggestAgain(i.approachId)} suggestIssue={fields.issue}
+      onToggle={onToggle} onCopy={() => composed && handlers.onCopy(i, composed.text)}
+      onSent={() => handlers.onSent(i)} onReplied={() => handlers.onReplied(i)} onMore={() => handlers.onMore(i)} onFix={() => handlers.onFix(i)} />
   );
 }
