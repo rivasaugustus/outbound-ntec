@@ -14,7 +14,7 @@ import { importNewCards } from "@/backend/services/pipedrive/import";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const NOW = new Date("2026-12-15T14:00:00Z");
-const SINCE = new Date("2026-12-14T15:00:00Z");
+const SINCE = new Date("2026-12-14T15:00:00.465Z");
 const card = (id: number, o: object = {}) => ({
   id, title: "Acme - Maria Souza", pipeline_id: 6, stage_id: 108, status: "open", add_time: "2026-12-15T13:20:00Z", update_time: "2026-12-15T13:22:00Z",
   person_id: 11, org_id: 22, label_ids: [34], custom_fields: { C: 28, H: 659 }, ...o,
@@ -55,7 +55,7 @@ describe("importNewCards", () => {
   it("creates the AT from a new outbound card, with its BOOKED event and tasks, and links the approach", async () => {
     pipedrive([card(1)], { 1: [AT_TASK, TP1] });
     expect(await importNewCards({}, NOW)).toEqual({ created: [1], waiting: [], errors: [] });
-    expect(fetchMock.mock.calls[0][0]).toContain(`updated_since=${encodeURIComponent(SINCE.toISOString())}`);
+    expect(fetchMock.mock.calls[0][0]).toContain(`updated_since=${encodeURIComponent("2026-12-14T15:00:00Z")}`);
     expect(db.at.create.mock.calls[0][0].data).toMatchObject({
       origin: "PIPEDRIVE_SYNC", status: "SCHEDULED", bookedAt: new Date("2026-12-15T13:20:00Z"), scheduledCurrent: new Date("2026-12-18T13:30:00Z"),
       hunterId: "joao", hunterRaw: "joao.silva", cycleId: "c1", prospectNameRaw: "Maria Souza", companyNameRaw: "Acme", channelRaw: "LinkedIn",

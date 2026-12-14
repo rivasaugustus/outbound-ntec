@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { approachStateOf, archiveIfHackathon, responseOf, touchesOf, type OldContact } from "../../../scripts/etl-from-old/lib/prospection";
+import { approachStateOf, archiveIfHackathon, responseOf, startWaitingWithCompany, touchesOf, type OldContact } from "../../../scripts/etl-from-old/lib/prospection";
 import type { StepDef } from "../../../src/lib/outbound/cadence";
 
 const steps: StepDef[] = [
@@ -100,5 +100,18 @@ describe("ETL prospection: touches", () => {
   it("skips holidays when planning", () => {
     const { touches } = touchesOf(c({ step1Date: "2026-11-19", sent: ["2026-11-19", "2026-11-23", null, null, null] }), steps, new Set(["2026-11-20"]));
     expect(touches[1]).toMatchObject({ plannedOn: "2026-11-23", isLate: false });
+  });
+});
+
+describe("startWaitingWithCompany (old 'aguardando' was already in the LinkedIn 1 queue)", () => {
+  const W = { status: "WAITING" as const, closeReason: null, flags: [] };
+  it("a waiting contact of the hunter's company starts on the load day", () => {
+    expect(startWaitingWithCompany(W, null, true, "2026-12-14")).toEqual({ state: { ...W, status: "IN_CADENCE" }, start: "2026-12-14" });
+  });
+  it("without the hunter's company, with a start, or not waiting: unchanged", () => {
+    expect(startWaitingWithCompany(W, null, false, "2026-12-14")).toEqual({ state: W, start: null });
+    expect(startWaitingWithCompany(W, "2026-12-01", true, "2026-12-14")).toEqual({ state: W, start: "2026-12-01" });
+    const done = { status: "DONE" as const, closeReason: "CLOSED_BY_HUNTER" as const, flags: [] };
+    expect(startWaitingWithCompany(done, null, true, "2026-12-14").state).toBe(done);
   });
 });

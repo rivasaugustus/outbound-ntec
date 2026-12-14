@@ -386,6 +386,7 @@ criado: 2026-11-29
 - **B15.** Teste A/B: em algumas semanas, uma dupla de hunters roda cadências com **mensagens diferentes**, com a mesma estrutura. As métricas que decidem são a **taxa de resposta**, as **respostas positivas** e as **ATs** (R8).
 
 **AT e funil**
+- **Início da cadência (decisão 2026-12-14):** uma abordagem "Aguardando início" começa a cadência no dia em que o contato passa a ter uma empresa do próprio hunter, não bloqueada para ele. Isso vale na importação, ao salvar o contato em Contatos (mesmo sem trocar a empresa) e na carga do app antigo. Sem empresa do hunter, ela continua aguardando. Código: `services/contacts/start.ts` (`startIfReady`).
 - **B16.** A AT chega pelo card do Pipedrive com **nome + empresa** (título "{Empresa} - {Prospect}"; até 2026-12-14, pela skill). Quando não dá para identificar o contato, ela vai para uma **fila de conciliação do LO**.
 - **B17.** A AT conta na **semana em que foi marcada** (registrada). O reagendamento **não conta de novo**. Cancelamento e no-show **continuam contando** na semana, mas na pontuação e nas métricas de avanço valem **menos** que uma AT realizada (R10).
 - **B17a.** A AT marcada pelo hunter = "AT Diagnóstico Marcada" no Pipedrive (R11). **Toda AT tem um hunter**: o mesmo que fez a abordagem e registrou a AT. Não existe AT sem hunter (R12).
