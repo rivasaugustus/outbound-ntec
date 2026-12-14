@@ -121,6 +121,17 @@ export function firstStepMessage(marked: number, skipped: number, step: string |
   return skipped && marked ? `${base} ${skipped} ${skipped === 1 ? "ignorado" : "ignorados"} (já passaram de ${name} ou não estão em cadência).` : base;
 }
 
+/** Toast after "Iniciar cadência": how many started and why the others stayed out. */
+export function startCadenceMessage(r: { started: number; noCompany: number; blocked: number; skipped: number }): string {
+  const base = r.started ? `Cadência iniciada hoje em ${r.started} ${r.started === 1 ? "contato" : "contatos"}.` : "Nenhuma cadência iniciada.";
+  const out = [
+    r.noCompany ? `${r.noCompany} sem empresa sua (defina a empresa no contato)` : "",
+    r.blocked ? `${r.blocked} com empresa bloqueada` : "",
+    r.skipped ? `${r.skipped} fora de "Aguardando início"` : "",
+  ].filter(Boolean);
+  return out.length ? `${base} Ficaram de fora: ${out.join("; ")}.` : base;
+}
+
 /** Toast after discarding. */
 export function discardMessage(discarded: number, skipped: number): string {
   const base = discarded ? `${discarded} ${discarded === 1 ? "contato descartado" : "contatos descartados"}. Eles saem da fila.` : "Nenhum contato descartado.";

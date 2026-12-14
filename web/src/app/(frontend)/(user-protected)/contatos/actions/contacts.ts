@@ -51,6 +51,8 @@ export const useContactDetail = (approachId: string | null) => useSWR<ContactDet
 export const updateContact = (approachId: string, data: ContactPatch) => api.patch<ContactDetail>(`/api/contacts/${approachId}`, data);
 export const discardContacts = (approachIds: string[]) => api.post<{ discarded: string[]; skipped: number }>("/api/contacts/discard", { approachIds });
 export const markFirstTouchSent = (approachIds: string[]) => api.post<{ marked: string[]; skipped: number; step: string | null }>("/api/touches/first-step", { approachIds });
+export type StartCadenceResult = { started: number; noCompany: number; blocked: number; skipped: number };
+export const startCadence = (approachIds: string[]) => api.post<StartCadenceResult>("/api/contacts/start-cadence", { approachIds });
 export const restoreContacts = (approachIds: string[]) => api.post<{ restored: number }>("/api/contacts/restore", { approachIds });
 
 /** Companies the approach's hunter may give a contact (their prospections), for the drawer. */

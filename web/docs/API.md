@@ -153,6 +153,7 @@ Uma linha por abordagem (contato × hunter × ciclo). Hunter vê só as suas; li
 | PATCH | `/api/contacts/:approachId` | `name`, `jobTitle`, `phone`, `companyId` (do hunter e não bloqueada; num contato "sem empresa" começa a cadência hoje), `personaId` (`null` volta a "sugerida"), `noWhatsapp` |
 | POST | `/api/contacts/discard` | `{ approachIds }`: sai da fila (status `DISCARDED`) |
 | POST | `/api/contacts/restore` | `{ approachIds }`: desfaz o descarte |
+| POST | `/api/contacts/start-cadence` | `{ approachIds }`: contatos em "Aguardando início" que já têm empresa começam a cadência hoje (liga a prospecção do hunter). Devolve `{ started, noCompany, blocked, skipped }` |
 
 ### Envios, respostas, retomadas e conversas (A3)
 Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor da cadência em `lib/outbound/cadence.ts`; mensagem em `lib/outbound/message.ts`. Uma retomada pendente tira o contato da fila de envios até ser resolvida.

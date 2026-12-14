@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, firstStepMessage, formOf, replyTrack, selectAllLabel, selectionLabel, timelineEvents, trackSteps, type StepDef,
+  EMPTY_FILTERS, contactPatch, contactsQuery, discardMessage, firstStepMessage, formOf, replyTrack, selectAllLabel, selectionLabel, startCadenceMessage, timelineEvents, trackSteps, type StepDef,
 } from "@/frontend/(user-protected)/contatos/_utils/contacts";
 
 const steps: StepDef[] = [
@@ -130,3 +130,11 @@ describe("cadence track: call step", () => {
   });
 });
 
+describe("startCadenceMessage", () => {
+  it("says how many started and why the others stayed out", () => {
+    expect(startCadenceMessage({ started: 2, noCompany: 0, blocked: 0, skipped: 0 })).toBe("Cadência iniciada hoje em 2 contatos.");
+    expect(startCadenceMessage({ started: 1, noCompany: 1, blocked: 1, skipped: 3 })).toBe(
+      'Cadência iniciada hoje em 1 contato. Ficaram de fora: 1 sem empresa sua (defina a empresa no contato); 1 com empresa bloqueada; 3 fora de "Aguardando início".');
+    expect(startCadenceMessage({ started: 0, noCompany: 0, blocked: 0, skipped: 1 })).toBe('Nenhuma cadência iniciada. Ficaram de fora: 1 fora de "Aguardando início".');
+  });
+});

@@ -8,7 +8,7 @@ vi.mock("@/backend/services/db", () => {
 });
 
 import prisma from "@/backend/services/db";
-import { discardContacts, getContactDetail, listContacts, restoreContacts, updateContact } from "@/backend/services/contacts";
+import { discardContacts, getContactDetail, listContacts, restoreContacts, startCadence, updateContact } from "@/backend/services/contacts";
 import { scopeWhere, toItem } from "@/backend/services/contacts/list";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
@@ -218,5 +218,43 @@ describe("discard / restore", () => {
   it("404 when an id doesn't exist", async () => {
     db.approach.findMany.mockResolvedValue([]);
     await expect(discardContacts(["a"], hunter)).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("startCadence (migrated 'aguardando' with a company)", () => {
+  const NOW = new Date("2026-12-15T02:00:00Z"); // still 14/12 in São Paulo
+  const TODAY = new Date("2026-12-14T00:00:00.000Z");
+  const waiting = (id: string, companyId: string | null, companyProspectionId: string | null = null, memberId = "ana") =>
+    ({ id, memberId, companyProspectionId, contact: { companyId } });
+
+  it("another hunter's contact: 403, nothing started", async () => {
+    db.approach.findMany.mockResolvedValueOnce([{ id: "a", memberId: "bia", status: "WAITING", cadenceStartOn: null }]);
+    await expect(startCadence(["a"], hunter, NOW)).rejects.toMatchObject({ status: 403 });
+    expect(db.approach.update).not.toHaveBeenCalled();
+  });
+
+  it("starts today, keeps the linked prospection or finds the hunter's; skips no company and not waiting", async () => {
+    db.approach.findMany
+      .mockResolvedValueOnce(["a", "b", "c", "d"].map((id) => ({ id, memberId: "ana", status: id === "d" ? "IN_CADENCE" : "WAITING", cadenceStartOn: null })))
+      .mockResolvedValueOnce([waiting("a", "loxam", "p1"), waiting("b", "elo"), waiting("c", null)]);
+    db.companyProspection.findFirst.mockImplementation(({ where }: { where: { companyId: string; memberId?: string } }) =>
+      Promise.resolve(where.memberId === "ana" && where.companyId === "elo" ? { id: "p2" } : null));
+    expect(await startCadence(["a", "b", "c", "d"], hunter, NOW)).toEqual({ started: 2, noCompany: 1, blocked: 0, skipped: 1 });
+    expect(db.approach.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: { id: { in: ["a", "b", "c", "d"] }, status: "WAITING", cadenceStartOn: null } }));
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a" }, data: { status: "IN_CADENCE", cadenceStartOn: TODAY, companyProspectionId: "p1" } });
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "b" }, data: { status: "IN_CADENCE", cadenceStartOn: TODAY, companyProspectionId: "p2" } });
+    expect(db.companyProspection.update).toHaveBeenCalledWith({ where: { id: "p2" }, data: { lastActivityAt: NOW } });
+    expect(db.approach.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("a company that isn't the hunter's or is blocked stays waiting", async () => {
+    db.approach.findMany
+      .mockResolvedValueOnce([{ id: "a", memberId: "ana", status: "WAITING", cadenceStartOn: null }, { id: "b", memberId: "ana", status: "WAITING", cadenceStartOn: null }])
+      .mockResolvedValueOnce([waiting("a", "alheia"), waiting("b", "bloq", "p3")]);
+    db.companyProspection.findFirst.mockResolvedValue(null);
+    db.companyBlock.findFirst.mockImplementation(({ where }: { where: { companyId: string } }) =>
+      Promise.resolve(where.companyId === "bloq" ? { reason: "cliente", until: null } : null));
+    expect(await startCadence(["a", "b"], hunter, NOW)).toEqual({ started: 0, noCompany: 1, blocked: 1, skipped: 0 });
+    expect(db.approach.update).not.toHaveBeenCalled();
   });
 });

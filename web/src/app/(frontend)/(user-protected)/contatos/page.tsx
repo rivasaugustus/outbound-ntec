@@ -4,11 +4,11 @@ import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 
 import { useDebounced } from "@/hooks/useDebounced";
-import { discardContacts, fetchContactIds, markFirstTouchSent, restoreContacts, SELECT_ALL_CAP, useContacts, type ContactItem } from "./actions/contacts";
+import { discardContacts, fetchContactIds, markFirstTouchSent, restoreContacts, SELECT_ALL_CAP, startCadence, useContacts, type ContactItem } from "./actions/contacts";
 import { useCadence } from "@/frontend/(user-protected)/cadencia/actions/cadence";
 import { useCycle } from "@/frontend/(user-protected)/ciclos/actions/cycles";
 import { usePeople } from "@/frontend/(user-protected)/pessoas/actions/people";
-import { discardMessage, EMPTY_FILTERS, firstStepMessage, selectAllLabel, selectionLabel, type ContactFilters } from "./_utils/contacts";
+import { discardMessage, EMPTY_FILTERS, firstStepMessage, selectAllLabel, selectionLabel, startCadenceMessage, type ContactFilters } from "./_utils/contacts";
 import { LEADERSHIP, PROSPECTORS } from "@/lib/auth/access";
 
 import { Users } from "lucide-react";
@@ -76,6 +76,17 @@ export default function ContatosPage() {
     } catch (e) { report(e); } finally { setBusy(false); }
   };
 
+  const onStart = async () => {
+    setBusy(true);
+    try {
+      const ids = all ? await fetchContactIds(query) : [...selected];
+      const r = await startCadence(ids.slice(0, SELECT_ALL_CAP));
+      clearSelection();
+      await list.mutate();
+      (r.started ? toast.success : toast.error)(startCadenceMessage(r));
+    } catch (e) { report(e); } finally { setBusy(false); }
+  };
+
   const onMarkFirst = async () => {
     try {
       const ids = all ? await fetchContactIds(query) : [...selected];
@@ -95,7 +106,7 @@ export default function ContatosPage() {
       <ContactFiltersBar value={filters} onChange={onFilters} weeks={weeks} hunters={hunters} />
       {count > 0 && (
         <BulkBar label={selectionLabel(selected.size, all, total, SELECT_ALL_CAP)} selectAll={!all && total > selected.size ? selectAllLabel(total, SELECT_ALL_CAP) : null} busy={busy}
-          onSelectAll={() => setAll(true)} onClear={clearSelection} onDiscard={onDiscard} onMarkFirst={canMark ? () => setConfirmFirst(true) : undefined} />
+          onSelectAll={() => setAll(true)} onClear={clearSelection} onDiscard={onDiscard} onStart={onStart} onMarkFirst={canMark ? () => setConfirmFirst(true) : undefined} />
       )}
       {list.error ? <ErrorState onRetry={() => list.mutate()} />
         : !list.data || !cadence.data ? <LoadingState rows={4} />

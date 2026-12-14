@@ -109,6 +109,39 @@ export async function discardContacts(ids: string[], actor: Actor, now = new Dat
   return { discarded: changed, skipped: ids.length - changed.length };
 }
 
+export type StartCadenceResult = { started: number; noCompany: number; blocked: number; skipped: number };
+
+/**
+ * "Iniciar cadência": a waiting contact that already has a company (the ones migrated as "aguardando"
+ * from the old app) starts its cadence today, linked to its hunter's prospection, as giving it a company
+ * would. Contacts without a company, whose company isn't the hunter's or is blocked (B5), stay waiting;
+ * anything else (already started, closed) is skipped.
+ */
+export async function startCadence(ids: string[], actor: Actor, now = new Date()): Promise<StartCadenceResult> {
+  await assertAll(ids, actor);
+  const rows = await prisma.approach.findMany({
+    where: { id: { in: ids }, status: "WAITING", cadenceStartOn: null },
+    select: { id: true, memberId: true, companyProspectionId: true, contact: { select: { companyId: true } } },
+  });
+  const today = todayInTimezone(undefined, now);
+  const result: StartCadenceResult = { started: 0, noCompany: 0, blocked: 0, skipped: ids.length - rows.length };
+  for (const r of rows) {
+    const companyId = r.contact.companyId;
+    if (!companyId) { result.noCompany++; continue; }
+    const prospectionId = r.companyProspectionId ?? (await prisma.companyProspection.findFirst({
+      where: { companyId, memberId: r.memberId }, orderBy: [{ prospectedOn: "desc" }, { lastActivityAt: "desc" }], select: { id: true },
+    }))?.id;
+    if (!prospectionId) { result.noCompany++; continue; }
+    if ((await getBlockStatus(companyId, r.memberId, now, today)).blocked) { result.blocked++; continue; }
+    await prisma.$transaction(async (tx) => {
+      await tx.approach.update({ where: { id: r.id }, data: { status: "IN_CADENCE", cadenceStartOn: today, companyProspectionId: prospectionId } });
+      await tx.companyProspection.update({ where: { id: prospectionId }, data: { lastActivityAt: now } });
+    });
+    result.started++;
+  }
+  return result;
+}
+
 /** "Desfazer" a discard: back to cadence (if it had started) or waiting. */
 export async function restoreContacts(ids: string[], actor: Actor) {
   const rows = await assertAll(ids, actor);
