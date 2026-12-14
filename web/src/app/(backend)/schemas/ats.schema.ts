@@ -13,5 +13,6 @@ export const listAtsQuery = z.object({
 }).refine((q) => !(q.period && q.meeting), { message: "Use period ou meeting, não os dois", path: ["meeting"] }).transform(({ queue, ...q }) => ({ ...q, queue: queue === "true" }));
 
 export const reconcileAtSchema = z.object({ approachId: z.string().uuid("ID inválido") }).strict();
+export const markAtExternalSchema = z.object({ source: z.enum(["REFERRAL", "EMAIL"], { message: "Escolha indicação ou e-mail" }) }).strict();
 export const setAtHunterSchema = z.object({ memberId: z.string().uuid("ID inválido") }).strict();
 export const approachSearchQuery = z.object({ q: z.string().trim().min(2, "Digite ao menos 2 letras").max(120) });

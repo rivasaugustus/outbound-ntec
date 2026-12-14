@@ -6,7 +6,7 @@ import type { Person } from "@/frontend/(user-protected)/pessoas/actions/people"
 const at = (o: Partial<AtItem>): AtItem => ({
   id: "a", type: "DIAGNOSTICO", status: "SCHEDULED", bookedAt: "2026-12-01T12:00:00Z", scheduledOriginal: "2026-12-09T17:00:00Z", scheduledCurrent: "2026-12-09T17:00:00Z",
   origin: "SKILL", prospectNameRaw: "Lucas", companyNameRaw: "Perplan", hunterRaw: null, cnRaw: null, channelRaw: null, approachId: "ap", pipedriveDealId: 1, pipedriveStageId: null,
-  stageName: null, hunter: { id: "h", displayName: "Carla Souza" }, cn: null, contact: null, reschedules: 0, inQueue: false, ...o,
+  stageName: null, hunter: { id: "h", displayName: "Carla Souza" }, cn: null, contact: null, reschedules: 0, inQueue: false, externalSource: null, ...o,
 });
 
 describe("homeRoles", () => {

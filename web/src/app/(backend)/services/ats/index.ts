@@ -1,6 +1,6 @@
 import prisma from "@/backend/services/db";
 import type { Prisma } from "@/generated/prisma/client";
-import type { AtStatus } from "@/generated/prisma/enums";
+import type { AtSource, AtStatus } from "@/generated/prisma/enums";
 import { ApiError, notFound } from "@/utils/api/server/apiError";
 import { suggestionsFor } from "@/lib/outbound/ats";
 import { personNameKey } from "@/lib/outbound/linkedin";
@@ -16,9 +16,12 @@ import { linkAt } from "./shared";
 export type AtActor = { memberId: string | null; leader: boolean };
 export type ListAtsQuery = { cycleId?: string; weekId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle"; meeting?: "this" | "next" };
 
+/** In the LO's queue: no approach and not marked as a referral / e-mail AT (B16a). */
+const IN_QUEUE = { approachId: null, externalSource: null } as const satisfies Prisma.AtWhereInput;
+
 const atSelect = {
   id: true, type: true, status: true, bookedAt: true, scheduledOriginal: true, scheduledCurrent: true, statusAt: true, origin: true, cycleId: true,
-  prospectNameRaw: true, companyNameRaw: true, hunterRaw: true, cnRaw: true, channelRaw: true, approachId: true, reconciledAt: true,
+  prospectNameRaw: true, companyNameRaw: true, hunterRaw: true, cnRaw: true, channelRaw: true, approachId: true, externalSource: true, reconciledAt: true,
   pipedriveDealId: true, pipedriveStageId: true,
   hunter: { select: { id: true, displayName: true } }, cn: { select: { id: true, displayName: true } },
   contact: { select: { id: true, name: true, company: { select: { id: true, name: true } } } },
@@ -26,7 +29,7 @@ const atSelect = {
 } as const satisfies Prisma.AtSelect;
 
 type AtRow = Prisma.AtGetPayload<{ select: typeof atSelect }>;
-const toItem = ({ _count, ...a }: AtRow) => ({ ...a, reschedules: _count.events, inQueue: !a.approachId });
+const toItem = ({ _count, ...a }: AtRow) => ({ ...a, reschedules: _count.events, inQueue: !a.approachId && !a.externalSource });
 
 function scope(q: Pick<ListAtsQuery, "memberId">, actor: AtActor): Prisma.AtWhereInput {
   if (!actor.leader) {
@@ -91,7 +94,7 @@ export async function listAts(q: ListAtsQuery, actor: AtActor, now = new Date())
   const { period, where: inPeriod } = q.period ? await periodFilter(q.period, q, today, timezone) : { period: null, where: {} };
   const meeting = q.meeting ? meetingFilter(q.meeting, today, timezone) : null;
   const where: Prisma.AtWhereInput = {
-    ...scope(q, actor), ...inPeriod, ...meeting?.where, ...(q.cycleId && !q.period && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && { approachId: null }),
+    ...scope(q, actor), ...inPeriod, ...meeting?.where, ...(q.cycleId && !q.period && { cycleId: q.cycleId }), ...(q.status && { status: q.status }), ...(q.queue && IN_QUEUE),
   };
   const [rows, stageOf] = await Promise.all([prisma.at.findMany({ where, orderBy: meeting ? { scheduledCurrent: "asc" } : { bookedAt: "desc" }, select: atSelect, take: 1000 }), stageNames()]);
   const items = rows.map((r) => ({ ...toItem(r), stageName: stageOf(r.pipedriveStageId) }));
@@ -127,7 +130,7 @@ const candidateSelect = { id: true, memberId: true, status: true, member: { sele
  * hunter when known, else anyone's), not discarded.
  */
 export async function listReconciliation() {
-  const ats = await prisma.at.findMany({ where: { approachId: null }, orderBy: { bookedAt: "desc" }, select: atSelect });
+  const ats = await prisma.at.findMany({ where: IN_QUEUE, orderBy: { bookedAt: "desc" }, select: atSelect });
   const items = await Promise.all(ats.map(async (a) => {
     const words = personNameKey(a.prospectNameRaw).split(" ").filter((w) => w.length > 2);
     const rows = words.length ? await prisma.approach.findMany({
@@ -144,7 +147,7 @@ export async function listReconciliation() {
 
 /** Size of the reconciliation queue, for the sidebar (no suggestions: cheap). */
 export async function countReconciliation() {
-  return { total: await prisma.at.count({ where: { approachId: null } }) };
+  return { total: await prisma.at.count({ where: IN_QUEUE }) };
 }
 
 /** "Escolher outra": approaches by contact or company name, for the LO's search. */
@@ -162,10 +165,10 @@ export async function searchApproaches(q: string) {
 export async function reconcileAt(id: string, approachId: string, byMemberId: string | null, now = new Date()) {
   const { timezone } = await loadCadenceContext(now);
   await prisma.$transaction(async (tx) => {
-    const { count } = await tx.at.updateMany({ where: { id, approachId: null }, data: { updatedAt: now } });
+    const { count } = await tx.at.updateMany({ where: { id, ...IN_QUEUE }, data: { updatedAt: now } });
     if (count !== 1) {
       if (!(await tx.at.findUnique({ where: { id }, select: { id: true } }))) throw notFound("AT");
-      throw new ApiError(409, "Esta AT já está vinculada");
+      throw new ApiError(409, "Esta AT já saiu da fila de conciliação");
     }
     await linkAt(tx, id, approachId, now, timezone, { reconciledAt: now, reconciledById: byMemberId });
   });
@@ -176,10 +179,28 @@ export async function reconcileAt(id: string, approachId: string, byMemberId: st
 export async function setAtHunter(id: string, memberId: string) {
   const member = await prisma.member.findUnique({ where: { id: memberId }, select: { id: true } });
   if (!member) throw notFound("Pessoa");
-  const { count } = await prisma.at.updateMany({ where: { id, approachId: null }, data: { hunterId: memberId } });
+  const { count } = await prisma.at.updateMany({ where: { id, ...IN_QUEUE }, data: { hunterId: memberId } });
   if (count !== 1) {
     if (!(await prisma.at.findUnique({ where: { id }, select: { id: true } }))) throw notFound("AT");
-    throw new ApiError(409, "Esta AT já está vinculada: o hunter é o da abordagem");
+    throw new ApiError(409, "Esta AT já saiu da fila de conciliação");
   }
   return { id, hunterId: memberId };
+}
+
+/**
+ * "Indicação" / "Marcada por e-mail" (B16a): an AT booked outside the platform's cadence leaves the queue
+ * without an approach. It keeps counting for its hunter (ATs of the week, Competição), so the hunter must be set.
+ */
+export async function markAtExternal(id: string, source: AtSource, byMemberId: string | null, now = new Date()) {
+  const { count } = await prisma.at.updateMany({
+    where: { id, ...IN_QUEUE, hunterId: { not: null } },
+    data: { externalSource: source, reconciledAt: now, reconciledById: byMemberId },
+  });
+  if (count !== 1) {
+    const at = await prisma.at.findUnique({ where: { id }, select: { hunterId: true, approachId: true, externalSource: true } });
+    if (!at) throw notFound("AT");
+    if (at.approachId || at.externalSource) throw new ApiError(409, "Esta AT já saiu da fila de conciliação");
+    throw new ApiError(400, "Defina o hunter antes: a AT conta para ele");
+  }
+  return { id, externalSource: source };
 }

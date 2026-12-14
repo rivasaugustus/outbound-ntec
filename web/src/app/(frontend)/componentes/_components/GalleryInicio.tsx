@@ -33,7 +33,7 @@ export const SAMPLE_HUNTER_HOME: HunterHomeData = {
 const at = (id: string, when: string, o: Partial<AtItem> = {}): AtItem => ({
   id, type: "DIAGNOSTICO", status: "SCHEDULED", bookedAt: "2026-12-01T12:00:00.000Z", scheduledOriginal: when, scheduledCurrent: when, origin: "SKILL",
   prospectNameRaw: id, companyNameRaw: null, hunterRaw: null, cnRaw: null, channelRaw: null, approachId: "ap", pipedriveDealId: 9, pipedriveStageId: 108, stageName: "AT Diag. Agendada",
-  hunter: { id: "ana", displayName: "Ana Ribeiro" }, cn: { id: "hel", displayName: "Helena Costa" }, contact: null, reschedules: 0, inQueue: false, ...o,
+  hunter: { id: "ana", displayName: "Ana Ribeiro" }, cn: { id: "hel", displayName: "Helena Costa" }, contact: null, reschedules: 0, inQueue: false, externalSource: null, ...o,
 });
 const agenda = [
   at("Marina Coelho", "2026-12-08T12:00:00.000Z", { companyNameRaw: "Metalúrgica Tanaka", status: "NO_SHOW" }),

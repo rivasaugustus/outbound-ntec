@@ -1,6 +1,6 @@
 import useSWR, { mutate } from "swr";
 import { api, fetcher } from "@/lib/api-client";
-import type { ApproachStatus } from "@/generated/prisma/enums";
+import type { ApproachStatus, AtSource } from "@/generated/prisma/enums";
 import type { AtItem } from "@/frontend/(user-protected)/ats/actions/ats";
 import { RECONCILIATION_COUNT_KEY } from "@/components/app/shell/useNavCounts";
 
@@ -19,4 +19,5 @@ export const useApproachSearch = (q: string) => useSWR<Candidate[]>(q.trim().len
 export const refreshQueue = () => Promise.all([mutate(QUEUE_KEY), mutate(RECONCILIATION_COUNT_KEY)]);
 
 export const linkAt = (atId: string, approachId: string) => api.post<{ reconciled: string; approachId: string }>(`/api/ats/${atId}/reconcile`, { approachId });
+export const markAtExternal = (atId: string, source: AtSource) => api.post<{ id: string; externalSource: AtSource }>(`/api/ats/${atId}/external`, { source });
 export const setAtHunter = (atId: string, memberId: string) => api.patch<{ id: string; hunterId: string }>(`/api/ats/${atId}/hunter`, { memberId });

@@ -109,6 +109,12 @@ enum AtEventType {
   PIPEDRIVE_STAGE
 }
 
+/// AT marcada fora da cadência da plataforma: o LO tira da fila de conciliação sem abordagem (B16a).
+enum AtSource {
+  REFERRAL // indicação
+  EMAIL // marcada por e-mail (Apollo)
+}
+
 enum Origin {
   APP
   SKILL
@@ -712,6 +718,7 @@ model At {
   fichaRaw          String? // texto original da Ficha
   fichaMessage      String?
   origin            Origin
+  externalSource    AtSource? // indicação ou e-mail: sai da fila sem abordagem e conta para o hunter (B16a)
   reconciledAt      DateTime? @db.Timestamptz(6)
   reconciledById    String?   @db.Uuid
   reconciledBy      Member?   @relation("AtReconciledBy", fields: [reconciledById], references: [id], onDelete: Restrict)
