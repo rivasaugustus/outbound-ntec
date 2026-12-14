@@ -12,7 +12,7 @@ export type QueueItem = {
   approachId: string; round: number; step: number; label: string; channel: Channel; plannedOn: string; late: boolean;
   track: TrackStep[];
   contact: {
-    id: string; name: string; jobTitle: string; headline: string; phone: string | null; noWhatsapp: boolean;
+    id: string; name: string; jobTitle: string; headline: string; phone: string | null; linkedinUrl: string | null; noWhatsapp: boolean;
     company: { id: string; name: string; sector: string; subsector: string | null } | null;
     persona: { id: string; label: string } | null; personaConfirmed: boolean;
   };

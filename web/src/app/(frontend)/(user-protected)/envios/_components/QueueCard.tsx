@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, Clock, Copy, Ellipsis, Eye, EyeOff, MessageCircle, Pencil, Reply, RotateCcw, TriangleAlert } from "lucide-react";
+import { Check, Clock, Copy, Ellipsis, Eye, EyeOff, MessageCircle, Pencil, Phone, Reply, RotateCcw, TriangleAlert } from "lucide-react";
 import type { Values } from "@/lib/outbound/message";
 import type { QueueItem } from "../actions/envios";
 import { itemFlags, manualKey, missingLabel, trackStates, type Composed } from "../_utils/envios";
@@ -16,15 +16,17 @@ type Props = {
   sent?: boolean;
   /** wa.me link (WhatsApp step with a valid phone), else null. */
   whatsapp: string | null;
-  onManual: (variable: string, value: string) => void; onToggle: () => void; onCopy: () => void;
+  onManual: (variable: string, value: string) => void; onSuggest: () => string | null; suggestIssue: string | null; onToggle: () => void; onCopy: () => void;
   onSent: () => void; onReplied: () => void; onMore: () => void; onFix: () => void;
 };
 
 /** One contact due today (prototype `.qcard`). Copy needs every variable; "Marcar como enviado" doesn't. */
-export function QueueCard({ item, composed, manual, open, busy, sent = false, whatsapp, onManual, onToggle, onCopy, onSent, onReplied, onMore, onFix }: Props) {
+export function QueueCard({ item, composed, manual, open, busy, sent = false, whatsapp, onManual, onSuggest, suggestIssue, onToggle, onCopy, onSent, onReplied, onMore, onFix }: Props) {
   const c = item.contact;
   const ready = !!composed?.ready;
   const isWa = item.channel === "WHATSAPP";
+  const isCall = item.channel === "CALL";
+  const tel = c.phone?.replace(/[^\d+]/g, "") || null;
   const fixData = !!composed && composed.data.length > 0;
   const firstLine = composed?.text.replace(/\s*\n\s*/g, " ");
   return (
@@ -55,12 +57,15 @@ export function QueueCard({ item, composed, manual, open, busy, sent = false, wh
           {isWa && (whatsapp && ready
             ? <Button variant="wa" asChild><a href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle />Abrir WhatsApp</a></Button>
             : <Button variant="wa" disabled title={whatsapp ? "Complete a mensagem antes" : "Sem telefone válido"}><MessageCircle />Abrir WhatsApp</Button>)}
+          {isCall && (tel
+            ? <Button variant="secondary" asChild><a href={`tel:${tel}`}><Phone />Ligar {c.phone}</a></Button>
+            : <Button variant="secondary" disabled title="Sem telefone"><Phone />Ligar</Button>)}
           <Button variant="secondary" size={isWa ? "icon" : "default"} disabled={!ready} onClick={onCopy} aria-label="Copiar mensagem" title={ready ? "Copiar mensagem" : "Complete a mensagem antes de copiar"}>
             <Copy />{!isWa && "Copiar mensagem"}
           </Button>
           {sent
             ? <Button variant="done" disabled className="disabled:opacity-100"><Check />Enviado</Button>
-            : <Button disabled={busy} onClick={onSent}><Check />Marcar como enviado</Button>}
+            : <Button disabled={busy} onClick={onSent}><Check />{isCall ? "Marcar ligação feita" : "Marcar como enviado"}</Button>}
         </div>
         <div className="flex gap-1">
           {composed && <Button variant="ghost" size="sm" aria-expanded={open} onClick={onToggle}>{open ? <EyeOff /> : <Eye />}{open ? "Esconder" : "Ver mensagem"}</Button>}
@@ -77,7 +82,7 @@ export function QueueCard({ item, composed, manual, open, busy, sent = false, wh
           </Note>
         )}
         {composed && (open || composed.manualMissing.length > 0) && (
-          <MessageBox id={manualKey(item)} composed={composed} manual={manual} onManual={onManual} showPreview={open} />
+          <MessageBox id={manualKey(item)} composed={composed} manual={manual} onManual={onManual} onSuggest={onSuggest} suggestIssue={suggestIssue} showPreview={open} />
         )}
         {composed && !open && !fixData && composed.manualMissing.length === 0 && (
           <p className="truncate text-[13px] text-subtle">“{firstLine}”</p>

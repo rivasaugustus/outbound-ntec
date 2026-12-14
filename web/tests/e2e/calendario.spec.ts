@@ -32,23 +32,22 @@ test('calendário: agendas, free slots, choosing slots changes the text', async 
   await expect(sec.getByLabel('Calendário sem agenda')).toContainText('Sua agenda do Google ainda não está liberada')
 })
 
-test('envios: "Sugerir da agenda" fills the suggested day with the next free slots', async ({ page }) => {
+test('envios: [DIA_SUGERIDO] comes from the calendars (afternoon first, spread over contacts); "Sugerir outro horário" and editing still work', async ({ page }) => {
   await page.route('**/api/calendar/availability', (r) => r.fulfill({ json: SAMPLE_AVAILABILITY }))
   await page.goto('/componentes')
   const panel = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Envios de hoje', exact: true }) })
   const carla = panel.getByRole('article', { name: 'Carla Nunes' })
+  // today (15/12) is left out; the 2 contacts done today already took the first pairs, so Carla gets the 4th
   await expect(async () => {
     // the queue opens on the tab with late touches (LinkedIn); Carla is in WhatsApp 1
     await panel.getByRole('tab', { name: /^WhatsApp 1/ }).click()
-    await carla.getByRole('button', { name: 'Sugerir da agenda' }).click()
-    // the message now carries the suggestion (the field's card re-renders once it is filled)
-    await expect(carla).toContainText('podemos conversar na terça (15/12) às 14h, 15h ou 16h; quarta (16/12) às 9h ou 10h?', { timeout: 2000 })
+    await expect(carla.getByRole('button', { name: 'Copiar mensagem' })).toBeEnabled({ timeout: 2000 })
   }).toPass({ timeout: 15000 })
-  await expect(carla.getByRole('button', { name: 'Copiar mensagem' })).toBeEnabled()
-  // still editable: once complete the field sits behind "Ver mensagem" (existing Envios behavior)
   await carla.getByRole('button', { name: 'Ver mensagem' }).click()
   const day = carla.getByRole('textbox', { name: 'Dia sugerido' })
-  await expect(day).toHaveValue('terça (15/12) às 14h, 15h ou 16h; quarta (16/12) às 9h ou 10h')
-  await day.fill('terça (15/12) às 15h')
-  await expect(carla).toContainText('podemos conversar na terça (15/12) às 15h?')
+  await expect(day).toHaveValue('terça (22/12) às 10h ou quinta (24/12) às 9h')
+  await carla.getByRole('button', { name: 'Sugerir outro horário' }).click()
+  await expect(day).toHaveValue('segunda (21/12) às 14h ou segunda (28/12) às 15h')
+  await day.fill('terça (22/12) às 15h')
+  await expect(carla).toContainText('podemos conversar na terça (22/12) às 15h?')
 })

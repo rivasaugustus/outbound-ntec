@@ -2,15 +2,15 @@ import type { GrammaticalGender } from "@/generated/prisma/enums";
 import { renderSegments, type Segment } from "./render-template";
 
 // The message a contact gets (A3b). Pure and shared: the server computes the values it knows, the
-// browser adds what the hunter types ([RAPPORT], [DIA_SUGERIDO]) and builds the final text with the
-// same functions. Ported from the old app (siteProspec-o src/lib/cadencia.ts renderTemplate).
-// Decisions 2026-12-05: [DOR_DO_SETOR] = the company's subsector pain, else its sector's;
-// [RAPPORT] is optional (empty → its line is removed); [DIA_SUGERIDO] is typed by the hunter.
+// browser adds [DIA_SUGERIDO] and builds the final text with the same functions. Ported from the old
+// app (siteProspec-o src/lib/cadencia.ts renderTemplate).
+// Decisions 2026-12-05: [DOR_DO_SETOR] = the company's subsector pain, else its sector's.
+// Decisions 2026-12-11: [RAPPORT] no longer exists (old bodies drop it, see `withoutRetired`);
+// [DIA_SUGERIDO] is pre-filled in Envios from the calendars (lib/outbound/suggested-day.ts) and editable.
 
 export type Values = Partial<Record<string, string | null>>;
-/** Typed by the hunter in Envios; never computed. */
-export const MANUAL = ["[RAPPORT]", "[DIA_SUGERIDO]"] as const;
-const OPTIONAL = new Set(["[RAPPORT]"]);
+/** Filled in the browser (Envios), never computed by the server. */
+export const MANUAL = ["[DIA_SUGERIDO]"] as const;
 
 const ARTICLES: Record<"na" | "a" | "da", Record<GrammaticalGender, string>> = {
   na: { MASCULINO: "no", FEMININO: "na", SEM_ARTIGO: "em" },
@@ -92,24 +92,15 @@ export function normalizeBody(body: string): string {
     .replace(/\bda \[EMPRESA\]/g, "[DA_EMPRESA]");
 }
 
-/** An empty optional variable ([RAPPORT]) disappears; alone on its line, the line goes too. */
-function dropEmptyOptional(body: string, values: Values): string {
-  const empty = [...OPTIONAL].filter((v) => !values[v]?.trim() && body.includes(v));
-  if (!empty.length) return body;
-  const lines = body.split("\n").filter((l) => !empty.includes(l.trim()));
-  return empty.reduce((t, v) => t.replaceAll(v, ""), lines.join("\n")).replace(/\n{3,}/g, "\n\n").trim();
-}
-
 export type Message = { text: string; segments: Segment[]; missing: string[] };
 
 /**
- * Final message: computed values + what the hunter typed. `missing` = variables still without a
- * value (blocks copying); an empty [RAPPORT] is not missing, its line is removed.
+ * Final message: computed values + the browser's [DIA_SUGERIDO]. `missing` = variables still without
+ * a value (blocks copying). Retired variables ([RAPPORT]) are dropped by `renderSegments`.
  */
 export function buildMessage(body: string, values: Values, manual: Values = {}): Message {
   const all = { ...values, ...manual };
-  const source = dropEmptyOptional(normalizeBody(body), all);
-  const segments = renderSegments(source, all);
+  const segments = renderSegments(normalizeBody(body), all);
   const missing = [...new Set(segments.flatMap((s) => ("variable" in s && !s.value ? [s.variable] : [])))];
   const text = segments.map((s) => ("text" in s ? s.text : s.value ?? s.variable)).join("");
   return { text, segments, missing };

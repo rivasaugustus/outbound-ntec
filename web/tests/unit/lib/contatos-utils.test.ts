@@ -117,3 +117,16 @@ describe("first-step toast", () => {
     expect(firstStepMessage(0, 2, "LinkedIn 1")).toBe("Nenhum contato estava em LinkedIn 1.");
   });
 });
+
+describe("cadence track: call step", () => {
+  const callSteps: StepDef[] = [
+    { step: 1, label: "LinkedIn 1", channel: "LINKEDIN", active: true },
+    { step: 2, label: "Ligação 1", channel: "CALL", active: true },
+  ];
+  it("no phone or sem WhatsApp: the call shows as skipped", () => {
+    expect(trackSteps(callSteps, [], 1, false, [], true).map((s) => s.state)).toEqual(["pending", "skip"]);
+    expect(trackSteps(callSteps, [], 1, true, [], false).map((s) => s.state)).toEqual(["pending", "skip"]);
+    expect(trackSteps(callSteps, [], 1, false, [], false).map((s) => s.state)).toEqual(["pending", "pending"]);
+  });
+});
+

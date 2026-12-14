@@ -52,24 +52,24 @@ describe("messageValues", () => {
 describe("buildMessage", () => {
   const body = "Olá, [FIRST NAME]!\n\n[RAPPORT]\n\nVi que você atua como [CARGO] na [EMPRESA]. Podemos conversar na [DIA_SUGERIDO]?";
   const values = messageValues(input());
-  it("empty [RAPPORT]: its line goes; [DIA_SUGERIDO] is missing until typed; old 'na [EMPRESA]' agrees with the company", () => {
+  it("legacy [RAPPORT]: its line goes, never missing; [DIA_SUGERIDO] is missing until filled; old 'na [EMPRESA]' agrees with the company", () => {
     const m = buildMessage(body, values);
     expect(m.text).toBe("Olá, Leticia!\n\nVi que você atua como Gerente de Operações no Hospital São Lucas. Podemos conversar na [DIA_SUGERIDO]?");
     expect(m.missing).toEqual(["[DIA_SUGERIDO]"]);
   });
-  it("with what the hunter typed, nothing is missing", () => {
+  it("with [DIA_SUGERIDO], nothing is missing; a [RAPPORT] value is ignored (retired)", () => {
     const m = buildMessage(body, values, { "[RAPPORT]": "Vi a inauguração da nova ala.", "[DIA_SUGERIDO]": "terça-feira (16/12)" });
     expect(m.missing).toEqual([]);
-    expect(m.text).toContain("Olá, Leticia!\n\nVi a inauguração da nova ala.\n\nVi que você");
+    expect(m.text).toContain("Olá, Leticia!\n\nVi que você");
     expect(m.text).toContain("na terça-feira (16/12)?");
   });
-  it("lists missing company data; inline empty rapport just disappears", () => {
+  it("lists missing company data; inline legacy rapport just disappears", () => {
     const m = buildMessage("[RAPPORT] Oi [FIRST NAME], sobre [DOR_DO_SETOR] [NA_EMPRESA].", messageValues(input({ company: null })));
     expect(m.missing).toEqual(["[DOR_DO_SETOR]", "[NA_EMPRESA]"]);
     expect(m.text.startsWith("Oi Leticia")).toBe(true);
   });
   it("manual fields the text uses", () => {
-    expect(manualIn(body)).toEqual(["[RAPPORT]", "[DIA_SUGERIDO]"]);
+    expect(manualIn(body)).toEqual(["[DIA_SUGERIDO]"]);
     expect(manualIn("Oi [FIRST NAME]")).toEqual([]);
   });
 });

@@ -3,15 +3,27 @@
 
 export const VARIABLES = [
   "[FIRST NAME]", "[EMPRESA]", "[NA_EMPRESA]", "[A_EMPRESA]", "[DA_EMPRESA]", "[CARGO]", "[DOR_DO_SETOR]",
-  "[NOME]", "[CONSULTOR]", "[OBRIGADO]", "[JANELA]", "[SAUDACAO]", "[DIA_SUGERIDO]", "[RAPPORT]",
+  "[NOME]", "[CONSULTOR]", "[OBRIGADO]", "[JANELA]", "[SAUDACAO]", "[DIA_SUGERIDO]",
 ] as const;
+
+/** Variables that no longer exist (user decision 2026-12-11: no [RAPPORT]); old template versions still have them. */
+export const RETIRED = ["[RAPPORT]"] as const;
+
+/** Drops retired variables; alone on their line, the line goes too. */
+export function withoutRetired(body: string): string {
+  const used = RETIRED.filter((v) => body.includes(v));
+  if (!used.length) return body;
+  const lines = body.split("\n").filter((l) => !(used as string[]).includes(l.trim()));
+  return used.reduce((t, v) => t.replaceAll(`${v} `, "").replaceAll(v, ""), lines.join("\n")).replace(/\n{3,}/g, "\n\n").trim();
+}
 
 export type Segment = { text: string } | { variable: string; value: string | null };
 
 const VAR = /\[[A-Z_ ]+\]/g;
 
 /** Splits a text into plain parts and variables (with their value, or null when missing). */
-export function renderSegments(body: string, values: Partial<Record<string, string | null>>): Segment[] {
+export function renderSegments(text: string, values: Partial<Record<string, string | null>>): Segment[] {
+  const body = withoutRetired(text);
   const out: Segment[] = [];
   let last = 0;
   for (const m of body.matchAll(VAR)) {
@@ -40,7 +52,6 @@ export function sampleValues(hunterName: string, gender: "MASCULINO" | "FEMININO
     "[A_EMPRESA]": "o Hospital Santa Aurora", "[DA_EMPRESA]": "do Hospital Santa Aurora", "[CARGO]": "gerente de operações",
     "[DOR_DO_SETOR]": "a fila de atendimento que cresce sem previsibilidade",
     "[NOME]": hunterName.split(" ")[0] || "Ana", "[CONSULTOR]": f ? "consultora" : "consultor", "[OBRIGADO]": f ? "obrigada" : "obrigado",
-    "[JANELA]": "esta semana", "[SAUDACAO]": "Bom dia", "[DIA_SUGERIDO]": "terça-feira (02/12)",
-    "[RAPPORT]": "Acompanho o trabalho do Hospital Santa Aurora em saúde e achei muito interessante.",
+    "[JANELA]": "esta semana", "[SAUDACAO]": "Bom dia", "[DIA_SUGERIDO]": "terça (02/12) às 14h ou quarta (03/12) às 15h",
   };
 }

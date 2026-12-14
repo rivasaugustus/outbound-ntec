@@ -45,7 +45,7 @@ export function ContactForm({ detail, companies, personas, busy, onSave, onCance
           </Select>
         </Field>
         <Field label="WhatsApp">
-          <Checkbox label="Sem WhatsApp (pula os toques de WhatsApp)" checked={f.noWhatsapp} onChange={(e) => set("noWhatsapp", e.target.checked)} />
+          <Checkbox label="Sem WhatsApp (pula WhatsApp e ligação)" checked={f.noWhatsapp} onChange={(e) => set("noWhatsapp", e.target.checked)} />
         </Field>
       </div>
       <div className="flex justify-end gap-2">

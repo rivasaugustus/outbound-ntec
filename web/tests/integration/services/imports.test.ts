@@ -68,12 +68,20 @@ describe("previewImport (old buildImportRows cases)", () => {
     expect(r[0]).toMatchObject({ status: "blocked", blockedNote: "Bloqueada · já é cliente" });
   });
 
+  it("an undated contact of a blocked company is blocked, not just undated", async () => {
+    db.companyProspection.findMany.mockResolvedValue([{ company: { id: "c-alfa", name: "Alfa", nameKey: "alfa" } }]);
+    db.approach.findMany.mockResolvedValue([]);
+    db.companyBlock.findFirst.mockResolvedValue({ reason: "Já é cliente", until: null });
+    const r = await previewImport("Foto do perfil de Bruno\nBruno\nCEO na Alfa\nEnviar mensagem", "2026-11-01", "ana", "c1", NOW);
+    expect(r[0]).toMatchObject({ status: "blocked", connectedAt: null });
+  });
+
   it("only blank lines → nothing; text without the page format still yields rows (old parser behavior)", async () => {
     expect(await previewImport("\n\n  \n", null, "ana", "c1", NOW)).toEqual([]);
     db.companyProspection.findMany.mockResolvedValue([]);
     db.approach.findMany.mockResolvedValue([]);
     const r = await previewImport("texto qualquer sem formato", "2026-11-01", "ana", "c1", NOW);
-    expect(r.map((x) => x.status)).toEqual(["noDate"]); // with a date filter it stays out of the import
+    expect(r.map((x) => x.status)).toEqual(["noDate"]); // flagged, but importable (not out of the filter)
   });
 });
 

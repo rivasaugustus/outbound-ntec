@@ -26,7 +26,7 @@ export function defaultTab(tabs: { step: number; count: number; late: number }[]
   return (tabs.find((t) => t.late) ?? tabs.find((t) => t.count) ?? tabs[0])?.step ?? null;
 }
 
-/** What the hunter types is per approach, round and step (a rapport for WhatsApp 1 doesn't leak into the next step). */
+/** A card of the queue: per approach, round and step. (The manual fields are per contact: `approachId`.) */
 export const manualKey = (i: Pick<QueueItem, "approachId" | "round" | "step">) => `${i.approachId}:${i.round}:${i.step}`;
 
 const LABELS: Record<string, string> = {
@@ -43,7 +43,7 @@ export type Composed = {
   text: string; segments: ReturnType<typeof buildMessage>["segments"];
   /** Contact data to fix (not typed by the hunter). */
   data: string[];
-  /** Manual fields the text uses, and those still empty and required ([RAPPORT] is optional). */
+  /** Manual fields the text uses ([DIA_SUGERIDO]), and those still empty. */
   manual: string[]; manualMissing: string[];
   /** Copy / Abrir WhatsApp allowed. */
   ready: boolean;
