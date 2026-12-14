@@ -2,11 +2,12 @@ name: Importar ATs do Pipedrive
 
 # Every 15 min: new outbound NTec cards → ATs, then the AT statuses (web/src/app/(backend)/api/public/pipedrive/importar).
 # The Vercel Hobby plan only runs a daily cron, so GitHub schedules this one. Needs the repository secret
-# CRON_SECRET (same value as in Vercel). GitHub only runs schedules from the default branch and may delay them.
+# CRON_SECRET (same value as in Vercel). GitHub only runs schedules from the default branch and may delay them;
+# off-peak minutes (not :00/:15) because the busy ones get dropped under load.
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 concurrency:
