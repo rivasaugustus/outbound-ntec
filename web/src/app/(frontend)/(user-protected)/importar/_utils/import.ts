@@ -35,17 +35,17 @@ export function toCommitRows(rows: ImportPreviewRow[], choices: Record<string, C
 export const SAMPLE = `Foto do perfil de Leticia Moraes
 Leticia Moraes
 Gerente de Operações na Hospital São Lucas do Vale
-Conexão feita em 26 de novembro de 2026
+Conexão desde 26 de novembro de 2026
 Enviar mensagem
 Foto do perfil de Roberto Kenji
 Roberto Kenji
 CTO | Laticínios Serra Azul
-Conexão feita em 26 de novembro de 2026
+Conexão desde 26 de novembro de 2026
 Enviar mensagem
 Foto do perfil de Thiago Rocha
 Thiago Rocha
 Consultor independente
-Conexão feita há 3 dias
+Conexão desde 10 de dezembro de 2026
 Enviar mensagem`;
 
 /** Lote (user decision 2026-12-08): contacts imported this week should be of companies prospected last week. */
