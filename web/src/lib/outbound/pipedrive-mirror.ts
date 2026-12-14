@@ -10,7 +10,7 @@ export type PdCard = {
   id: number; title?: string | null; pipeline_id?: number | null; stage_id: number; status: string;
   value?: number | null; currency?: string | null; lost_reason?: string | null;
   add_time?: string | null; update_time?: string | null; stage_change_time?: string | null; won_time?: string | null; lost_time?: string | null;
-  person_id?: number | null; org_id?: number | null; label_ids?: number[] | null; custom_fields?: Record<string, unknown> | null;
+  owner_id?: number | null; person_id?: number | null; org_id?: number | null; label_ids?: number[] | null; custom_fields?: Record<string, unknown> | null;
 };
 
 /** Item of the card's history (API v1 `/deals/{id}/flow`). */
@@ -56,7 +56,7 @@ export function needsCopy(d: Pick<PdCard, "update_time">, copy: { updateTime: Da
 }
 
 export type Options = ReadonlyMap<number, string>;
-export type MirrorMember = { id: string; login: string | null; email: string; aliases: string[]; displayName: string; pipedriveHunterOptionId: number | null };
+export type MirrorMember = { id: string; login: string | null; email: string; aliases: string[]; displayName: string; pipedriveHunterOptionId: number | null; pipedriveUserId?: number | null };
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
 

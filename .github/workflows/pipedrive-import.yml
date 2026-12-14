@@ -5,9 +5,9 @@ name: Importar ATs do Pipedrive
 # CRON_SECRET (same value as in Vercel). GitHub only runs schedules from the default branch and may delay them;
 # off-peak minutes (not :00/:15) because the busy ones get dropped under load.
 
+# The 15-min schedule now runs in Supabase (pg_cron, docs/ops/pg-cron-importar.sql): GitHub never fired it here.
+# This workflow stays for a manual run.
 on:
-  schedule:
-    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 
 concurrency:
@@ -31,4 +31,4 @@ jobs:
           code=$(curl -sS --max-time 310 -o body.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/public/pipedrive/importar")
           # public repository: logs are public, so only the counts on success and the body on failure
           if [ "$code" != "200" ]; then cat body.json; echo; echo "::error::A rota respondeu $code"; exit 1; fi
-          jq -c '{ok, criadas, aguardando: (.aguardando | length), erros: (.erros | length), ats, eventos, errosAts: (.errosAts | length)}' body.json
+          jq -c '{ok, criadas, aguardando: (.aguardando | length), erros: (.erros | length), cnPreenchidos, ats, eventos, errosAts: (.errosAts | length)}' body.json

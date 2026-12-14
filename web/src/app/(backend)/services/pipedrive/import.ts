@@ -2,11 +2,11 @@ import prisma from "@/backend/services/db";
 import { approachForAt } from "@/lib/outbound/ats";
 import { todayYmd } from "@/lib/date-only";
 import type { PdActivity } from "@/lib/outbound/pipedrive";
-import { atFromCard, importableCard, type CardAt } from "@/lib/outbound/pipedrive-import";
+import { atFromCard, cnMember, importableCard, type CardAt, type PdOwners } from "@/lib/outbound/pipedrive-import";
 import { mirrorConfig, type PdCard } from "@/lib/outbound/pipedrive-mirror";
 import { isUniqueViolation } from "@/utils/api/server/apiError";
 import { cycleOn, linkAt } from "@/backend/services/ats/shared";
-import { chunks, pd, pdAll } from "./client";
+import { chunks, pd, pdAll, pdV1All } from "./client";
 
 // ATs from the outbound cards (lib/outbound/pipedrive-import.ts): lists the NTec pipeline's cards
 // changed since org_config.atImportFrom (or only `dealIds`, from the webhook), and creates an AT for
@@ -17,6 +17,13 @@ export type ImportResult = { created: number[]; waiting: { deal: number; reason:
 // Pipedrive v2 wants RFC 3339 without milliseconds ("2026-12-14T04:25:21Z")
 const rfc3339 = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 type DealField = { field_code: string; options?: { id: number; label: string }[] | null };
+const MEMBER_SELECT = { id: true, login: true, email: true, aliases: true, displayName: true, pipedriveHunterOptionId: true, pipedriveUserId: true } as const;
+
+/** The company's Pipedrive users (v1: v2 has no /users), for the card owner = CN. */
+async function loadOwners(): Promise<PdOwners> {
+  const users = await pdV1All<{ id: number; name?: string | null; email?: string | null }>("/users");
+  return new Map(users.map((u) => [u.id, { name: u.name ?? "", email: u.email ?? null }]));
+}
 
 async function createAt(dealId: number, a: CardAt, timezone: string, now: Date): Promise<boolean> {
   const candidates = a.hunterId
@@ -35,7 +42,7 @@ async function createAt(dealId: number, a: CardAt, timezone: string, now: Date):
       const at = await tx.at.create({
         data: {
           type: "DIAGNOSTICO", status: "SCHEDULED", bookedAt: a.bookedAt, scheduledOriginal: a.scheduled, scheduledCurrent: a.scheduled, origin: "PIPEDRIVE_SYNC",
-          hunterId: a.hunterId, hunterRaw: a.hunterRaw, cycleId, prospectNameRaw: a.prospect, companyNameRaw: a.company, channelRaw: a.channel,
+          hunterId: a.hunterId, hunterRaw: a.hunterRaw, cnId: a.cnId, cnRaw: a.cnRaw, cycleId, prospectNameRaw: a.prospect, companyNameRaw: a.company, channelRaw: a.channel,
           pipedriveDealId: dealId, pipedrivePersonId: a.personId, pipedriveOrgId: a.orgId, pipedriveStageId: a.stageId,
         },
         select: { id: true },
@@ -70,9 +77,10 @@ export async function importNewCards(opts: { dealIds?: number[] } = {}, now = ne
   const fresh = listed.filter((d) => importableCard(d, cfg, since, withAt.has(d.id)));
   if (!fresh.length) return out;
 
-  const [fields, members] = await Promise.all([
+  const [fields, members, owners] = await Promise.all([
     pd<DealField[]>("/dealFields?limit=500"),
-    prisma.member.findMany({ select: { id: true, login: true, email: true, aliases: true, displayName: true, pipedriveHunterOptionId: true } }),
+    prisma.member.findMany({ select: MEMBER_SELECT }),
+    loadOwners(),
   ]);
   const hunterOptions = new Map((fields.find((f) => f.field_code === cfg.hunterField)?.options ?? []).map((o) => [o.id, o.label]));
   const timezone = org?.timezone ?? "America/Sao_Paulo";
@@ -81,7 +89,7 @@ export async function importNewCards(opts: { dealIds?: number[] } = {}, now = ne
   for (const d of fresh) {
     try {
       const acts = await pd<PdActivity[]>(`/activities?deal_id=${d.id}&limit=100`);
-      const r = atFromCard(d, acts ?? [], cfg, hunterOptions, members, timezone);
+      const r = atFromCard(d, acts ?? [], cfg, hunterOptions, members, timezone, owners);
       if ("wait" in r) { out.waiting.push({ deal: d.id, reason: r.wait }); continue; }
       if (await createAt(d.id, r.at, timezone, now)) out.created.push(d.id);
     } catch (e) {
@@ -89,4 +97,34 @@ export async function importNewCards(opts: { dealIds?: number[] } = {}, now = ne
     }
   }
   return out;
+}
+
+/**
+ * ATs with a card but no CN member (imported before the CN came from the card owner, or whose owner
+ * had no member yet): the CN from the card's current owner. The 100 most recent per run, so it
+ * also picks up an owner registered later in Pessoas. Returns how many got a CN member.
+ */
+export async function fillMissingCn(opts: { dealIds?: number[] } = {}): Promise<number> {
+  const ats = await prisma.at.findMany({
+    where: { cnId: null, pipedriveDealId: opts.dealIds ? { in: opts.dealIds } : { not: null } },
+    select: { id: true, pipedriveDealId: true, cnRaw: true },
+    orderBy: { bookedAt: "desc" },
+    take: 100,
+  });
+  if (!ats.length) return 0;
+  const [cards, members, owners] = await Promise.all([
+    pd<PdCard[]>(`/deals?ids=${ats.map((a) => a.pipedriveDealId).join(",")}`),
+    prisma.member.findMany({ select: MEMBER_SELECT }),
+    loadOwners(),
+  ]);
+  const ownerOf = new Map(cards.map((d) => [d.id, d.owner_id ?? null]));
+  let filled = 0;
+  for (const a of ats) {
+    const { cnId, cnRaw } = cnMember(ownerOf.get(a.pipedriveDealId!), owners, members);
+    if (!cnId && (!cnRaw || cnRaw === a.cnRaw)) continue;
+    // only while still empty: a CN set meanwhile (by hand or another run) stays
+    const { count } = await prisma.at.updateMany({ where: { id: a.id, cnId: null }, data: { cnId, cnRaw } });
+    if (cnId) filled += count;
+  }
+  return filled;
 }

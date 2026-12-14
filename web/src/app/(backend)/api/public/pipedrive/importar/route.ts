@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
     const ats = await syncAllAts(new Date(), 150, { dueOnly: true });
     const failed = ats.filter((r) => r.error);
     return NextResponse.json({
-      ok: true, criadas: imported.created.length, aguardando: imported.waiting, erros: imported.errors,
+      ok: true, criadas: imported.created.length, aguardando: imported.waiting, erros: imported.errors, cnPreenchidos: imported.cnPreenchidos ?? 0,
       ats: ats.length, eventos: ats.reduce((n, r) => n + r.written.length, 0), errosAts: failed.map((r) => ({ card: r.deal, erro: r.error })),
     });
   } catch (e) {
