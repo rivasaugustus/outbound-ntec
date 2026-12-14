@@ -18,7 +18,7 @@ const steps = [{ step: 1, label: "LinkedIn 1", channel: "LINKEDIN" as const }, {
 const item = (id: string, name: string, step: number, o: Partial<QueueItem> = {}): QueueItem => ({
   approachId: id, round: 1, step, label: steps[step - 1].label, channel: steps[step - 1].channel, plannedOn: "2026-11-27", late: false,
   track: steps.map((s) => ({ step: s.step, label: s.label, late: false, sentOn: s.step < step ? "2026-11-24" : null, state: s.step < step ? "sent" : s.step === step ? "next" : "upcoming" })),
-  contact: { id, name, jobTitle: "Diretor de TI", headline: "", phone: "11987651020", noWhatsapp: false, company: { id: "c", name: "Acme", sector: "Indústria", subsector: null }, persona: null, personaConfirmed: false },
+  contact: { id, name, jobTitle: "Diretor de TI", headline: "", phone: "11987651020", linkedinUrl: null, noWhatsapp: false, company: { id: "c", name: "Acme", sector: "Indústria", subsector: null }, persona: null, personaConfirmed: false },
   message: { templateId: "t", code: "IN01", version: 1, body: "Oi [FIRST NAME]", values: { "[FIRST NAME]": name }, manual: [], missing: [] },
   ...o,
 });
@@ -34,7 +34,7 @@ export function GalleryRetomadas() {
       <div className="flex flex-col gap-3.5">
         <ResumptionCard r={r("sofia", "Sofia Martins", 0, { reason: "Pediu para falar depois das férias." })} busy={false} onRestart={say("Recomeçar")} onReschedule={say("Trocar a data")} onClose={say("Encerrar")} onOpen={say("Ficha")} />
         <ResumptionCard r={r("renato", "Renato Alves", 3, { finished: true, round: 1 })} busy={false} onRestart={say("Recomeçar")} onReschedule={say("Trocar a data")} onClose={say("Encerrar")} onOpen={say("Ficha")} />
-        <QueueBoard q={q} busy={new Set()} sent={new Set(["pat"])} handlers={{ onSent: say("Enviado") }} />
+        <QueueBoard q={q} busy={new Set()} sent={new Set(["pat"])} handlers={{ onSent: say("Enviado") }} manual={{}} />
       </div>
     </Panel>
   );

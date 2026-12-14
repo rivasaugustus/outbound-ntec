@@ -5,8 +5,8 @@ import type { CadenceContext, PlanApproach } from "./context";
 import { templatePicker } from "./touches";
 
 // The message of each queue item (A3b): the same template the touch will stamp (templatePicker),
-// the values the server knows, and what is still missing. The browser adds [RAPPORT] and
-// [DIA_SUGERIDO] and builds the final text with lib/outbound/message.ts.
+// the values the server knows, and what is still missing. The browser adds [DIA_SUGERIDO]
+// (from the calendars) and builds the final text with lib/outbound/message.ts.
 
 /** Contact fields the message needs (merged into the queue's select). */
 export const messageContactSelect = {
@@ -20,7 +20,7 @@ type MessageApproach = PlanApproach & {
 
 export type ItemMessage = {
   templateId: string; code: string; version: number; body: string; values: Values;
-  /** [RAPPORT] / [DIA_SUGERIDO] fields to show. */
+  /** Manual fields to show ([DIA_SUGERIDO]). */
   manual: string[];
   /** Data the contact lacks (company, job title, sector pain…): fix before sending. Manual fields not included. */
   missing: string[];

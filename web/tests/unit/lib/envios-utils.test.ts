@@ -10,8 +10,8 @@ const track: TrackStep[] = [
 ];
 const item = (o: Partial<QueueItem> = {}): QueueItem => ({
   approachId: "a1", round: 1, step: 3, label: "LinkedIn 2", channel: "LINKEDIN", plannedOn: "2026-10-12", late: true, track,
-  contact: { id: "c", name: "Leticia Moraes", jobTitle: "Gerente", headline: "", phone: "11987651020", noWhatsapp: true, company: { id: "h", name: "Hospital", sector: "Saúde", subsector: null }, persona: null, personaConfirmed: false },
-  message: { templateId: "t", code: "LI02", version: 1, body: "Oi [FIRST NAME], [CARGO]!\n\n[RAPPORT]\n\nPodemos falar na [DIA_SUGERIDO]?", values: { "[FIRST NAME]": "Leticia", "[CARGO]": "Gerente" }, manual: ["[RAPPORT]", "[DIA_SUGERIDO]"], missing: [] },
+  contact: { id: "c", name: "Leticia Moraes", jobTitle: "Gerente", headline: "", phone: "11987651020", linkedinUrl: null, noWhatsapp: true, company: { id: "h", name: "Hospital", sector: "Saúde", subsector: null }, persona: null, personaConfirmed: false },
+  message: { templateId: "t", code: "LI02", version: 1, body: "Oi [FIRST NAME], [CARGO]!\n\n[RAPPORT]\n\nPodemos falar na [DIA_SUGERIDO]?", values: { "[FIRST NAME]": "Leticia", "[CARGO]": "Gerente" }, manual: ["[DIA_SUGERIDO]"], missing: [] },
   ...o,
 });
 
@@ -27,7 +27,7 @@ describe("envios utils", () => {
     expect(defaultTab([{ step: 1, count: 0, late: 0 }])).toBe(1);
     expect(defaultTab([])).toBeNull();
   });
-  it("compose: [DIA_SUGERIDO] blocks until typed; empty rapport line drops; no template → null", () => {
+  it("compose: [DIA_SUGERIDO] blocks until filled; a legacy [RAPPORT] line drops; no template → null", () => {
     const c = compose(item());
     expect(c).toMatchObject({ manualMissing: ["[DIA_SUGERIDO]"], data: [], ready: false });
     const typed = compose(item(), { "[DIA_SUGERIDO]": "terça (16/12)" });

@@ -17,7 +17,7 @@ const leadership: NonNullable<HomeData["leadership"]> = {
 };
 const home = { today: "2026-12-09", week, team: { ats: 9, missing: 3 }, me: { ats: 2, companies: 8, lateToday: 1, resumptionsDue: 1, sector: "Saúde", companyTarget: 10 }, leadership };
 
-const contact = (name: string, company: string) => ({ id: name, name, jobTitle: "Gerente de Operações", headline: "", phone: null, noWhatsapp: false, company: { id: company, name: company, sector: "Saúde", subsector: null }, persona: null, personaConfirmed: false });
+const contact = (name: string, company: string) => ({ id: name, name, jobTitle: "Gerente de Operações", headline: "", phone: null, linkedinUrl: null, noWhatsapp: false, company: { id: company, name: company, sector: "Saúde", subsector: null }, persona: null, personaConfirmed: false });
 const qi = (name: string, late: boolean): QueueItem => ({ approachId: name, round: 1, step: 2, label: "WhatsApp 1", channel: "WHATSAPP", plannedOn: late ? "2026-12-07" : "2026-12-09", late, track: [], contact: contact(name, "Hospital Santa Aurora") });
 export const SAMPLE_HUNTER_HOME: HunterHomeData = {
   home: home as HunterHomeData["home"], ingressante: false,

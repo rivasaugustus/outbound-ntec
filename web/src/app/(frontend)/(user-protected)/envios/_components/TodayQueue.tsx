@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { ChevronDown, CircleCheck, Info, MessagesSquare } from "lucide-react";
 import Link from "next/link";
-import type { Values } from "@/lib/outbound/message";
 import type { QueueItem, QueueToday } from "../actions/envios";
+import type { ManualFields } from "../actions/useManualFields";
 import { compose, defaultTab, manualKey, stepTabs } from "../_utils/envios";
 import { whatsappLink } from "@/lib/outbound/message";
 
@@ -22,13 +22,12 @@ export type CardHandlers = {
 };
 
 /** Today: one tab per step (late ones open first), progress, the cards; 50 per tab with "Mostrar mais". */
-export function TodayQueue({ q, busy, sent, handlers }: { q: QueueToday; busy: Set<string>; sent: Set<string>; handlers: CardHandlers }) {
+export function TodayQueue({ q, busy, sent, handlers, fields }: { q: QueueToday; busy: Set<string>; sent: Set<string>; handlers: CardHandlers; fields: ManualFields }) {
   const tabs = stepTabs(q.steps, q.items);
   // the opening tab is fixed on mount: finishing a tab's late ones doesn't jump to another tab
   const [tab, setTab] = useState<number | null>(() => defaultTab(tabs));
   const [shown, setShown] = useState(PAGE);
   const [open, setOpen] = useState<Set<string>>(new Set());
-  const [manual, setManual] = useState<Record<string, Values>>({});
   const current = tab;
   const list = q.items.filter((i) => i.step === current);
   const first = q.steps[0]?.step;
@@ -63,11 +62,11 @@ export function TodayQueue({ q, busy, sent, handlers }: { q: QueueToday; busy: S
         ? <EmptyState icon={CircleCheck} title={`Nada em ${tabs.find((t) => t.step === current)?.label ?? "este passo"} para hoje`} text="Os próximos toques deste passo aparecem aqui no dia previsto." />
         : list.slice(0, shown).map((i) => {
           const key = manualKey(i);
-          const composed = compose(i, manual[key]);
+          const composed = compose(i, fields.manual[i.approachId]);
           return (
-            <QueueCard key={key} item={i} composed={composed} manual={manual[key] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)} sent={sent.has(key)}
+            <QueueCard key={key} item={i} composed={composed} manual={fields.manual[i.approachId] ?? {}} open={open.has(key)} busy={busy.has(i.approachId)} sent={sent.has(key)}
               whatsapp={i.channel === "WHATSAPP" ? whatsappLink(i.contact.phone, composed?.text ?? "") : null}
-              onManual={(v, value) => setManual((m) => ({ ...m, [key]: { ...m[key], [v]: value } }))}
+              onManual={(v, value) => fields.onManual(i.approachId, v, value)} onSuggest={() => fields.suggestAgain(i.approachId)} suggestIssue={fields.issue}
               onToggle={() => toggle(key)} onCopy={() => composed && handlers.onCopy(i, composed.text)}
               onSent={() => handlers.onSent(i)} onReplied={() => handlers.onReplied(i)} onMore={() => handlers.onMore(i)} onFix={() => handlers.onFix(i)} />
           );
