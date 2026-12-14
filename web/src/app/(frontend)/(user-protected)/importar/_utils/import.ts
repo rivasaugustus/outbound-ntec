@@ -4,22 +4,25 @@ import type { CommitRow, ImportPreviewRow } from "../actions/imports";
 
 export type Choice = { selected: boolean; companyId: string | null; personaId: string | null };
 
-/** New rows start selected with the suggested company; the others can't be imported. */
+/** Rows the hunter can import: new ones and undated ones (no date ≠ out of the filter; shown as "Sem data"). */
+export const isImportable = (s: ImportPreviewRow["status"]) => s === "new" || s === "noDate";
+
+/** Importable rows start selected with the suggested company; the others can't be imported. */
 export const initialChoices = (rows: ImportPreviewRow[]): Record<string, Choice> =>
-  Object.fromEntries(rows.map((r) => [r.key, { selected: r.status === "new", companyId: r.company?.id ?? null, personaId: r.persona?.id ?? null }]));
+  Object.fromEntries(rows.map((r) => [r.key, { selected: isImportable(r.status), companyId: r.company?.id ?? null, personaId: r.persona?.id ?? null }]));
 
 export function importCounts(rows: ImportPreviewRow[]) {
   const n = (...k: ImportPreviewRow["status"][]) => rows.filter((r) => k.includes(r.status)).length;
-  return { new: n("new"), duplicate: n("duplicate"), outOfFilter: n("filtered", "noDate"), blocked: n("blocked") };
+  return { new: n("new", "noDate"), duplicate: n("duplicate"), outOfFilter: n("filtered"), blocked: n("blocked") };
 }
 
 /**
- * Payload for "Importar": selected new rows. The persona goes only when the hunter changed it
+ * Payload for "Importar": selected importable rows. The persona goes only when the hunter changed it
  * (otherwise it stays "sugerida"); the company is whatever is chosen in the row ("sem empresa" = null).
  */
 export function toCommitRows(rows: ImportPreviewRow[], choices: Record<string, Choice>): CommitRow[] {
   return rows
-    .filter((r) => r.status === "new" && choices[r.key]?.selected)
+    .filter((r) => isImportable(r.status) && choices[r.key]?.selected)
     .map((r) => {
       const c = choices[r.key];
       return {
