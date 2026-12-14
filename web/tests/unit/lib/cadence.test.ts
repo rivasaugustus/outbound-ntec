@@ -119,3 +119,44 @@ describe("queue of the day", () => {
     expect(dayProgress(0, [])).toEqual({ done: 0, pending: 0, late: 0, total: 0 });
   });
 });
+
+describe("call step (Ligação C1, user decision 2026-12-13)", () => {
+  // the doc's week: L1 Mon, W1 Tue, L2 Wed, C1 Thu morning, W2 Thu, L3 Fri
+  const withCall: StepDef[] = [
+    { step: 1, label: "LinkedIn 1", channel: "LINKEDIN", offsetBusinessDays: 0, active: true },
+    { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", offsetBusinessDays: 1, active: true },
+    { step: 3, label: "LinkedIn 2", channel: "LINKEDIN", offsetBusinessDays: 1, active: true },
+    { step: 4, label: "Ligação 1", channel: "CALL", offsetBusinessDays: 1, active: true },
+    { step: 5, label: "WhatsApp 2", channel: "WHATSAPP", offsetBusinessDays: 0, active: true },
+    { step: 6, label: "LinkedIn 3", channel: "LINKEDIN", offsetBusinessDays: 1, active: true },
+  ];
+  const week = [sent(1, "2026-12-07"), sent(2, "2026-12-08"), sent(3, "2026-12-09")];
+  const callPlan = (touches: TouchFact[], o: Partial<Parameters<typeof planRound>[0]> = {}) =>
+    planRound({ steps: withCall, touches, round: 1, roundStart: "2026-12-07", noWhatsapp: false, today: "2026-12-10", ...o });
+
+  it("with a phone: the call is due Thursday with WhatsApp 2, and LinkedIn 3 (Friday) waits for it", () => {
+    const p = callPlan(week, { noPhone: false });
+    expect(p.steps.map((s) => s.plannedOn)).toEqual(["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-10", "2026-12-11"]);
+    expect(p.nexts.map((n) => n.step)).toEqual([4, 5]);
+    expect(p.steps[5].state).toBe("upcoming");
+  });
+  it("a call not made on its day is late (main track)", () => {
+    expect(callPlan(week, { noPhone: false, today: "2026-12-11" }).next).toMatchObject({ step: 4, late: true });
+  });
+  it("without a phone the call doesn't apply: LinkedIn 3 keeps its Friday", () => {
+    const p = callPlan(week, { noPhone: true, today: "2026-12-11" });
+    expect(p.steps[3].state).toBe("not_applicable");
+    expect(p.next).toMatchObject({ step: 6, plannedOn: "2026-12-11", late: false });
+  });
+  it("\"sem WhatsApp\" also skips the call", () => {
+    const p = callPlan(week, { noPhone: false, noWhatsapp: true });
+    expect(p.steps.map((s) => s.state)).toEqual(["sent", "sent", "sent", "not_applicable", "not_applicable", "next"]);
+  });
+  it("noPhone left out = the call applies (callers that don't know the phone)", () => {
+    expect(callPlan(week).steps[3].state).toBe("next");
+  });
+  it("finishes without the call when there is no phone", () => {
+    expect(callPlan([...week, sent(5, "2026-12-10"), sent(6, "2026-12-11")], { noPhone: true }).finished).toBe(true);
+  });
+});
+

@@ -2,6 +2,7 @@ import type { ApproachStatus, Channel } from "@/generated/prisma/enums";
 import type { TouchState } from "@/components/app/ui/CadenceTrack";
 import { ddmm, isoDate, todayYmd } from "@/lib/date-only";
 import { weekCode } from "@/lib/period-label";
+import { stepApplies } from "@/lib/outbound/cadence";
 import type { ContactDetail, ContactPatch, ContactTouch } from "../actions/contacts";
 import type { TrackStep } from "@/frontend/(user-protected)/envios/actions/envios";
 
@@ -35,7 +36,7 @@ export type DueStep = { step: number; late: boolean };
  * One dash per active step, in the current round: sent, skipped (or WhatsApp with "sem WhatsApp"),
  * next (the engine's due steps, one per track, B10b; red when late), pending.
  */
-export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: number, noWhatsapp: boolean, dueSteps: DueStep[] = []): { name: string; state: TouchState }[] {
+export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: number, noWhatsapp: boolean, dueSteps: DueStep[] = [], noPhone = false): { name: string; state: TouchState }[] {
   const byStep = new Map(touches.filter((t) => t.round === round).map((t) => [t.step, t]));
   const due = new Map(dueSteps.map((d) => [d.step, d]));
   return steps.filter((s) => s.active).sort((a, b) => a.step - b.step).map((s) => {
@@ -43,7 +44,7 @@ export function trackSteps(steps: StepDef[], touches: ContactTouch[], round: num
     const d = due.get(s.step);
     let state: TouchState = "pending";
     if (t?.sentOn) state = "sent";
-    else if (t?.skipped || (noWhatsapp && s.channel === "WHATSAPP")) state = "skip";
+    else if (t?.skipped || !stepApplies(s, noWhatsapp, noPhone)) state = "skip";
     else if (d) state = d.late ? "late" : "next";
     return { name: s.label, state };
   });

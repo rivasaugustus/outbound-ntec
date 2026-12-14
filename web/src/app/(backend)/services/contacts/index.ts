@@ -67,7 +67,8 @@ export async function updateContact(id: string, data: UpdateContactInput, actor:
     if (a.status === "WAITING" && !a.cadenceStartOn) startCadence = { companyProspectionId: prospection.id };
   }
 
-  const ctx = rest.noWhatsapp !== undefined ? await loadCadenceContext(now) : null;
+  // "sem WhatsApp" and the phone decide which steps apply (WhatsApp, call): close or reopen to match
+  const ctx = rest.noWhatsapp !== undefined || rest.phone !== undefined ? await loadCadenceContext(now) : null;
   await prisma.$transaction(async (tx) => {
     await tx.contact.update({
       where: { id: a.contactId },
@@ -77,7 +78,6 @@ export async function updateContact(id: string, data: UpdateContactInput, actor:
       await tx.approach.update({ where: { id }, data: { status: "IN_CADENCE", cadenceStartOn: todayInTimezone(undefined, now), companyProspectionId: startCadence.companyProspectionId } });
       await tx.companyProspection.update({ where: { id: startCadence.companyProspectionId }, data: { lastActivityAt: now } });
     }
-    // "sem WhatsApp" changes what is left of the cadence: close or reopen to match
     if (ctx) await reconcileCadence(tx, a.contactId, id, ctx, now);
   });
   return getContactDetail(id, actor);

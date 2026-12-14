@@ -17,7 +17,7 @@ export function MoreDialog({ target, hasWhatsappSteps, onOpenChange, onEdit, onR
       <div className="flex flex-col gap-2">
         <Button variant="secondary" className={row} onClick={act(onEdit)}><Pencil />Editar dados</Button>
         <Button variant="secondary" className={row} onClick={act(onResume)}><CalendarClock />Retomar depois</Button>
-        {hasWhatsappSteps && !target.noWhatsapp && <Button variant="secondary" className={row} onClick={act(onNoWhatsapp)}><PhoneOff />Sem WhatsApp (pula os toques de WhatsApp)</Button>}
+        {hasWhatsappSteps && !target.noWhatsapp && <Button variant="secondary" className={row} onClick={act(onNoWhatsapp)}><PhoneOff />Sem WhatsApp (pula WhatsApp e ligação)</Button>}
         <Button variant="danger-ghost" className={row} onClick={act(onDiscard)}><UserX />Descartar contato</Button>
       </div>
     </Dialog>
