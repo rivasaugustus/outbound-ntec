@@ -40,19 +40,37 @@ export function warmUpTasks(acts: readonly PdActivity[]): { tasks: { kind: strin
 /** The "@login" at the end of the AT task subject ("AT - 10h @joao.silva"). */
 export const subjectLogin = (subject: string | null | undefined) => /@([\w.-]+)/.exec(subject ?? "")?.[1] ?? null;
 
+/** Pipedrive users by id (v1 /users): name and e-mail. */
+export type PdOwners = ReadonlyMap<number, { name: string; email: string | null }>;
+
+/**
+ * The AT's CN: the card's owner (the criar-card skill sets owner_id = CN on the card). Member by the
+ * Pipedrive user id saved on it, else by the owner's e-mail; cnRaw = the owner's name (or "#id"), so
+ * an unmatched owner still shows who it was. No owner → both null.
+ */
+export function cnMember(ownerId: number | null | undefined, owners: PdOwners, members: readonly MirrorMember[]): { cnId: string | null; cnRaw: string | null } {
+  if (ownerId == null) return { cnId: null, cnRaw: null };
+  const owner = owners.get(ownerId);
+  const byId = members.find((m) => m.pipedriveUserId === ownerId);
+  const email = owner?.email?.trim().toLowerCase();
+  const byEmail = email ? members.filter((m) => m.email.toLowerCase() === email) : [];
+  const cnId = byId?.id ?? (byEmail.length === 1 ? byEmail[0].id : null);
+  return { cnId, cnRaw: owner?.name?.trim() || `#${ownerId}` };
+}
+
 export type CardAt = {
-  bookedAt: Date; scheduled: Date; hunterId: string | null; hunterRaw: string | null; company: string; prospect: string; channel: string | null;
+  bookedAt: Date; scheduled: Date; hunterId: string | null; hunterRaw: string | null; cnId: string | null; cnRaw: string | null; company: string; prospect: string; channel: string | null;
   personId: number | null; orgId: number | null; stageId: number; tasks: { kind: string; activityId: number }[];
 };
 
 /**
  * The AT a card becomes, or why it waits: no "AT - …" task with a date yet (the skill creates it
  * right after the card, so the next run gets it). Hunter: the card's Hunter field, else the
- * "@login" of the AT task; no member → null (reconciliation queue).
+ * "@login" of the AT task; no member → null (reconciliation queue). CN: the card's owner (cnMember).
  */
 export function atFromCard(
   d: PdCard, acts: readonly PdActivity[], cfg: MirrorConfig, hunterOptions: Options, members: readonly MirrorMember[],
-  timezone = "America/Sao_Paulo",
+  timezone = "America/Sao_Paulo", owners: PdOwners = new Map(),
 ): { at: CardAt } | { wait: string } {
   const task = atTask(acts, null);
   const bookedAt = new Date(isoFromPipedrive(d.add_time) ?? Date.now());
@@ -68,7 +86,7 @@ export function atFromCard(
   const warm = warmUpTasks(acts);
   return {
     at: {
-      bookedAt, scheduled: new Date(when), hunterId, hunterRaw: byField ? label : login ?? label, company, prospect, channel: warm.channel,
+      bookedAt, scheduled: new Date(when), hunterId, hunterRaw: byField ? label : login ?? label, ...cnMember(d.owner_id, owners, members), company, prospect, channel: warm.channel,
       personId: d.person_id ?? null, orgId: d.org_id ?? null, stageId: d.stage_id, tasks: [{ kind: "at", activityId: task.id }, ...warm.tasks],
     },
   };

@@ -98,11 +98,11 @@ describe("/api/public/pipedrive/importar (every 15 min, GitHub Actions)", () => 
     expect(svc.importCards).not.toHaveBeenCalled();
   });
   it("imports the new cards, then syncs the ATs, and reports both", async () => {
-    (svc.importCards as Mock).mockResolvedValue({ created: [7, 8], waiting: [{ deal: 9, reason: "sem task da AT com data" }], errors: [] });
+    (svc.importCards as Mock).mockResolvedValue({ created: [7, 8], waiting: [{ deal: 9, reason: "sem task da AT com data" }], errors: [], cnPreenchidos: 3 });
     (svc.syncAllAts as Mock).mockResolvedValue([{ deal: 7, written: ["DONE"] }, { deal: 2, written: [], error: "Pipedrive 500" }]);
     const r = await importNow(importReq());
     expect([r.status, await r.json()]).toEqual([200, {
-      ok: true, criadas: 2, aguardando: [{ deal: 9, reason: "sem task da AT com data" }], erros: [], ats: 2, eventos: 1, errosAts: [{ card: 2, erro: "Pipedrive 500" }],
+      ok: true, criadas: 2, aguardando: [{ deal: 9, reason: "sem task da AT com data" }], erros: [], cnPreenchidos: 3, ats: 2, eventos: 1, errosAts: [{ card: 2, erro: "Pipedrive 500" }],
     }]);
     expect((svc.syncAllAts as Mock).mock.calls[0][2]).toEqual({ dueOnly: true });
   });

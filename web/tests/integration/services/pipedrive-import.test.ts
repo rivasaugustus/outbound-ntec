@@ -1,7 +1,7 @@
 import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 
 vi.mock("@/backend/services/db", () => {
-  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn() });
+  const m = () => ({ findUnique: vi.fn(), findMany: vi.fn(), create: vi.fn(), createMany: vi.fn(), updateMany: vi.fn() });
   const db = { orgConfig: m(), at: m(), atEvent: m(), atPipedriveActivity: m(), member: m(), approach: m(), $transaction: vi.fn() };
   db.$transaction.mockImplementation(async (arg: unknown) => (typeof arg === "function" ? arg(db) : arg));
   return { default: db };
@@ -10,7 +10,7 @@ vi.mock("@/backend/services/ats/shared", () => ({ cycleOn: vi.fn(), linkAt: vi.f
 
 import prisma from "@/backend/services/db";
 import { cycleOn, linkAt } from "@/backend/services/ats/shared";
-import { importNewCards } from "@/backend/services/pipedrive/import";
+import { fillMissingCn, importNewCards } from "@/backend/services/pipedrive/import";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>>;
 const NOW = new Date("2026-12-15T14:00:00Z");
@@ -28,6 +28,7 @@ function pipedrive(list: unknown[], acts: Record<number, unknown[] | "error"> = 
   fetchMock.mockImplementation(async (url: string) => {
     if (url.includes("/deals?pipeline_id=6")) return ok(list);
     if (url.includes("/deals?ids=")) return ok(list);
+    if (url.includes("/v1/users")) return new Response(JSON.stringify({ success: true, data: [{ id: 501, name: "Sophia Lima", email: "sophia@polijunior.com.br" }] }), { status: 200 });
     if (url.includes("/dealFields")) return ok([{ field_code: "H", options: [{ id: 659, label: "joao.silva" }] }]);
     const m = /activities\?deal_id=(\d+)/.exec(url);
     if (m) { const a = acts[Number(m[1])]; return a === "error" ? new Response("x", { status: 500 }) : ok(a ?? []); }
@@ -52,6 +53,15 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); delete process.env.PIPEDRIVE_API_TOKEN; delete process.env.PIPEDRIVE_API_URL; });
 
 describe("importNewCards", () => {
+  it("the CN is the card's owner", async () => {
+    db.member.findMany.mockResolvedValue([
+      { id: "joao", login: "joao.silva", email: "j@p", aliases: [], displayName: "João", pipedriveHunterOptionId: null, pipedriveUserId: null },
+      { id: "sophia", login: "sophia", email: "sophia@polijunior.com.br", aliases: [], displayName: "Sophia", pipedriveHunterOptionId: null, pipedriveUserId: null },
+    ]);
+    pipedrive([card(1, { owner_id: 501 })], { 1: [AT_TASK] });
+    await importNewCards({}, NOW);
+    expect(db.at.create.mock.calls[0][0].data).toMatchObject({ hunterId: "joao", cnId: "sophia", cnRaw: "Sophia Lima" });
+  });
   it("creates the AT from a new outbound card, with its BOOKED event and tasks, and links the approach", async () => {
     pipedrive([card(1)], { 1: [AT_TASK, TP1] });
     expect(await importNewCards({}, NOW)).toEqual({ created: [1], waiting: [], errors: [] });
@@ -99,5 +109,23 @@ describe("importNewCards", () => {
     pipedrive([card(5)], { 5: [AT_TASK] });
     expect((await importNewCards({ dealIds: [5] }, NOW)).created).toEqual([5]);
     expect(fetchMock.mock.calls[0][0]).toContain("/deals?ids=5");
+  });
+});
+
+describe("fillMissingCn", () => {
+  it("fills the CN of ATs that came in without one, from the card owner; skips owners without a member already recorded", async () => {
+    db.at.findMany.mockResolvedValue([{ id: "a1", pipedriveDealId: 1, cnRaw: null }, { id: "a2", pipedriveDealId: 2, cnRaw: "#777" }]);
+    db.member.findMany.mockResolvedValue([{ id: "sophia", login: "sophia", email: "sophia@polijunior.com.br", aliases: [], displayName: "Sophia", pipedriveHunterOptionId: null, pipedriveUserId: null }]);
+    db.at.updateMany.mockResolvedValue({ count: 1 });
+    pipedrive([card(1, { owner_id: 501 }), card(2, { owner_id: 777 })]);
+    expect(await fillMissingCn()).toBe(1);
+    expect(db.at.findMany.mock.calls[0][0].where).toEqual({ cnId: null, pipedriveDealId: { not: null } });
+    expect(db.at.updateMany).toHaveBeenCalledTimes(1);
+    expect(db.at.updateMany).toHaveBeenCalledWith({ where: { id: "a1", cnId: null }, data: { cnId: "sophia", cnRaw: "Sophia Lima" } });
+  });
+  it("nothing missing → no Pipedrive call", async () => {
+    db.at.findMany.mockResolvedValue([]);
+    expect(await fillMissingCn()).toBe(0);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

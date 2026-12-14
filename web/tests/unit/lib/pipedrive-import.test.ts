@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atFromCard, importableCard, subjectLogin, titleParts, warmUpTasks } from "@/lib/outbound/pipedrive-import";
+import { atFromCard, cnMember, importableCard, subjectLogin, titleParts, warmUpTasks } from "@/lib/outbound/pipedrive-import";
 import { mirrorConfig, type MirrorMember, type PdCard } from "@/lib/outbound/pipedrive-mirror";
 import type { PdActivity } from "@/lib/outbound/pipedrive";
 
@@ -64,7 +64,7 @@ describe("atFromCard", () => {
     const r = atFromCard(card(), [task(), task({ id: 2, subject: "WhatsApp - TP1" })], cfg, options, members);
     expect(r).toEqual({
       at: {
-        bookedAt: new Date("2026-12-15T13:20:00Z"), scheduled: new Date("2026-12-18T13:30:00Z"), hunterId: "joao", hunterRaw: "joao.silva",
+        bookedAt: new Date("2026-12-15T13:20:00Z"), scheduled: new Date("2026-12-18T13:30:00Z"), hunterId: "joao", hunterRaw: "joao.silva", cnId: null, cnRaw: null,
         company: "Acme Logística", prospect: "Maria Souza", channel: "WhatsApp", personId: 11, orgId: 22, stageId: 108,
         tasks: [{ kind: "at", activityId: 1 }, { kind: "tp1", activityId: 2 }],
       },
@@ -84,5 +84,26 @@ describe("atFromCard", () => {
     expect(atFromCard(card(), [], cfg, options, members)).toEqual({ wait: "sem task da AT com data" });
     expect(atFromCard(card(), [task({ due_date: null })], cfg, options, members)).toEqual({ wait: "sem task da AT com data" });
     expect(atFromCard(card(), [task({ subject: "LinkedIn - TP1" })], cfg, options, members)).toEqual({ wait: "sem task da AT com data" });
+  });
+});
+
+describe("cnMember (CN = card owner)", () => {
+  const owners = new Map([[501, { name: "Sophia Lima", email: "Sophia.Lima@polijunior.com.br" }], [502, { name: "Fora", email: "fora@x.com" }]]);
+  const ms: MirrorMember[] = [
+    ...members,
+    { id: "sophia", login: "sophia.lima", email: "sophia.lima@polijunior.com.br", aliases: [], displayName: "Sophia", pipedriveHunterOptionId: null },
+    { id: "pedro", login: "pedro", email: "pedro@polijunior.com.br", aliases: [], displayName: "Pedro", pipedriveHunterOptionId: null, pipedriveUserId: 503 },
+  ];
+  it("by the Pipedrive user id saved on the member, else by the owner's e-mail (any case)", () => {
+    expect(cnMember(503, owners, ms)).toEqual({ cnId: "pedro", cnRaw: "#503" });
+    expect(cnMember(501, owners, ms)).toEqual({ cnId: "sophia", cnRaw: "Sophia Lima" });
+  });
+  it("owner without a member keeps the name; no owner → nothing", () => {
+    expect(cnMember(502, owners, ms)).toEqual({ cnId: null, cnRaw: "Fora" });
+    expect(cnMember(null, owners, ms)).toEqual({ cnId: null, cnRaw: null });
+  });
+  it("atFromCard takes the CN from the card's owner", () => {
+    const r = atFromCard(card({ owner_id: 501 }), [task()], cfg, options, ms, "America/Sao_Paulo", owners);
+    expect("at" in r && [r.at.cnId, r.at.cnRaw]).toEqual(["sophia", "Sophia Lima"]);
   });
 });

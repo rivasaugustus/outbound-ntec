@@ -4,7 +4,7 @@ import { dealFromWebhook, eventsFromPipedrive, pipedriveConfig, webhookEventName
 import { refreshSummary } from "@/backend/services/ats/shared";
 import { pd } from "./client";
 import { syncCards } from "./mirror";
-import { importNewCards, type ImportResult } from "./import";
+import { fillMissingCn, importNewCards, type ImportResult } from "./import";
 
 export { syncCards, type MirrorResult } from "./mirror";
 export type { ImportResult } from "./import";
@@ -117,14 +117,16 @@ export async function receiveWebhook(body: unknown, now = new Date()): Promise<{
  * status from its card and the card's copy for the dashboards. A failure after the AT exists only
  * delays the status: the next sync gets it.
  */
-export async function importCards(opts: { dealIds?: number[] } = {}, now = new Date()): Promise<ImportResult> {
-  const r = await importNewCards(opts, now);
+export async function importCards(opts: { dealIds?: number[] } = {}, now = new Date()): Promise<ImportResult & { cnPreenchidos?: number }> {
+  const r: ImportResult & { cnPreenchidos?: number } = await importNewCards(opts, now);
   for (const deal of r.created) {
     try { await syncDeal(deal, "PIPEDRIVE_SYNC"); } catch (e) { r.errors.push({ deal, error: (e as Error).message }); }
   }
   if (r.created.length && !opts.dealIds) {
     try { await syncCards({ dealIds: r.created }, now); } catch (e) { console.error("[pipedrive/import] card copy", (e as Error).message); }
   }
+  // CN from the card owner for ATs that came in without one (a failure only delays it to the next run)
+  try { r.cnPreenchidos = await fillMissingCn(opts); } catch (e) { console.error("[pipedrive/import] CN", (e as Error).message); }
   return r;
 }
 
