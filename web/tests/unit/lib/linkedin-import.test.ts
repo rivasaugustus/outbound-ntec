@@ -50,6 +50,25 @@ Mensagem`;
     expect(parseLinkedInConnections(text, now).length).toBe(2);
   });
 
+  // LinkedIn changed the line around 2026-12-03 (every import since then came without a date).
+  it("formato 'Conexão desde' (dez/2026): lê a data e não a usa como headline", () => {
+    const text = `Foto do perfil de Ana Souza
+Ana Souza
+Analista de Vendas na ACME
+Conexão desde 3 de dezembro de 2026
+Enviar mensagem
+Foto do perfil de Vitoria Perico Oliveira
+Vitoria Perico Oliveira
+Conexão desde 23 de novembro de 2026
+Enviar mensagem`;
+    expect(parseLinkedInConnections(text, now)).toEqual([
+      { name: "Ana Souza", headline: "Analista de Vendas na ACME", connectedAt: "2026-12-03" },
+      { name: "Vitoria Perico Oliveira", headline: "", connectedAt: "2026-11-23" },
+    ]);
+    expect(parseConnectionDate("Conexao desde 28 de set. de 2026", now)).toBe("2026-09-28");
+    expect(parseConnectionDate("Connected since October 5, 2026", now)).toBe("2026-10-05");
+  });
+
   it("datas relativas e em inglês", () => {
     expect(parseConnectionDate("Conexão feita há 3 horas", now)).toBe("2026-10-13");
     expect(parseConnectionDate("Conexão feita ontem", now)).toBe("2026-10-12");
