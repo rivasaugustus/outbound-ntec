@@ -194,6 +194,8 @@ Regras em `lib/outbound/pipedrive-import.ts`:
 
 O contato é achado por nome + empresa entre as abordagens do hunter. Sem um único candidato, a AT vai para a fila de conciliação. Ao ser ligada a uma abordagem, ela vai para `AT_BOOKED`. Se a rodada não tinha resposta, ganha uma resposta positiva no dia da marcação (origem = último toque enviado; 0 se nenhum). A ligação também resolve a retomada pendente e estende o bloqueio da empresa (B5). O hunter da AT passa a ser o da abordagem (B17a). Uma resposta não pode ser desfeita depois da AT (409). Em seguida, o status da AT nova é lido do card (A4b).
 
+**Indicação ou e-mail (B16a).** Uma AT marcada fora da cadência da plataforma (indicação ou e-mail) não tem abordagem para ligar. Na conciliação, o LO a marca como `REFERRAL` ou `EMAIL` (`at.externalSource`). Ela sai da fila sem abordagem e continua contando para o hunter (ATs da semana, Competição, Hunter da Semana). Por isso o hunter tem que estar definido. A fila é `approachId` nulo **e** `externalSource` nulo.
+
 **Rotas do app.**
 
 | Método | Rota | Descrição |
@@ -204,6 +206,7 @@ O contato é achado por nome + empresa entre as abordagens do hunter. Sem um ún
 | GET | `/api/ats/reconciliation/count` | Liderança. `{ total }`: tamanho da fila, para o número ao lado de Conciliação na navegação (B5b) |
 | GET | `/api/ats/approaches?q=` | Liderança. "Escolher outra": abordagens por nome do contato ou da empresa (até 20) |
 | POST | `/api/ats/:id/reconcile` | Liderança. `{ approachId }`: vincula (409 se já vinculada ou se a abordagem foi descartada) |
+| POST | `/api/ats/:id/external` | Liderança. `{ source: "REFERRAL" \| "EMAIL" }`: tira da fila como indicação ou e-mail (400 sem hunter, 409 se já saiu da fila) |
 | PATCH | `/api/ats/:id/hunter` | Liderança. `{ memberId }`: define o hunter de uma AT da fila |
 
 ### Status da AT pelo Pipedrive (A4b)

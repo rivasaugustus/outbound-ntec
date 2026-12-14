@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { AtDetail } from "../actions/ats";
-import { atTypeLabel, cnOf, dayOf, eventRow, hunterOf, meetingOf, prospectOf, wasLabel, type EventKind } from "../_utils/ats";
+import { atTypeLabel, cnOf, dayOf, eventRow, hunterOf, meetingOf, prospectOf, SOURCE_LABEL, wasLabel, type EventKind } from "../_utils/ats";
 
 import { CalendarCheck, CalendarClock, CircleCheck, CircleX, GitMerge, Kanban, Lock, RotateCcw, UserX, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ export function AtDrawer({ at, error, onRetry, onClose, leader }: {
             <Field label="Reunião">{meetingOf(at.scheduledCurrent)}{was && <Badge tone="warn" className="ml-1.5">{was}</Badge>}</Field>
             <Field label="Hunter">{hunterOf(at) ?? <span className="text-warn-text">não identificado</span>}</Field>
             <Field label="CN">{cnOf(at)}</Field>
-            <Field label="Canal">{at.channelRaw ?? "—"}</Field>
+            <Field label="Canal">{at.externalSource ? SOURCE_LABEL[at.externalSource] : at.channelRaw ?? "—"}</Field>
             <Field label="Status"><AtStatusBadge status={at.status} /></Field>
             <Field label="Etapa no Pipedrive">{at.stageName ?? "—"}</Field>
             <Field label="Card no Pipedrive">{at.pipedriveDealId ? `#${at.pipedriveDealId}` : "sem card"}</Field>

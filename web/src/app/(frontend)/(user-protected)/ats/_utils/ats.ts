@@ -62,4 +62,7 @@ export function eventRow(e: AtEvent): { kind: EventKind; tone: EventTone; title:
   }
 }
 
+/** B16a: ATs the LO took out of the queue without an approach. */
+export const SOURCE_LABEL = { REFERRAL: "Indicação", EMAIL: "Marcada por e-mail" } as const satisfies Record<NonNullable<AtItem["externalSource"]>, string>;
+
 export const atTypeLabel = (t: AtItem["type"]) => (t === "APROFUNDAMENTO" ? "AT de Aprofundamento" : "AT de Diagnóstico");

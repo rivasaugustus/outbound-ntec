@@ -21,6 +21,15 @@ test('reconciliation card: levels, no hunter, no suggestions', async ({ page }) 
   await expect(bianca.getByText('Nenhuma abordagem com nome parecido')).toBeVisible()
 })
 
+test('indicação / e-mail: only with a hunter, with confirmation', async ({ page }) => {
+  await page.goto('/componentes')
+  const bianca = page.getByRole('region', { name: 'Conciliar Bianca Moura · Clínica Vida' })
+  await expect(bianca.getByRole('button', { name: 'Marcar AT de Bianca Moura · Clínica Vida como indicação' })).toBeDisabled()
+  await expect(bianca.getByText('Defina o hunter antes')).toBeVisible()
+  const rafael = page.getByRole('region', { name: 'Conciliar Rafael Teixeira · Grupo Ferraz Alimentos' })
+  await expect(rafael.getByRole('button', { name: 'Marcar AT de Rafael Teixeira · Grupo Ferraz Alimentos como marcada por e-mail' })).toBeEnabled()
+})
+
 test('linking asks for confirmation (no undo toast)', async ({ page }) => {
   await page.goto('/componentes')
   await page.getByRole('region', { name: 'Conciliar Rafael Teixeira · Grupo Ferraz Alimentos' }).getByRole('button', { name: 'Vincular a Rafael Teixeira' }).click()

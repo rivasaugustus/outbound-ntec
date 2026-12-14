@@ -1,6 +1,6 @@
 import useSWR from "swr";
 import { fetcher } from "@/lib/api-client";
-import type { AtStatus } from "@/generated/prisma/enums";
+import type { AtSource, AtStatus } from "@/generated/prisma/enums";
 
 // Shapes returned by /api/ats and /api/ats/:id (services/ats). Timestamps are ISO; week dates are date-only.
 
@@ -8,7 +8,7 @@ type Person = { id: string; displayName: string } | null;
 export type AtItem = {
   id: string; type: "DIAGNOSTICO" | "APROFUNDAMENTO"; status: AtStatus; bookedAt: string; scheduledOriginal: string; scheduledCurrent: string;
   origin: string; prospectNameRaw: string; companyNameRaw: string | null; hunterRaw: string | null; cnRaw: string | null; channelRaw: string | null;
-  approachId: string | null; pipedriveDealId: number | null; pipedriveStageId: number | null; stageName: string | null;
+  approachId: string | null; externalSource: AtSource | null; pipedriveDealId: number | null; pipedriveStageId: number | null; stageName: string | null;
   hunter: Person; cn: Person; contact: { id: string; name: string; company: { id: string; name: string } | null } | null;
   reschedules: number; inQueue: boolean;
 };
