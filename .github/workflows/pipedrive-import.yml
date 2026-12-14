@@ -27,4 +27,7 @@ jobs:
           APP_URL: https://outbound-ntec.vercel.app
         run: |
           if [ -z "$CRON_SECRET" ]; then echo "::error::Falta o secret CRON_SECRET no repositório"; exit 1; fi
-          curl -fsS --max-time 310 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/public/pipedrive/importar"
+          code=$(curl -sS --max-time 310 -o body.json -w '%{http_code}' -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/public/pipedrive/importar")
+          # public repository: logs are public, so only the counts on success and the body on failure
+          if [ "$code" != "200" ]; then cat body.json; echo; echo "::error::A rota respondeu $code"; exit 1; fi
+          jq -c '{ok, criadas, aguardando: (.aguardando | length), erros: (.erros | length), ats, eventos, errosAts: (.errosAts | length)}' body.json
