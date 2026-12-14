@@ -34,7 +34,7 @@ export function GalleryRetomadas() {
       <div className="flex flex-col gap-3.5">
         <ResumptionCard r={r("sofia", "Sofia Martins", 0, { reason: "Pediu para falar depois das férias." })} busy={false} onRestart={say("Recomeçar")} onReschedule={say("Trocar a data")} onClose={say("Encerrar")} onOpen={say("Ficha")} />
         <ResumptionCard r={r("renato", "Renato Alves", 3, { finished: true, round: 1 })} busy={false} onRestart={say("Recomeçar")} onReschedule={say("Trocar a data")} onClose={say("Encerrar")} onOpen={say("Ficha")} />
-        <QueueBoard q={q} busy={new Set()} sent={new Set(["pat"])} handlers={{ onSent: say("Enviado") }} manual={{}} />
+        <QueueBoard q={q} busy={new Set()} sent={new Set(["pat"])} handlers={{ onSent: say("Enviado"), onFix: say("Editar dados") }} manual={{}} />
       </div>
     </Panel>
   );
