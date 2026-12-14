@@ -25,8 +25,9 @@ export const cadenceSteps = [
   { step: 1, label: "LinkedIn 1", channel: "LINKEDIN", offsetBusinessDays: 0 },
   { step: 2, label: "WhatsApp 1", channel: "WHATSAPP", offsetBusinessDays: 1 },
   { step: 3, label: "LinkedIn 2", channel: "LINKEDIN", offsetBusinessDays: 1 },
-  { step: 4, label: "WhatsApp 2", channel: "WHATSAPP", offsetBusinessDays: 1 },
-  { step: 5, label: "LinkedIn 3", channel: "LINKEDIN", offsetBusinessDays: 1 },
+  { step: 4, label: "Ligação 1", channel: "CALL", offsetBusinessDays: 1 }, // morning, before WhatsApp 2 (2026-12-13)
+  { step: 5, label: "WhatsApp 2", channel: "WHATSAPP", offsetBusinessDays: 0 },
+  { step: 6, label: "LinkedIn 3", channel: "LINKEDIN", offsetBusinessDays: 1 },
 ] as const;
 
 // Palavra inteira sobre o texto sem acento e minúsculo (mesma borda do app antigo).

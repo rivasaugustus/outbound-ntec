@@ -167,16 +167,20 @@ describe("updateContact", () => {
 });
 
 describe("updateContact and sem WhatsApp", () => {
-  it("toggling noWhatsapp reconciles the cadence inside the transaction; other edits don't", async () => {
+  it("toggling noWhatsapp or changing the phone (call steps, B11b) reconciles the cadence; other edits don't", async () => {
     db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "IN_CADENCE", cadenceStartOn: new Date() });
     db.approach.findUniqueOrThrow.mockResolvedValue({ contact: { company: null, persona: null, personaSuggested: null }, responses: [], resumptions: [], touches: [], status: "WAITING" });
     db.cadenceStep.findMany.mockResolvedValue([]);
     db.holiday.findMany.mockResolvedValue([]);
     db.approach.findMany.mockResolvedValue([]);
-    await updateContact("a", { phone: "1" }, hunter);
-    expect(db.approach.findMany).not.toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ contactId: "c", OR: expect.any(Array) }) }));
+    const reconciled = expect.objectContaining({ where: expect.objectContaining({ contactId: "c", OR: expect.any(Array) }) });
+    await updateContact("a", { jobTitle: "CEO" }, hunter);
+    expect(db.approach.findMany).not.toHaveBeenCalledWith(reconciled);
     await updateContact("a", { noWhatsapp: true }, hunter);
-    expect(db.approach.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ contactId: "c", OR: expect.any(Array) }) }));
+    expect(db.approach.findMany).toHaveBeenCalledWith(reconciled);
+    db.approach.findMany.mockClear();
+    await updateContact("a", { phone: "11987651020" }, hunter);
+    expect(db.approach.findMany).toHaveBeenCalledWith(reconciled);
   });
 });
 
