@@ -9,7 +9,7 @@ import { suggestPersona } from "@/lib/outbound/persona";
 import { todayInTimezone } from "@/lib/outbound/dates";
 
 // Import preview (old buildImportRows): which pasted connections are new, already imported, out of
-// the date filter or without a date; the company suggested from the hunter's own companies (else a
+// the date filter or without a date (still importable: the filter can't judge them); the company suggested from the hunter's own companies (else a
 // name guessed from the headline, shown as a hint); the persona suggested by the rules (B14); and
 // the lot of the suggested company (the week it was prospected): contacts imported in week n are, as
 // a rule, the lot of week n-1 (user decision 2026-12-08), so any other lot is flagged, never blocked.
@@ -70,7 +70,8 @@ export async function previewImport(text: string, fromDate: string | null, membe
     }
     const jobTitle = jobTitleFromHeadline(p.headline);
     const persona = byCode.get(suggestPersona(jobTitle, p.headline, rules)) ?? null;
-    const status: ImportStatus = duplicate ? "duplicate" : noDate ? "noDate" : filtered ? "filtered" : blockedNote ? "blocked" : "new";
+    // noDate is a warning, not an exclusion: it only wins over "new"
+    const status: ImportStatus = duplicate ? "duplicate" : filtered ? "filtered" : blockedNote ? "blocked" : noDate ? "noDate" : "new";
     rows.push({
       key, name: p.name, headline: p.headline, connectedAt: p.connectedAt, jobTitle, status,
       company: matched ? { id: matched.id, name: matched.name } : null,

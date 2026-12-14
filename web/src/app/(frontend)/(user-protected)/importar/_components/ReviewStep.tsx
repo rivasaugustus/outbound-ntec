@@ -4,7 +4,7 @@ import { ChevronLeft, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, KpiStrip, Select, Table, TableWrap, Td, Th, Tr, type BadgeTone } from "@/components/app/ui";
 import { ddmm } from "@/lib/date-only";
-import { importCounts, lotNote, type Choice } from "../_utils/import";
+import { importCounts, isImportable, lotNote, type Choice } from "../_utils/import";
 import type { ImportPreviewRow, ImportStatus } from "../actions/imports";
 
 const SIT: Record<ImportStatus, [string, BadgeTone]> = {
@@ -18,8 +18,8 @@ type Props = {
 
 export function ReviewStep({ rows, choices, companies, personas, busy, onChoice, onBack, onImport }: Props) {
   const c = importCounts(rows);
-  const selected = rows.filter((r) => r.status === "new" && choices[r.key]?.selected).length;
-  const allNew = rows.filter((r) => r.status === "new");
+  const selected = rows.filter((r) => isImportable(r.status) && choices[r.key]?.selected).length;
+  const allNew = rows.filter((r) => isImportable(r.status));
   const allOn = allNew.length > 0 && allNew.every((r) => choices[r.key]?.selected);
   return (
     <>
@@ -34,7 +34,7 @@ export function ReviewStep({ rows, choices, companies, personas, busy, onChoice,
           </thead>
           <tbody>
             {rows.map((r) => {
-              const ch = choices[r.key]; const off = r.status !== "new";
+              const ch = choices[r.key]; const off = !isImportable(r.status);
               const note = r.company && ch?.companyId === r.company.id ? lotNote(r.lot) : null; // the suggested company's lot
               return (
                 <Tr key={r.key} className={off ? "opacity-70" : ""}>

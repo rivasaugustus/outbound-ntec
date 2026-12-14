@@ -10,14 +10,15 @@ describe("import review", () => {
   const rows = [row("a", "new"), row("b", "duplicate"), row("c", "filtered"), row("d", "noDate"), row("e", "blocked"), row("f", "new", { company: null })];
 
   it("counts and initial selection", () => {
-    expect(importCounts(rows)).toEqual({ new: 2, duplicate: 1, outOfFilter: 2, blocked: 1 });
+    expect(importCounts(rows)).toEqual({ new: 3, duplicate: 1, outOfFilter: 1, blocked: 1 });
     const c = initialChoices(rows);
-    expect([c.a.selected, c.b.selected, c.e.selected, c.f.selected]).toEqual([true, false, false, true]);
+    expect([c.a.selected, c.b.selected, c.c.selected, c.d.selected, c.e.selected, c.f.selected]).toEqual([true, false, false, true, false, true]);
     expect(c.f.companyId).toBeNull();
   });
 
-  it("payload: selected new rows; persona only when changed", () => {
+  it("payload: selected importable rows (undated included); persona only when changed", () => {
     const c = initialChoices(rows);
+    c.d = { ...c.d, selected: false };
     c.f = { ...c.f, personaId: "p-op" };
     expect(toCommitRows(rows, c)).toEqual([
       { name: "a", headline: "a na Acme", jobTitle: "CEO", connectedAt: "2026-11-26", companyId: "acme", personaId: null },
@@ -25,6 +26,8 @@ describe("import review", () => {
     ]);
     c.a = { ...c.a, selected: false };
     expect(toCommitRows(rows, c).map((r) => r.name)).toEqual(["f"]);
+    c.d = { ...c.d, selected: true };
+    expect(toCommitRows(rows, c).map((r) => r.name)).toEqual(["d", "f"]);
   });
 });
 
