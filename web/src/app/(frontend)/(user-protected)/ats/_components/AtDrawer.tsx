@@ -16,7 +16,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 /**
  * AT detail (prototype 5.8): data, the Pipedrive lock and the event log. The status of an AT with a
- * card comes from Pipedrive (A4b); ATs come only from the criar-card skill (no in-app actions here).
+ * card comes from Pipedrive (A4b); ATs come only from the Pipedrive cards (no in-app actions here).
  */
 export function AtDrawer({ at, error, onRetry, onClose, leader }: {
   at: AtDetail | undefined; error?: unknown; onRetry: () => void; onClose: () => void; leader: boolean;
@@ -39,7 +39,7 @@ export function AtDrawer({ at, error, onRetry, onClose, leader }: {
           </div>
           {at.inQueue && (
             <Banner icon={<GitMerge />} action={leader ? <Button variant="secondary" size="sm" asChild><Link href="/conciliacao">Conciliar</Link></Button> : undefined}>
-              Esta AT veio da skill sem contato identificado e está na fila de conciliação.
+              Esta AT veio do Pipedrive sem contato identificado e está na fila de conciliação.
             </Banner>
           )}
           {at.pipedriveDealId && (

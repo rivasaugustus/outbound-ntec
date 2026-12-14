@@ -20,7 +20,7 @@ const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Nã
 type Editing = { c: Conversation; edit: boolean };
 
 // Conversas (B4c): who replied positively and has no AT yet. Follow-up tasks until the AT (from the
-// criar-card skill) or "Encerrar"; the Quadro shows the recent ATs in "AT marcada" (B5c). Every action has an undo toast; "today" comes from the server.
+// card in Pipedrive, imported every 15 min) or "Encerrar"; the Quadro shows the recent ATs in "AT marcada" (B5c). Every action has an undo toast; "today" comes from the server.
 export default function ConversasPage() {
   const list = useConversations();
   const [view, setView] = useState<ConversationView>("todas");

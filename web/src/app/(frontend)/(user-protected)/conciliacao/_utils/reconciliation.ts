@@ -6,7 +6,7 @@ import type { Candidate, QueueItem } from "../actions/reconciliation";
 /** Similarity level → badge tone (the score isn't a percentage, so only the level is shown). */
 export const levelTone = (level: "alta" | "média" | "baixa"): BadgeTone => (level === "alta" ? "ok" : level === "média" ? "warn" : "neutral");
 
-/** "Pedro Antunes · Mercado Central" as the skill sent it. */
+/** "Pedro Antunes · Mercado Central" as the card title has it. */
 export const sentAs = (a: Pick<QueueItem, "prospectNameRaw" | "companyNameRaw">) => [a.prospectNameRaw, a.companyNameRaw].filter(Boolean).join(" · ");
 
 /** Text of the confirm dialog: linking can't be undone here yet. */

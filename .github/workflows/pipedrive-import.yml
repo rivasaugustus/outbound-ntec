@@ -1,0 +1,30 @@
+name: Importar ATs do Pipedrive
+
+# Every 15 min: new outbound NTec cards → ATs, then the AT statuses (web/src/app/(backend)/api/public/pipedrive/importar).
+# The Vercel Hobby plan only runs a daily cron, so GitHub schedules this one. Needs the repository secret
+# CRON_SECRET (same value as in Vercel). GitHub only runs schedules from the default branch and may delay them.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: pipedrive-import
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  importar:
+    name: Importar
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Chamar a rota de importação
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: https://outbound-ntec.vercel.app
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::error::Falta o secret CRON_SECRET no repositório"; exit 1; fi
+          curl -fsS --max-time 310 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/public/pipedrive/importar"

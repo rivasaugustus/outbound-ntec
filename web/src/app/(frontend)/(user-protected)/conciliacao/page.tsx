@@ -15,7 +15,7 @@ import { ReconcileCard, SearchApproachDialog, type ReconcileHandlers } from "./_
 
 const report = (e: unknown) => toast.error(e instanceof Error ? e.message : "Não foi possível salvar.");
 
-// Conciliação de ATs (B5b, prototype 5.9, leadership): ATs from the skill that no approach matched.
+// Conciliação de ATs (B5b, prototype 5.9, leadership): ATs imported from the Pipedrive cards that no approach matched.
 // Linking asks for confirmation instead of an undo toast: there is no unlink yet (it would have to
 // remove the reply and the AT_BOOKED status the link created).
 export default function ConciliacaoPage() {
@@ -53,7 +53,7 @@ export default function ConciliacaoPage() {
 
   return (
     <>
-      <PageHeader sub="ATs que chegaram pela skill (nome + empresa) e que o sistema não ligou sozinho a uma abordagem."
+      <PageHeader sub="ATs que vieram dos cards do Pipedrive (nome + empresa do título) e que o sistema não ligou sozinho a uma abordagem."
         stats={queue.data ? <Stat emphasis={queue.data.total ? "alert" : "none"} value={queue.data.total} label="na fila" /> : undefined} />
       {queue.error ? <ErrorState onRetry={() => queue.mutate()} />
         : !queue.data ? <LoadingState rows={3} />
