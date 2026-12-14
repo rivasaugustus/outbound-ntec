@@ -13,7 +13,8 @@ Tempo estimado: uma tarde para subir o app vazio; o resto (setores, mensagens, p
 | Google Cloud | login com Google (OAuth), restrito ao domínio da sua organização | sim |
 | Vercel | hospedagem (Root Directory = `web`) e o cron diário | sim |
 | Pipedrive | espelho dos cards, avanço de etapa, ATs pelo webhook | só se você usa Pipedrive |
-| Skill `criar-card` (claude.ai) | registra as ATs no app a partir da Ficha de AT | opcional |
+| Skill `criar-card` (claude.ai) | cria o card de outbound no Pipedrive a partir da Ficha de AT; o app importa a AT do card | opcional |
+| GitHub Actions | chama a importação das ATs a cada 15 min | necessário se usar Pipedrive |
 | Google Sheets | backup em CSV via `IMPORTDATA` | opcional |
 | Resend | e-mail | opcional (hoje não é usado por nenhuma tela) |
 
@@ -40,10 +41,9 @@ Todas estão comentadas em [`web/.env.example`](../web/.env.example). Cadastre a
 | `ADMIN_EMAILS` | e-mails (separados por vírgula) que viram admin no primeiro login, para criar o primeiro ciclo e dar os papéis |
 | `BETTER_AUTH_URL` | URL pública do app (local: `http://localhost:3000`) |
 | `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
-| `ATS_INGEST_TOKEN` | token da skill `criar-card` (`openssl rand -base64 32`). Sem ele `POST /api/public/ats` responde 503 |
 | `PIPEDRIVE_API_TOKEN` | token da API do Pipedrive (Preferências pessoais → API) |
 | `PIPEDRIVE_WEBHOOK_USER`, `PIPEDRIVE_WEBHOOK_PASSWORD` | Basic auth do webhook (os mesmos no cadastro do webhook no Pipedrive) |
-| `CRON_SECRET` | a Vercel envia `Authorization: Bearer <CRON_SECRET>` no cron |
+| `CRON_SECRET` | a Vercel envia `Authorization: Bearer <CRON_SECRET>` no cron; o mesmo valor vai no secret do GitHub (seção 8) |
 | `SHEET_EXPORT_TOKEN` | token dos links de CSV para o Google Sheets |
 | `RESEND_API_KEY`, `EMAIL_FROM` | opcionais |
 
@@ -103,9 +103,16 @@ Os pesos do Hunter da Semana começam nos padrões de `lib/outbound/hunter-score
 
 Os contratos estão em [`web/docs/API.md`](../web/docs/API.md) (seção das rotas públicas).
 
-## 8. Skill `criar-card` (opcional)
+## 8. ATs a partir dos cards (GitHub Actions)
 
-A skill registra cada AT no app chamando `POST /api/public/ats` com `Authorization: Bearer <ATS_INGEST_TOKEN>` (ações `marcar`, `remarcar` e `conferir`; contrato em `web/docs/API.md` e `lib/outbound/ats-skill.ts`). Num fork, faça uma cópia da skill apontando para a URL e o token do seu app. As ATs **só** entram por ela: o app não tem botão "Registrar AT".
+As ATs **só** entram pelos cards de outbound do Pipedrive; o app não tem botão "Registrar AT". A cada 15 min, o workflow `.github/workflows/pipedrive-import.yml` chama `GET /api/public/pipedrive/importar` com `Authorization: Bearer <CRON_SECRET>`. O plano Hobby da Vercel só tem cron diário. Regras em `web/docs/API.md` (seção ATs).
+
+1. No GitHub, vá em Settings → Secrets and variables → Actions → **New repository secret**: `CRON_SECRET`, com o mesmo valor da Vercel.
+2. No workflow, troque `APP_URL` pela URL do seu app.
+3. O GitHub só roda `schedule` a partir da branch padrão (`main`). Para testar, use **Run workflow** (`workflow_dispatch`).
+4. `org_config.atImportFrom` diz a partir de quando os cards viram AT. A migração preenche esse campo com o momento do deploy; nulo desliga a importação.
+
+A skill `criar-card` (opcional) só cria o card e as tasks no Pipedrive. O título deve ser "{Empresa} - {Prospect}" e a task da AT "AT - 10h30 @login".
 
 ## 9. Backup em planilha (opcional)
 
@@ -140,5 +147,5 @@ Para achar o resto: `grep -rn "NTec\|Poli Júnior" web/src`.
 - [ ] Login funciona com uma conta do domínio e é recusado com outra.
 - [ ] O primeiro admin criou o ciclo, deu os papéis e ativou o ciclo.
 - [ ] (Pipedrive) Um card de teste aparece no app depois do webhook ou do cron.
-- [ ] (Skill) `conferir` responde 200 com o token, 401 sem ele.
+- [ ] O workflow "Importar ATs do Pipedrive" roda à mão e responde `ok: true`; um card de teste vira AT em até 15 min.
 - [ ] Os CSVs abrem no Google Sheets.

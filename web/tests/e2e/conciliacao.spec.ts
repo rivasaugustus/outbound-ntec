@@ -16,7 +16,7 @@ test('reconciliation card: levels, no hunter, no suggestions', async ({ page }) 
   // the hunter can still be changed while the AT is in the queue
   await expect(rafael.getByLabel('Definir hunter de Rafael Teixeira · Grupo Ferraz Alimentos')).toHaveValue('d')
   const bianca = page.getByRole('region', { name: 'Conciliar Bianca Moura · Clínica Vida' })
-  await expect(bianca.getByText('não identificado pela skill (@bia.m)')).toBeVisible()
+  await expect(bianca.getByText('não identificado no card (@bia.m)')).toBeVisible()
   await expect(bianca.getByLabel('Definir hunter de Bianca Moura · Clínica Vida')).toBeVisible()
   await expect(bianca.getByText('Nenhuma abordagem com nome parecido')).toBeVisible()
 })

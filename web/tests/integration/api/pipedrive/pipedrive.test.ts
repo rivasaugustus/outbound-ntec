@@ -2,11 +2,12 @@ import { describe, it, vi, beforeEach, afterEach, expect, Mock } from "vitest";
 import { NextRequest } from "next/server";
 import * as svc from "@/backend/services/pipedrive";
 
-vi.mock("@/backend/services/pipedrive", () => ({ receiveWebhook: vi.fn(), syncAllAts: vi.fn(), purgeWebhookLog: vi.fn(), syncCards: vi.fn() }));
+vi.mock("@/backend/services/pipedrive", () => ({ receiveWebhook: vi.fn(), syncAllAts: vi.fn(), purgeWebhookLog: vi.fn(), syncCards: vi.fn(), importCards: vi.fn() }));
 
 import { POST as webhook } from "@/backend/api/public/pipedrive/webhook/route";
 import { GET as cron } from "@/backend/api/public/pipedrive/sincronizar/route";
 import { POST as syncNow } from "@/backend/api/pipedrive/sync/route";
+import { GET as importNow } from "@/backend/api/public/pipedrive/importar/route";
 import { as, loggedOut, req } from "../../mocks/access";
 
 const basic = (u: string, p: string) => `Basic ${Buffer.from(`${u}:${p}`).toString("base64")}`;
@@ -74,7 +75,35 @@ describe("/api/pipedrive/sync (Sincronizar agora)", () => {
     expect((await syncNow(req("pipedrive/sync", "POST"))).status).toBe(403);
     as(["LO"]);
     (svc.syncCards as Mock).mockResolvedValue({ copied: 0, remaining: 0, errors: [] });
-    expect((await syncNow(req("pipedrive/sync", "POST"))).status).toBe(200);
+    (svc.importCards as Mock).mockResolvedValue({ created: [7], waiting: [], errors: [] });
+    const r = await syncNow(req("pipedrive/sync", "POST"));
+    expect([r.status, await r.json()]).toEqual([200, { copied: 0, remaining: 0, errors: [], atsCreated: 1 }]);
     expect(svc.syncCards).toHaveBeenCalledWith({ limit: 100 });
+    expect(svc.importCards).toHaveBeenCalled();
+  });
+});
+
+describe("/api/public/pipedrive/importar (every 15 min, GitHub Actions)", () => {
+  const importReq = (auth: string | null = "Bearer c") => new NextRequest("http://localhost:3000/api/public/pipedrive/importar", { headers: auth ? { Authorization: auth } : {} });
+  it("503 without CRON_SECRET, 401 with a wrong or missing bearer", async () => {
+    delete process.env.CRON_SECRET;
+    expect((await importNow(importReq())).status).toBe(503);
+    process.env.CRON_SECRET = "c";
+    expect((await importNow(importReq("Bearer x"))).status).toBe(401);
+    expect((await importNow(importReq(null))).status).toBe(401);
+    expect(svc.importCards).not.toHaveBeenCalled();
+  });
+  it("imports the new cards, then syncs the ATs, and reports both", async () => {
+    (svc.importCards as Mock).mockResolvedValue({ created: [7, 8], waiting: [{ deal: 9, reason: "sem task da AT com data" }], errors: [] });
+    (svc.syncAllAts as Mock).mockResolvedValue([{ deal: 7, written: ["DONE"] }, { deal: 2, written: [], error: "Pipedrive 500" }]);
+    const r = await importNow(importReq());
+    expect([r.status, await r.json()]).toEqual([200, {
+      ok: true, criadas: 2, aguardando: [{ deal: 9, reason: "sem task da AT com data" }], erros: [], ats: 2, eventos: 1, errosAts: [{ card: 2, erro: "Pipedrive 500" }],
+    }]);
+  });
+  it("500 with the message when the import fails", async () => {
+    (svc.importCards as Mock).mockRejectedValue(new Error("PIPEDRIVE_API_TOKEN não configurado"));
+    const r = await importNow(importReq());
+    expect([r.status, (await r.json()).erro]).toEqual([500, "PIPEDRIVE_API_TOKEN não configurado"]);
   });
 });

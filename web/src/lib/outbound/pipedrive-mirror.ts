@@ -62,8 +62,8 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCas
 
 /**
  * Member of the card's Hunter field: by the option id saved on the member, else the option's label
- * as login, alias / name (dots as spaces) or e-mail prefix, like the skill. "Nenhum" or ambiguous → null.
- * Inactive members count on purpose (unlike the skill): old cards belong to past hunters.
+ * as login, alias / name (dots as spaces) or e-mail prefix, like the card import. "Nenhum" or ambiguous → null.
+ * Inactive members count on purpose (the card import too): old cards belong to past hunters.
  */
 export function hunterMember(option: number | null, label: string | null, members: readonly MirrorMember[]): string | null {
   if (option != null) {

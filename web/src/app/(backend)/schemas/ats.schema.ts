@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// ATs (A4a). The skill's public route validates with lib/outbound/ats-skill.ts `lerPedido` (old contract).
+// ATs (A4a). They come from the Pipedrive cards (services/pipedrive/import.ts).
 
 export const listAtsQuery = z.object({
   cycleId: z.string().uuid().optional(),

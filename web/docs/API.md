@@ -177,13 +177,22 @@ Hunter/ingressante, só nas próprias abordagens (outro hunter → 403). Motor d
 
 ### ATs e conciliação (A4a)
 
-A AT chega **só pela skill criar-card** (decisão de 2026-12-05). Ao ser ligada a uma abordagem, ela vai para `AT_BOOKED`. Se a rodada não tinha resposta, ganha uma resposta positiva no dia da marcação (origem = último toque enviado; 0 se nenhum). A ligação também resolve a retomada pendente e estende o bloqueio da empresa (B5). O hunter da AT passa a ser o da abordagem (B17a). Uma resposta não pode ser desfeita depois da AT (409).
+A AT chega **só pelos cards do Pipedrive** (decisão de 2026-12-14; a rota da skill, `/api/public/ats`, foi apagada). A skill criar-card cria o card de outbound com as tasks, e o app importa a cada 15 min (`/api/public/pipedrive/importar`), pelo webhook e pelo "Sincronizar agora". Vira AT o card que:
 
-**Rota pública da skill.** Fica fora do padrão `{ error: { message } }` de propósito: mantém o contrato do app antigo, porque a skill depende dele.
+- é de outbound NTec (funil, etiqueta e Canal de Entrada "Outbound");
+- foi criado a partir de `org_config.atImportFrom` (nulo = importação desligada);
+- ainda não tem AT;
+- tem a task "AT - 10h30 @login" com data. Sem ela, o card espera a próxima rodada.
 
-| Método | Rota | Descrição |
-|---|---|---|
-| POST | `/api/public/ats` | `Authorization: Bearer <ATS_INGEST_TOKEN>`. Sem a variável na implantação → 503 dizendo qual falta; token errado → 401. Corpo `{ acao, ... }`, contrato em `lib/outbound/ats-skill.ts`. Erros: `{ ok: false, erro }` (400 validação, 500 interno). **marcar** `{ card, empresa, prospect, agendada: "AAAA-MM-DD HH:MM" (Brasília), hunter?, cn?, canal?, mensagem?, cargo?, setor?, linkedin?, motivo?, ficha?, pessoa?, organizacao?, tasks?: { at, tp1, tp3, tp4 } }` → 201 `{ ok, ja_existia: false, card, hunter_com_conta, contato_ligado }`, ou 200 `{ ok, ja_existia: true, card }` se o card já existe. O hunter é achado pelo `login`, depois pelos apelidos, depois pelo prefixo do e-mail. O contato é achado por nome + empresa entre as abordagens do hunter; sem um único candidato, a AT vai para a fila de conciliação. **remarcar** `{ card, nova, motivo?, ficha?, tasks? }` → 200 `{ ok, ja_registrada: false, card, horario_anterior, horario_novo }`, ou `{ ok, ja_registrada: true, card, horario }` se já está nesse horário; 404 se não há AT com o card. **conferir** `{ card? \| prospect, empresa? }` → `{ ok, ats: [{ card, empresa, prospect, mesma_empresa, hunter, cn, canal, status: agendada\|realizada\|no_show\|cancelada, agendada_atual, tasks }] }` |
+Regras em `lib/outbound/pipedrive-import.ts`:
+- **Marcada em:** `add_time` do card.
+- **Horário:** o da task (como na sincronização).
+- **Hunter:** o campo Hunter do card; se não casar, o `@login` da task. Sem pessoa, a AT fica sem hunter e vai para a fila.
+- **Empresa e prospect:** do título "{Empresa} - {Prospect}".
+- **Canal:** das tasks "{canal} - TP1/TP3/TP4", que também são guardadas em `at_pipedrive_activity`.
+- **Origem:** `PIPEDRIVE_SYNC`.
+
+O contato é achado por nome + empresa entre as abordagens do hunter. Sem um único candidato, a AT vai para a fila de conciliação. Ao ser ligada a uma abordagem, ela vai para `AT_BOOKED`. Se a rodada não tinha resposta, ganha uma resposta positiva no dia da marcação (origem = último toque enviado; 0 se nenhum). A ligação também resolve a retomada pendente e estende o bloqueio da empresa (B5). O hunter da AT passa a ser o da abordagem (B17a). Uma resposta não pode ser desfeita depois da AT (409). Em seguida, o status da AT nova é lido do card (A4b).
 
 **Rotas do app.**
 
@@ -210,15 +219,16 @@ Depois da AT, a verdade é o card (DM-06). O webhook avisa que um card ou uma ta
   - perdido na etapa da AT → `CANCELED`;
   - voltou para antes da AT → `REOPENED`.
 
-As referências (`pipedriveRef`) são as mesmas do app antigo. Antes de gravar, a linha da AT fica travada (`SELECT … FOR UPDATE`, a mesma trava do `remarcar` da skill), e as referências já gravadas por qualquer origem são ignoradas. Por isso webhook, cron e skill não gravam a mesma mudança duas vezes. Sem a etapa `AT_DIAGNOSTICO_MARCADA` em `pipedrive_stage`, a sincronização recusa, porque todo card pareceria "antes da AT".
+As referências (`pipedriveRef`) são as mesmas do app antigo. Antes de gravar, a linha da AT fica travada (`SELECT … FOR UPDATE`), e as referências já gravadas por qualquer origem são ignoradas. Por isso webhook e sincronizações não gravam a mesma mudança duas vezes. Sem a etapa `AT_DIAGNOSTICO_MARCADA` em `pipedrive_stage`, a sincronização recusa, porque todo card pareceria "antes da AT".
 
-Limitação: quando o webhook grava "Remarcada no Pipedrive" antes da Ficha de Remarcação, o motivo da ficha não entra (o log é só de acréscimo). A skill responde `ja_registrada: true`.
+Uma remarcação entra só pelo card ("Remarcada no Pipedrive"); o motivo escrito na Ficha de Remarcação não chega ao app.
 
-**Rotas públicas** (fora do `handleRoute`; o Pipedrive e a Vercel as chamam):
+**Rotas públicas** (fora do `handleRoute`; o Pipedrive, a Vercel e o GitHub Actions as chamam):
 
 | Método | Rota | Descrição |
 |---|---|---|
-| POST | `/api/public/pipedrive/webhook` | Basic auth `PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD`. Sem as variáveis → 503 dizendo quais faltam; credencial errada → 401. Grava o corpo em `pipedrive_webhook_log` antes de processar e sincroniza a AT do card, se houver. Responde **sempre 200** depois de autenticar, porque o Pipedrive desliga webhooks que falham; o erro fica em `pipedrive_webhook_log.error` e o cron recupera. Resposta: `{ deal, ok }` |
+| POST | `/api/public/pipedrive/webhook` | Basic auth `PIPEDRIVE_WEBHOOK_USER` / `PIPEDRIVE_WEBHOOK_PASSWORD`. Sem as variáveis → 503 dizendo quais faltam; credencial errada → 401. Grava o corpo em `pipedrive_webhook_log` antes de processar e sincroniza a AT do card; card sem AT é importado na hora, se cumprir as regras acima. Responde **sempre 200** depois de autenticar, porque o Pipedrive desliga webhooks que falham; o erro fica em `pipedrive_webhook_log.error` e o cron recupera. Resposta: `{ deal, ok }` |
+| GET | `/api/public/pipedrive/importar` | A cada 15 min (`.github/workflows/pipedrive-import.yml`, porque o plano Hobby da Vercel só tem cron diário), `Authorization: Bearer <CRON_SECRET>`. Importa os cards novos como AT e depois sincroniza as ATs que ainda podem mudar (até 150). Resposta: `{ ok, criadas, aguardando: [{ deal, reason }], erros: [{ deal, error }], ats, eventos, errosAts: [{ card, erro }] }`; 500 `{ ok: false, erro }` |
 | GET | `/api/public/pipedrive/sincronizar` | Cron diário (`web/vercel.json`, 09:00 UTC = 06:00 em Brasília), `Authorization: Bearer <CRON_SECRET>` (a Vercel envia sozinha). Até 150 ATs, uma de cada vez; um card com erro não para os outros. Depois copia os cards (A4c, até 150; falha na cópia não perde a sincronização das ATs) e apaga do log os webhooks com mais de 90 dias. Resposta: `{ ok, ats, events, purged, errors: [{ card, erro }], cards: { copied, remaining, errors } \| { erro } }` |
 
 ### Cópia dos cards do Pipedrive (A4c)

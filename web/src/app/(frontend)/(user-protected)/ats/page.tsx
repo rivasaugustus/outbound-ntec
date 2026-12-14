@@ -12,10 +12,10 @@ import { PageHeader } from "@/components/app/shell/PageHeader";
 import { useApp } from "@/components/app/shell/AppContext";
 import { AtDrawer, AtsTable } from "./_components";
 
-const SKILL_HINT = "As ATs chegam pela skill criar-card: cole a Ficha de AT no chat da skill e ela cria o card no Pipedrive e registra a AT aqui.";
+const SKILL_HINT = "As ATs chegam pelos cards de outbound do Pipedrive: a skill criar-card cria o card e a plataforma importa a AT em até 15 min.";
 
 // ATs (B5a, prototype 5.8): the week's or the cycle's ATs with the numbers strip; hunters see their
-// own. No "Registrar AT" (user decision 2026-12-05): ATs come only from the criar-card skill.
+// own. No "Registrar AT" (user decision 2026-12-05): ATs come only from the Pipedrive cards (imported every 15 min).
 export default function AtsPage() {
   const { me, period: shell } = useApp();
   const leader = me.isAdmin || me.roles.some((r) => LEADERSHIP.includes(r));

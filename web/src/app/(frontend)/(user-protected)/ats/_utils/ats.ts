@@ -16,13 +16,13 @@ export const meetingOf = (iso: string) => { const p = parts(iso); return `${p.dm
 /** "era 25/11" when the AT was moved (the first time it was booked for). */
 export const wasLabel = (a: Pick<AtItem, "reschedules" | "scheduledOriginal">) => (a.reschedules > 0 ? `era ${dayOf(a.scheduledOriginal)}` : null);
 
-/** "Lucas Ferreira · TransVale" from the linked contact, else what the skill sent. */
+/** "Lucas Ferreira · TransVale" from the linked contact, else the card title. */
 export const prospectOf = (a: Pick<AtItem, "contact" | "prospectNameRaw" | "companyNameRaw">) => ({
   name: a.contact?.name ?? a.prospectNameRaw,
   company: a.contact?.company?.name ?? a.companyNameRaw ?? "sem empresa",
 });
 
-/** The hunter's name, or the login the skill sent when there's no member for it. */
+/** The hunter's name, or the login on the card when there's no member for it. */
 export const hunterOf = (a: Pick<AtItem, "hunter" | "hunterRaw">) => a.hunter?.displayName ?? (a.hunterRaw ? `@${a.hunterRaw}` : null);
 export const cnOf = (a: Pick<AtItem, "cn" | "cnRaw">) => a.cn?.displayName ?? (a.cnRaw ? `@${a.cnRaw}` : "—");
 
@@ -42,7 +42,7 @@ export const stripOf = (c: AtCounts) => [
   { label: "Canceladas", value: c.canceled },
 ];
 
-const ORIGIN: Record<string, string> = { SKILL: "pela skill", PIPEDRIVE_WEBHOOK: "pelo Pipedrive", PIPEDRIVE_SYNC: "pelo Pipedrive (sincronização)", APP: "na plataforma", IMPORT: "importada" };
+const ORIGIN: Record<string, string> = { SKILL: "pela skill", PIPEDRIVE_WEBHOOK: "pelo Pipedrive", PIPEDRIVE_SYNC: "pelo Pipedrive", APP: "na plataforma", IMPORT: "importada" };
 export type EventTone = "neutral" | "li" | "ok" | "warn" | "danger";
 export type EventKind = "booked" | "moved" | "done" | "noShow" | "canceled" | "reopened" | "stage";
 
