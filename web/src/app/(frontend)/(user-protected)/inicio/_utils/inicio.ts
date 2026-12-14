@@ -75,7 +75,7 @@ export function attentionItems(items: AtItem[], reconciliation: number): Attenti
     out.push({ key: `ns-${a.id}`, icon: "noShow", title: `${companyOf(a)}: no-show em ${dm(a.scheduledCurrent)}`, text: `Combine a remarcação${a.hunter ? ` com ${firstName(a.hunter.displayName)}` : ""}.`, href: "/ats", urgent: true });
   const noCard = items.filter((x) => x.pipedriveDealId === null && x.status !== "CANCELED");
   if (noCard.length) out.push({ key: "nocard", icon: "noCard", title: noCard.length === 1 ? "1 AT sem card no Pipedrive" : `${noCard.length} ATs sem card no Pipedrive`, text: noCard.slice(0, 3).map(companyOf).join(", ") + (noCard.length > 3 ? "…" : "."), href: "/ats", urgent: true });
-  if (reconciliation) out.push({ key: "queue", icon: "queue", title: reconciliation === 1 ? "1 AT na fila de conciliação" : `${reconciliation} ATs na fila de conciliação`, text: "Chegaram pela skill sem contato identificado.", href: "/conciliacao", urgent: false });
+  if (reconciliation) out.push({ key: "queue", icon: "queue", title: reconciliation === 1 ? "1 AT na fila de conciliação" : `${reconciliation} ATs na fila de conciliação`, text: "Vieram do Pipedrive sem contato identificado.", href: "/conciliacao", urgent: false });
   for (const a of items.filter((x) => x.reschedules > 0 && x.status === "SCHEDULED"))
     out.push({ key: `mv-${a.id}`, icon: "moved", title: `${companyOf(a)} remarcada`, text: `Era ${dm(a.scheduledOriginal)}, agora ${dm(a.scheduledCurrent)} às ${timeOf(a.scheduledCurrent)}.`, href: "/ats", urgent: false });
   return out;
@@ -106,7 +106,7 @@ export function prepareChecklist(next: NextWeek | null, thisWeek: number, reconc
     const left = next.toAllocate - next.allocated;
     items.push({ key: "alloc", title: left > 0 ? `Alocar ${plural(left, "hunter", "hunters")} em ${name}` : `Hunters alocados em ${name}`, text: `${next.allocated} de ${next.toAllocate} com setor.`, href: "/alocacoes", done: left <= 0 });
   }
-  items.push({ key: "queue", title: reconciliation ? `Conciliar ${plural(reconciliation, "AT", "ATs")}` : "Fila de conciliação vazia", text: "ATs da skill sem contato identificado.", href: "/conciliacao", done: reconciliation === 0 });
+  items.push({ key: "queue", title: reconciliation ? `Conciliar ${plural(reconciliation, "AT", "ATs")}` : "Fila de conciliação vazia", text: "ATs do Pipedrive sem contato identificado.", href: "/conciliacao", done: reconciliation === 0 });
   return { title: `Preparar ${name}`, items };
 }
 

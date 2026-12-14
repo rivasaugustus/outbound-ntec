@@ -65,14 +65,17 @@ function iso(y: number, mIdx: number, d: number): string | null {
   return `${y}-${String(mIdx + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-/** Linha de data de conexão (pt-BR ou inglês). */
+/**
+ * Linha de data de conexão (pt-BR ou inglês). "Conexão desde …" é o formato do LinkedIn desde
+ * ~2026-12-03; "Conexão feita …" o anterior.
+ */
 export function isConnectionDateLine(line: string): boolean {
-  return /^(conex(ã|a)o feita|connected\b)/i.test(line.trim());
+  return /^(conex(ã|a)o (feita|desde)|connected\b)/i.test(line.trim());
 }
 
 /**
  * Converte a linha de data do LinkedIn em yyyy-mm-dd. Aceita:
- * "Conexão feita em 28 de setembro de 2026", "... 28 de set. de 2026",
+ * "Conexão feita em 28 de setembro de 2026", "Conexão desde 3 de dezembro de 2026", "... 28 de set. de 2026",
  * "Conexão feita há 2 dias / 1 semana / 3 horas / 1 mês", "Conexão feita hoje/ontem",
  * "Connected on September 28, 2026", "Connected 2 days ago".
  */

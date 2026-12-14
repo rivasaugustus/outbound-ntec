@@ -26,7 +26,7 @@ export function summaryOf(events: readonly AtLogEvent[]): AtSummary {
   };
 }
 
-/** Same company for the skill and reconciliation: equal keys, or one contains the other (old app). */
+/** Same company for the card import and reconciliation: equal keys, or one contains the other (old app). */
 export function sameCompany(a: string, b: string): boolean {
   const x = companyNameKey(a);
   const y = companyNameKey(b);

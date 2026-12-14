@@ -11,7 +11,7 @@ const COLUMNS = [["respondeu", "Respondeu"], ["followup", "Follow-up"]] as const
 
 /**
  * Quadro: cards move only through actions (no dragging). "AT marcada" (B5c) = ATs still scheduled or
- * met in the last 14 days; the AT itself comes from the criar-card skill.
+ * met in the last 14 days; the AT itself comes from its Pipedrive card (imported every 15 min).
  */
 export function ConversationBoard({ items, today, booked }: { items: Conversation[]; today: string; booked: BookedItem[] }) {
   return (
@@ -46,7 +46,7 @@ export function ConversationBoard({ items, today, booked }: { items: Conversatio
         </BoardColumn>
       </Board>
       <p className="text-xs text-subtle">
-        O card só muda de coluna pelas ações (criar ou concluir follow-up). Não há arrastar. A AT entra pela skill criar-card (cole a Ficha de AT no chat da skill); veja todas em <Link href="/ats" className="underline">ATs</Link>.
+        O card só muda de coluna pelas ações (criar ou concluir follow-up). Não há arrastar. A AT entra sozinha a partir do card no Pipedrive (criado pela skill criar-card), em até 15 min; veja todas em <Link href="/ats" className="underline">ATs</Link>.
       </p>
     </section>
   );

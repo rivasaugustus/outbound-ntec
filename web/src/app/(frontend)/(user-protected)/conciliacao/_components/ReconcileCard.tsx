@@ -14,7 +14,7 @@ export type ReconcileHandlers = {
   onSetHunter: (at: QueueItem, memberId: string) => void;
 };
 
-/** One AT of the queue (prototype 5.9): what the skill sent, the hunter, similar approaches. */
+/** One AT of the queue (prototype 5.9): what the card says, the hunter, similar approaches. */
 export function ReconcileCard({ at, hunters, busy, handlers }: {
   at: QueueItem; hunters: { id: string; name: string }[]; busy: boolean; handlers: ReconcileHandlers;
 }) {
@@ -25,12 +25,12 @@ export function ReconcileCard({ at, hunters, busy, handlers }: {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-[17px] font-semibold text-heading">{title}</h2>
-            <Badge tone="outline">via skill · {dayOf(at.bookedAt)}</Badge>
+            <Badge tone="outline">via Pipedrive · {dayOf(at.bookedAt)}</Badge>
           </div>
           <p className="mt-0.5 text-[13px] text-muted-foreground">
             Reunião {meetingOf(at.scheduledCurrent)}{at.pipedriveDealId ? ` · card #${at.pipedriveDealId}` : ""} · Hunter:{" "}
             {at.hunter ? <b className="text-heading">{at.hunter.displayName}</b>
-              : <span className="text-warn-text">não identificado pela skill{at.hunterRaw ? ` (@${at.hunterRaw})` : ""}</span>}
+              : <span className="text-warn-text">não identificado no card{at.hunterRaw ? ` (@${at.hunterRaw})` : ""}</span>}
           </p>
         </div>
         {/* stays visible while the AT is in the queue, so a wrong pick can be changed */}

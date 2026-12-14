@@ -6,7 +6,7 @@ import { ymdDate } from "@/lib/outbound/dates";
 import { todayYmd } from "@/lib/date-only";
 import { pendingResumption, planSelect } from "@/backend/services/queue";
 
-// Pieces every AT writer shares (skill, reconciliation, later the Pipedrive sync).
+// Pieces every AT writer shares (the Pipedrive card import and the reconciliation).
 
 export type Tx = Prisma.TransactionClient;
 
@@ -22,23 +22,6 @@ export async function refreshSummary(tx: Tx, atId: string) {
   return s;
 }
 
-/**
- * The person a login names: `member.login`, then an alias equal to the login (dots as spaces), then
- * the e-mail prefix (old app), among active people. Only when exactly one matches.
- */
-export async function memberByLogin(login: string | null): Promise<{ id: string; login: string | null } | null> {
-  if (!login) return null;
-  const exact = await prisma.member.findUnique({ where: { login }, select: { id: true, login: true } });
-  if (exact) return exact;
-  const spaced = login.replace(/\./g, " ");
-  const all = await prisma.member.findMany({ where: { active: true }, select: { id: true, login: true, email: true, aliases: true, displayName: true } });
-  const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
-  const byAlias = all.filter((m) => [...m.aliases, m.displayName].some((a) => fold(a) === fold(spaced)));
-  if (byAlias.length === 1) return { id: byAlias[0].id, login: byAlias[0].login };
-  const byEmail = all.filter((m) => m.email.toLowerCase().split("@")[0] === login);
-  return byEmail.length === 1 ? { id: byEmail[0].id, login: byEmail[0].login } : null;
-}
-
 /** The cycle an AT booked on `day` counts in (B17): the period whose dates contain it. */
 export async function cycleOn(day: string): Promise<string | null> {
   const d = ymdDate(day);
@@ -52,7 +35,7 @@ export async function cycleOn(day: string): Promise<string | null> {
 const linkSelect = { ...planSelect, responses: { select: { round: true } } } as const;
 
 /**
- * Links an AT to an approach (skill auto-link or LO reconciliation), in the caller's transaction:
+ * Links an AT to an approach (card import auto-link or LO reconciliation), in the caller's transaction:
  * the approach goes to AT_BOOKED; a round without a reply gets a positive one on the booking day
  * (user decision 2026-12-05; origin = the last touch sent this round, else 0); a pending retomada is
  * resolved; the company lock is extended (B5); the AT gets the approach's hunter (B17a) and contact.

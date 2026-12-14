@@ -10,10 +10,8 @@ import { loadCadenceContext } from "@/backend/services/queue";
 import { mondayOf } from "@/backend/services/metrics/hunter-week";
 import { linkAt } from "./shared";
 
-export { handleSkill, type SkillAnswer } from "./skill";
-
 // ATs (A4a): list and detail (hunters see their own, leadership everything), and the LO's
-// reconciliation queue (B16): ATs from the skill that no approach matched.
+// reconciliation queue (B16): ATs imported from the Pipedrive cards that no approach matched.
 
 export type AtActor = { memberId: string | null; leader: boolean };
 export type ListAtsQuery = { cycleId?: string; weekId?: string; memberId?: string; status?: AtStatus; queue?: boolean; period?: "week" | "cycle"; meeting?: "this" | "next" };

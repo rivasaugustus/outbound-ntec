@@ -128,6 +128,7 @@ criado: 2026-11-29
 **Consolidado:**
 - As etapas a partir da AT (proposta, aprovação, venda…) vêm do **Pipedrive**, que é a fonte da verdade nessa parte.
 - A AT, o reagendamento e o no-show chegam pela **skill do Claude** (criar-card): ela lê a Ficha e grava no Pipedrive **e** na plataforma. **Isso funciona bem e deve ser mantido.** *(app antigo)* O endpoint é `/api/public/ats`, autenticado com o token ATS_INGEST_TOKEN.
+  - **Atualização 2026-12-14 (decisão do usuário):** a chamada da skill à plataforma não funcionava e foi apagada. A skill só grava no Pipedrive. A plataforma importa os cards de outbound novos como AT a cada 15 min (GitHub Actions → `/api/public/pipedrive/importar`; regras em `web/docs/API.md`), e reagendamento e no-show vêm do card (A4b).
 - *(app antigo, confirmar)*
   - A AT é um registro com um log de eventos: marcada, reagendada, no-show, realizada, cancelada.
   - Existe espelho do Pipedrive na plataforma (cards, etapas e tarefas), alimentado por webhook e por uma sincronização diária.
@@ -193,7 +194,7 @@ criado: 2026-11-29
 | Assunto | Fonte da verdade |
 |---|---|
 | Empresas prospectadas, contatos, toques, respostas, retomadas, alocação, metas | Plataforma |
-| AT marcada, reagendamento, no-show | Skill do Claude grava nos dois (Pipedrive e plataforma) |
+| AT marcada, reagendamento, no-show | Skill do Claude grava no Pipedrive; a plataforma importa o card a cada 15 min e lê o status dele (2026-12-14) |
 | Avanço do card depois da AT (proposta, aprovação, venda, perda) | Pipedrive (a plataforma espelha) |
 | Cadência de e-mail | Apollo (fora da plataforma por enquanto) |
 
@@ -385,7 +386,7 @@ criado: 2026-11-29
 - **B15.** Teste A/B: em algumas semanas, uma dupla de hunters roda cadências com **mensagens diferentes**, com a mesma estrutura. As métricas que decidem são a **taxa de resposta**, as **respostas positivas** e as **ATs** (R8).
 
 **AT e funil**
-- **B16.** A AT chega pela skill com **nome + empresa**. Quando não dá para identificar o contato, ela vai para uma **fila de conciliação do LO**.
+- **B16.** A AT chega pelo card do Pipedrive com **nome + empresa** (título "{Empresa} - {Prospect}"; até 2026-12-14, pela skill). Quando não dá para identificar o contato, ela vai para uma **fila de conciliação do LO**.
 - **B17.** A AT conta na **semana em que foi marcada** (registrada). O reagendamento **não conta de novo**. Cancelamento e no-show **continuam contando** na semana, mas na pontuação e nas métricas de avanço valem **menos** que uma AT realizada (R10).
 - **B17a.** A AT marcada pelo hunter = "AT Diagnóstico Marcada" no Pipedrive (R11). **Toda AT tem um hunter**: o mesmo que fez a abordagem e registrou a AT. Não existe AT sem hunter (R12).
 - **B18.** O funil depois da AT vem do Pipedrive: AT Diagnóstico Realizada → AT Aprofundamento Marcada → Proposta Agendada → Negociação → Aprovação Verbal. **"Avanço"** = chegar em AT Aprofundamento Marcada ou Proposta Agendada. Perdas e cancelamentos entram na análise.
