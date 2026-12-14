@@ -14,6 +14,8 @@ import { chunks, pd, pdAll } from "./client";
 // like the skill was; no match → reconciliation queue. The caller then syncs each new AT's status.
 
 export type ImportResult = { created: number[]; waiting: { deal: number; reason: string }[]; errors: { deal: number; error: string }[] };
+// Pipedrive v2 wants RFC 3339 without milliseconds ("2026-12-14T04:25:21Z")
+const rfc3339 = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 type DealField = { field_code: string; options?: { id: number; label: string }[] | null };
 
 async function createAt(dealId: number, a: CardAt, timezone: string, now: Date): Promise<boolean> {
@@ -62,7 +64,7 @@ export async function importNewCards(opts: { dealIds?: number[] } = {}, now = ne
 
   const listed = opts.dealIds
     ? (await Promise.all(chunks(opts.dealIds).map((c) => pd<PdCard[]>(`/deals?ids=${c.join(",")}`)))).flat()
-    : await pdAll<PdCard>(`/deals?pipeline_id=${cfg.pipelineId}&updated_since=${encodeURIComponent(since.toISOString())}`);
+    : await pdAll<PdCard>(`/deals?pipeline_id=${cfg.pipelineId}&updated_since=${encodeURIComponent(rfc3339(since))}`);
   const ids = listed.map((d) => d.id);
   const withAt = new Set((await prisma.at.findMany({ where: { pipedriveDealId: { in: ids } }, select: { pipedriveDealId: true } })).map((a) => a.pipedriveDealId!));
   const fresh = listed.filter((d) => importableCard(d, cfg, since, withAt.has(d.id)));
