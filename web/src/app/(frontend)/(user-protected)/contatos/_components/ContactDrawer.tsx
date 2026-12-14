@@ -7,8 +7,10 @@ import { updateContact, useContactDetail, useHunterCompanies, type ContactPatch 
 import { useCadence } from "@/frontend/(user-protected)/cadencia/actions/cadence";
 import { usePersonas } from "@/frontend/(user-protected)/personas/actions/personas";
 import { timelineEvents } from "../_utils/contacts";
+import { errorText, reportClientError } from "@/lib/report-client-error";
 
 import { Drawer, ErrorState, LoadingState } from "@/components/app/ui";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { ContactForm } from "./ContactForm";
 import { ApproachTimeline, OtherApproaches } from "./ApproachHistory";
 import { ReplyAction } from "./ReplyAction";
@@ -26,7 +28,8 @@ export function ContactDrawer({ approachId, onClose, onSaved }: { approachId: st
   const [busy, setBusy] = useState(false);
 
   const steps = useMemo(() => cadence.data?.steps ?? [], [cadence.data]);
-  const events = useMemo(() => (d ? timelineEvents(d, steps) : []), [d, steps]);
+  // computed outside the boundary below: a bad history row must not take the page down
+  const events = useMemo(() => { try { return d ? timelineEvents(d, steps) : []; } catch (e) { reportClientError(e, "boundary", { where: "contact-drawer:timeline" }); return []; } }, [d, steps]);
 
   const onSave = async (patch: ContactPatch | null) => {
     if (!approachId) return;
@@ -50,7 +53,7 @@ export function ContactDrawer({ approachId, onClose, onSaved }: { approachId: st
     >
       {detail.error ? <ErrorState onRetry={() => detail.mutate()} />
         : !d || !personas.data ? <LoadingState rows={2} />
-        : <>
+        : <ErrorBoundary where="contact-drawer" resetKey={d} fallback={(e) => <ErrorState title="A ficha deste contato quebrou ao abrir." text={`${errorText(e)}. O erro foi registrado.`} onRetry={() => detail.mutate()} />}>
             <ContactForm
               key={d.id} detail={d} busy={busy} onSave={onSave} onCancel={onClose}
               companies={[...new Map((companies.data ?? []).map((p) => [p.company.id, { id: p.company.id, name: p.company.name }])).values()]}
@@ -60,7 +63,7 @@ export function ContactDrawer({ approachId, onClose, onSaved }: { approachId: st
             <ReplyAction detail={d} steps={steps} onChanged={() => { void detail.mutate(); onSaved?.(); }} />
             <ApproachTimeline events={events} hunter={d.member.displayName} cycle={d.history.cycle.code} />
             {d.otherApproaches.length > 0 && <><hr className="border-line" /><OtherApproaches items={d.otherApproaches} /></>}
-          </>}
+          </ErrorBoundary>}
     </Drawer>
   );
 }

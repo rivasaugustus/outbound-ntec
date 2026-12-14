@@ -9,6 +9,7 @@ import { hasAppAccess, navFor } from "@/lib/nav";
 import { AppProvider } from "@/components/app/shell/AppContext";
 import { AppRail, RAIL_COOKIE } from "@/components/app/shell/AppRail";
 import { AvatarLoader } from "@/components/app/Avatar";
+import { ClientErrorListener } from "@/components/app/ClientErrorListener";
 
 // App shell for every logged-in page with a role. Session and period are loaded here, on the
 // server, so the sidebar and header render without a loading flash. (The proxy redirects first;
@@ -36,6 +37,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <AppProvider value={value}>
+      <ClientErrorListener />
       <AvatarLoader>
         <div className="flex min-h-screen">
           <AppRail initialExpanded={expanded} />
