@@ -10,12 +10,14 @@ import { useCycle } from "@/frontend/(user-protected)/ciclos/actions/cycles";
 import { usePeople } from "@/frontend/(user-protected)/pessoas/actions/people";
 import { discardMessage, EMPTY_FILTERS, firstStepMessage, selectAllLabel, selectionLabel, type ContactFilters } from "./_utils/contacts";
 import { LEADERSHIP, PROSPECTORS } from "@/lib/auth/access";
+import { errorText } from "@/lib/report-client-error";
 
 import { Users } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CadenceLegend, ConfirmDialog, EmptyState, ErrorState, LoadingState, Pager, toastUndo } from "@/components/app/ui";
 import { PageHeader } from "@/components/app/shell/PageHeader";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { useApp } from "@/components/app/shell/AppContext";
 import { BulkBar, ContactDrawer, ContactFiltersBar, ContactsTable } from "./_components";
 
@@ -104,12 +106,14 @@ export default function ContatosPage() {
               ? <EmptyState icon={Users} title="Nenhum contato ainda" text="Importe suas conexões do LinkedIn para começar." action={<Button asChild><Link href="/importar">Importar conexões</Link></Button>} />
               : <EmptyState icon={Users} title="Nenhum contato com estes filtros" text="Mude ou limpe os filtros para ver outros contatos." />
           )
-        : <>
+        : <ErrorBoundary where="contatos:table" resetKey={list.data} fallback={(e, reset) => (
+            <ErrorState title="A lista de contatos quebrou ao montar." text={`${errorText(e)}. O erro foi registrado.`} onRetry={() => { reset(); void list.mutate(); }} />
+          )}>
             <ContactsTable items={items} steps={cadence.data.steps} leader={leader} selected={selected} allSelected={all}
               onToggle={toggle} onTogglePage={togglePage} onOpen={(r: ContactItem) => setOpenId(r.id)} />
             <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={(p) => { setPage(p); if (!all) setSelected(new Set()); }} />
             <CadenceLegend />
-          </>}
+          </ErrorBoundary>}
       <ConfirmDialog
         open={confirmFirst} onOpenChange={setConfirmFirst} danger={false} confirmLabel="Marcar como enviado" onConfirm={onMarkFirst}
         title={`Marcar LinkedIn 1 como enviado em ${count} ${count === 1 ? "contato" : "contatos"}?`}

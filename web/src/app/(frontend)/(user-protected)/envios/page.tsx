@@ -10,11 +10,13 @@ import { longDay, manualKey, sentMessage } from "./_utils/envios";
 import { exportFilename, queueMarkdown } from "./_utils/export-md";
 import { downloadText } from "@/lib/download";
 import { ddmm } from "@/lib/date-only";
+import { errorText } from "@/lib/report-client-error";
 
 import { Download, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 import { ErrorState, LoadingState, Segmented, Stat, toastUndo } from "@/components/app/ui";
+import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { PageHeader } from "@/components/app/shell/PageHeader";
 import { useApp } from "@/components/app/shell/AppContext";
 import { ContactDrawer } from "@/frontend/(user-protected)/contatos/_components";
@@ -109,19 +111,23 @@ export default function EnviosPage() {
     <>
       <PageHeader sub={`NTec · ${q ? longDay(q.date) : ""}${period.week ? ` · S${String(period.week.number).padStart(2, "0")}` : ""}`} stats={stats}
         actions={q && <div className="flex flex-wrap items-center gap-2">{exportButton}<DayNav today={q.today} date={q.date} onChange={setDate} /></div>} />
-      {queue.error ? <ErrorState onRetry={refresh} />
-        : !q ? <LoadingState rows={4} />
-        : q.mode !== "today" ? <DaySummary q={q} onToday={() => setDate(null)} />
-        : <>
-          {q.items.length > 0 && fields.issue && (
-            <p role="note" className="flex items-center gap-2 text-[13px] text-muted-foreground"><Info className="size-4" aria-hidden />Dia sugerido: {fields.issue}</p>
-          )}
-          {q.items.length > 0 && <Segmented label="Visualização" value={view} onChange={setView} options={[{ value: "fila", label: "Fila" }, { value: "quadro", label: "Quadro" }]} />}
-          {view === "quadro" && q.items.length > 0
-            ? <QueueBoard q={q} busy={busy} sent={sent} handlers={handlers} manual={fields.manual} />
-            : <TodayQueue key={q.date} q={q} busy={busy} sent={sent} handlers={handlers} fields={fields} />}
-          <DoneToday done={q.doneToday} steps={q.steps} onUndo={(t) => undoing(() => undoTouch(t.touchId), `Envio de ${t.name} desfeito.`)()} />
-        </>}
+      <ErrorBoundary where="envios:page" resetKey={q} fallback={(e, reset) => (
+        <ErrorState title="A fila de hoje quebrou ao montar." text={`${errorText(e)}. O erro foi registrado; nada foi marcado.`} onRetry={() => { reset(); void refresh(); }} />
+      )}>
+        {queue.error ? <ErrorState onRetry={refresh} />
+          : !q ? <LoadingState rows={4} />
+          : q.mode !== "today" ? <DaySummary q={q} onToday={() => setDate(null)} />
+          : <>
+            {q.items.length > 0 && fields.issue && (
+              <p role="note" className="flex items-center gap-2 text-[13px] text-muted-foreground"><Info className="size-4" aria-hidden />Dia sugerido: {fields.issue}</p>
+            )}
+            {q.items.length > 0 && <Segmented label="Visualização" value={view} onChange={setView} options={[{ value: "fila", label: "Fila" }, { value: "quadro", label: "Quadro" }]} />}
+            {view === "quadro" && q.items.length > 0
+              ? <QueueBoard q={q} busy={busy} sent={sent} handlers={handlers} manual={fields.manual} />
+              : <TodayQueue key={q.date} q={q} busy={busy} sent={sent} handlers={handlers} fields={fields} />}
+            <DoneToday done={q.doneToday} steps={q.steps} onUndo={(t) => undoing(() => undoTouch(t.touchId), `Envio de ${t.name} desfeito.`)()} />
+          </>}
+      </ErrorBoundary>
 
       <ResponseDialog key={reply?.approachId ?? "none"} target={reply} today={q?.today ?? ""} onOpenChange={(o) => !o && setReply(null)} onSave={onReply} />
       <ResumeDialog key={resume?.approachId ?? "none-r"} target={resume && { name: resume.contact.name }} today={q?.today ?? ""} onOpenChange={(o) => !o && setResume(null)} onSave={onResume} />
