@@ -80,6 +80,10 @@ describe("/api/pipedrive/sync (Sincronizar agora)", () => {
     expect([r.status, await r.json()]).toEqual([200, { copied: 0, remaining: 0, errors: [], atsCreated: 1 }]);
     expect(svc.syncCards).toHaveBeenCalledWith({ limit: 100 });
     expect(svc.importCards).toHaveBeenCalled();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    (svc.importCards as Mock).mockRejectedValue(new Error("Pipedrive 429"));
+    const failed = await syncNow(req("pipedrive/sync", "POST"));
+    expect([failed.status, (await failed.json()).atsCreated]).toEqual([200, null]);
   });
 });
 
@@ -100,8 +104,10 @@ describe("/api/public/pipedrive/importar (every 15 min, GitHub Actions)", () => 
     expect([r.status, await r.json()]).toEqual([200, {
       ok: true, criadas: 2, aguardando: [{ deal: 9, reason: "sem task da AT com data" }], erros: [], ats: 2, eventos: 1, errosAts: [{ card: 2, erro: "Pipedrive 500" }],
     }]);
+    expect((svc.syncAllAts as Mock).mock.calls[0][2]).toEqual({ dueOnly: true });
   });
   it("500 with the message when the import fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     (svc.importCards as Mock).mockRejectedValue(new Error("PIPEDRIVE_API_TOKEN não configurado"));
     const r = await importNow(importReq());
     expect([r.status, (await r.json()).erro]).toEqual([500, "PIPEDRIVE_API_TOKEN não configurado"]);

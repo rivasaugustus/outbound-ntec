@@ -61,13 +61,18 @@ export async function syncDeal(dealId: number, origin: Origin = "PIPEDRIVE_WEBHO
 /**
  * Daily sync: every AT with a card that can still change (scheduled, or with the meeting in the last
  * 30 days), one at a time for the API limit, at most `limit` per run. A card with an error doesn't
- * stop the others.
+ * stop the others. `dueOnly` (the 15-min run): only scheduled ATs whose meeting is due.
  */
-export async function syncAllAts(now = new Date(), limit = 150): Promise<AtSyncResult[]> {
+export async function syncAllAts(now = new Date(), limit = 150, opts: { dueOnly?: boolean } = {}): Promise<AtSyncResult[]> {
   const { cfg, timezone } = await loadConfig();
   const since = new Date(now.getTime() - 30 * 86_400_000);
+  // every 15 min only the ATs still scheduled with the meeting in the last 30 days or the next 24 h
+  // (outcome pending, last-minute reschedules): a few Pipedrive calls per run instead of ~300
+  const where = opts.dueOnly
+    ? { pipedriveDealId: { not: null }, status: "SCHEDULED" as const, scheduledCurrent: { gte: since, lte: new Date(now.getTime() + 86_400_000) } }
+    : { pipedriveDealId: { not: null }, OR: [{ status: "SCHEDULED" as const }, { scheduledCurrent: { gte: since } }] };
   const ats = await prisma.at.findMany({
-    where: { pipedriveDealId: { not: null }, OR: [{ status: "SCHEDULED" }, { scheduledCurrent: { gte: since } }] },
+    where,
     orderBy: { scheduledCurrent: "asc" }, select: { id: true, pipedriveDealId: true }, take: limit,
   });
   const out: AtSyncResult[] = [];

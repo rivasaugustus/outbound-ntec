@@ -8,10 +8,12 @@ vi.mock("@/backend/services/db", () => {
 });
 
 vi.mock("@/backend/services/pipedrive/mirror", () => ({ syncCards: vi.fn() }));
+vi.mock("@/backend/services/pipedrive/import", () => ({ importNewCards: vi.fn() }));
 
 import prisma from "@/backend/services/db";
 import { syncCards } from "@/backend/services/pipedrive/mirror";
-import { purgeWebhookLog, receiveWebhook, syncAllAts, syncDeal } from "@/backend/services/pipedrive";
+import { importNewCards } from "@/backend/services/pipedrive/import";
+import { importCards, purgeWebhookLog, receiveWebhook, syncAllAts, syncDeal } from "@/backend/services/pipedrive";
 import { pdAll } from "@/backend/services/pipedrive/client";
 
 const db = prisma as unknown as Record<string, Record<string, Mock>> & { $queryRaw: Mock };
@@ -109,6 +111,26 @@ describe("syncAllAts", () => {
     expect(r[1].error).toBeUndefined();
     expect(db.atEvent.createMany.mock.calls[0][0].data[0].origin).toBe("PIPEDRIVE_SYNC");
   });
+  it("dueOnly (every 15 min): scheduled ATs with the meeting in the last 30 days or the next 24 h", async () => {
+    db.at.findMany.mockResolvedValue([]);
+    await syncAllAts(NOW, 150, { dueOnly: true });
+    expect(db.at.findMany.mock.calls[0][0].where).toEqual({
+      pipedriveDealId: { not: null }, status: "SCHEDULED", scheduledCurrent: { gte: new Date("2026-10-21T12:00:00Z"), lte: new Date("2026-11-21T12:00:00Z") },
+    });
+  });
+});
+
+describe("importCards", () => {
+  it("syncs each new AT's status and copies its card; a sync error is reported, not thrown", async () => {
+    (importNewCards as Mock).mockResolvedValue({ created: [94331, 5], waiting: [], errors: [] });
+    db.at.findUnique.mockImplementation(async ({ where }: { where: { pipedriveDealId?: number } }) => (where.pipedriveDealId === 94331 ? { id: "a" } : where.pipedriveDealId === 5 ? { id: "b" } : null));
+    db.at.findUniqueOrThrow.mockResolvedValue(AT_ROW);
+    fetchMock.mockImplementation(async (url: string) => (url.includes("/deals/5") ? new Response("x", { status: 500 }) : url.includes("/deals/") ? reply(DEAL) : reply([TASK_AT])));
+    (syncCards as Mock).mockResolvedValue({ copied: 2, remaining: 0, errors: [] });
+    const r = await importCards({}, NOW);
+    expect(r.errors).toEqual([{ deal: 5, error: expect.stringMatching(/Pipedrive 500/) }]);
+    expect(syncCards).toHaveBeenCalledWith({ dealIds: [94331, 5] }, NOW);
+  });
 });
 
 describe("webhook", () => {
@@ -126,6 +148,13 @@ describe("webhook", () => {
     (syncCards as Mock).mockRejectedValue(new Error("copy failed"));
     expect(await receiveWebhook(BODY, NOW)).toEqual({ deal: 94331, ok: false });
     expect(db.pipedriveWebhookLog.update.mock.calls[0][0].data.error).toMatch(/Pipedrive 429/);
+  });
+  it("a card without an AT is imported right away", async () => {
+    db.at.findUnique.mockResolvedValue(null);
+    (importNewCards as Mock).mockResolvedValue({ created: [], waiting: [], errors: [] });
+    (syncCards as Mock).mockResolvedValue({ copied: 1, remaining: 0, errors: [] });
+    expect(await receiveWebhook(BODY, NOW)).toEqual({ deal: 94331, ok: true });
+    expect(importNewCards).toHaveBeenCalledWith({ dealIds: [94331] }, NOW);
   });
   it("a payload with no card is only logged", async () => {
     expect(await receiveWebhook({ meta: { action: "change", entity: "person" }, data: { id: 5 } }, NOW)).toEqual({ deal: null, ok: true });
