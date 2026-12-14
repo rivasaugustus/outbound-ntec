@@ -62,6 +62,17 @@ export function approachStateOf(c: OldContact): ApproachState {
 }
 
 /**
+ * A waiting contact of the hunter's own company starts its cadence on the load day (user decision
+ * 2026-12-14): in the old app "aguardando" was already in the LinkedIn 1 queue (`buildQueues`), and
+ * the new app only queues approaches with a start. Without the hunter's company it stays WAITING
+ * (the hunter picks the company in Contatos, which starts it).
+ */
+export function startWaitingWithCompany(state: ApproachState, start: Ymd | null, hasProspection: boolean, loadDay: Ymd): { state: ApproachState; start: Ymd | null } {
+  if (state.status !== "WAITING" || start || !hasProspection) return { state, start };
+  return { state: { ...state, status: "IN_CADENCE" }, start: loadDay };
+}
+
+/**
  * Contacts of a closed hackathon, imported until it closed, were archived by the old app
  * (`splitHackathon`: out of the queue and Início). Their open approaches are closed at import
  * (user decision 2026-12-07): cadence → CLOSED_BY_HUNTER, conversation → CONVERSATION_CLOSED.

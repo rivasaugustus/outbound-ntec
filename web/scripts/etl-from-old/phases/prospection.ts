@@ -5,7 +5,7 @@ import type { People } from "./people";
 import type { Config } from "./config";
 import type { Time } from "./time";
 import { genderOf, latestBy, localYmd } from "../lib/transforms";
-import { approachStateOf, archiveIfHackathon, cadenceStartOf, middayAt, responseOf, touchesOf, type OldContact } from "../lib/prospection";
+import { approachStateOf, archiveIfHackathon, cadenceStartOf, middayAt, responseOf, startWaitingWithCompany, touchesOf, type OldContact } from "../lib/prospection";
 import { cleanCompanyName, companyNameKey } from "../../../src/lib/outbound/company-name";
 import { personNameKey } from "../../../src/lib/outbound/linkedin";
 import type { StepDef } from "../../../src/lib/outbound/cadence";
@@ -129,7 +129,8 @@ export async function loadProspection(src: Source, db: Target, report: Report, p
   const responses: Prisma.ContactResponseCreateManyInput[] = [];
   const resumptions: Prisma.ResumptionCreateManyInput[] = [];
   const perCycle = new Map<string, { approaches: number; touches: number; responses: number }>();
-  let skippedGaps = 0, reused = 0, archivedCount = 0;
+  let skippedGaps = 0, reused = 0, archivedCount = 0, startedWaiting = 0;
+  const loadDay = localYmd(new Date());
   // closed hackathons → when they closed (old `hackathonPeriods`)
   const archivedUntil = new Map((await db.cycle.findMany({ where: { kind: "HACKATHON", status: "CLOSED", closedAt: { not: null } }, select: { id: true, closedAt: true } }))
     .map((c) => [c.id, c.closedAt!]));
@@ -167,21 +168,25 @@ export async function loadProspection(src: Source, db: Target, report: Report, p
     };
     const base = approachStateOf(old);
     for (const f of base.flags) report.warn(`Abordagem: ${f}`, r.id);
-    const start = cadenceStartOf(old);
-    if (base.status === "IN_CADENCE" && !start) report.warn("Em cadência sem data de início (fica sem próximo toque)", r.id);
+    const oldStart = cadenceStartOf(old);
+    if (base.status === "IN_CADENCE" && !oldStart) report.warn("Em cadência sem data de início (fica sem próximo toque)", r.id);
 
     // the hunter's own prospection of the company, if the old companies table had one
     const prospectionId = companyId ? prospectionOf.get(`${companyId}|${r.user_id}`) ?? null : null;
     const hackClosedAt = archivedUntil.get(cycleId);
     const archived = !!hackClosedAt && r.created_at <= hackClosedAt;
-    const state = archiveIfHackathon(base, archived);
-    if (state !== base) archivedCount++;
+    const archivedState = archiveIfHackathon(base, archived);
+    if (archivedState !== base) archivedCount++;
+    const ready = startWaitingWithCompany(archivedState, oldStart, !!prospectionId, loadDay);
+    if (ready.start !== oldStart) startedWaiting++;
+    const state = ready.state;
+    const start = ready.start;
     const closed = state.closeReason !== null;
     approaches.push({
       id: r.id, contactId, memberId: r.user_id, cycleId, weekId: weekOf(cycleId, createdOn), companyProspectionId: prospectionId,
       status: state.status, currentRound: 1, connectedOn: r.connected_at ? day(r.connected_at) : null,
       cadenceStartOn: start ? day(start) : null,
-      closedAt: closed ? (state !== base ? hackClosedAt! : r.updated_at) : null, closeReason: state.closeReason, importedAt: r.created_at, updatedAt: r.updated_at,
+      closedAt: closed ? (archivedState !== base ? hackClosedAt! : r.updated_at) : null, closeReason: state.closeReason, importedAt: r.created_at, updatedAt: r.updated_at,
     });
 
     const t = touchesOf(old, stepDefs, holidays);
@@ -225,6 +230,7 @@ export async function loadProspection(src: Source, db: Target, report: Report, p
   report.count("Respostas (contact_response)", responses.length);
   report.count("Retomadas (resumption)", resumptions.length);
   report.count("Abordagens abertas de hackathon encerrado (encerradas, como o arquivo do app antigo)", archivedCount);
+  report.count("Aguardando com empresa do hunter (cadência começa no dia da carga, como a fila do LinkedIn 1 do app antigo)", startedWaiting);
   const cycles = new Map((await db.cycle.findMany({ select: { id: true, code: true } })).map((c) => [c.id, c.code]));
   for (const [id, n] of perCycle) report.note(`${cycles.get(id)}: ${n.approaches} abordagens, ${n.touches} toques enviados, ${n.responses} respostas.`);
   report.note("isLate usa a cadência global nova: os 18 hunters com intervalos próprios no app antigo terão atrasos diferentes (esperado, não é erro).");

@@ -149,12 +149,29 @@ describe("updateContact", () => {
 
   it("giving a company to a 'sem empresa' contact starts its cadence and links the prospection", async () => {
     const NOW = new Date("2026-12-01T02:00:00Z"); // still 30/11 in São Paulo
-    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "WAITING", cadenceStartOn: null });
+    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "WAITING", cadenceStartOn: null, contact: { companyId: "acme" } });
     db.companyProspection.findFirst.mockImplementation(({ where }: { where: { memberId: unknown } }) => Promise.resolve(where.memberId === "ana" ? { id: "p1" } : null));
     await updateContact("a", { companyId: "acme", name: "Thiago  Rocha" }, hunter, NOW);
     expect(db.contact.update).toHaveBeenCalledWith({ where: { id: "c" }, data: { name: "Thiago  Rocha", nameKey: "thiago rocha", companyId: "acme" } });
     expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a" }, data: { status: "IN_CADENCE", cadenceStartOn: new Date("2026-11-30T00:00:00.000Z"), companyProspectionId: "p1" } });
     expect(db.companyProspection.update).toHaveBeenCalledWith({ where: { id: "p1" }, data: { lastActivityAt: NOW } });
+  });
+
+  it("saving a waiting contact that already has the hunter's company starts its cadence (migrated 'aguardando')", async () => {
+    const NOW = new Date("2026-12-14T14:00:00Z");
+    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "WAITING", cadenceStartOn: null, contact: { companyId: "acme" } });
+    db.companyProspection.findFirst.mockImplementation(({ where }: { where: { memberId: unknown } }) => Promise.resolve(where.memberId === "ana" ? { id: "p1" } : null));
+    await updateContact("a", { jobTitle: "CEO" }, hunter, NOW);
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a" }, data: { status: "IN_CADENCE", cadenceStartOn: new Date("2026-12-14T00:00:00.000Z"), companyProspectionId: "p1" } });
+  });
+
+  it("a waiting contact whose company isn't the hunter's, or has none, stays waiting without an error", async () => {
+    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "WAITING", cadenceStartOn: null, contact: { companyId: "usp" } });
+    db.companyProspection.findFirst.mockResolvedValue(null);
+    await updateContact("a", { jobTitle: "CEO" }, hunter);
+    db.approach.findUnique.mockResolvedValue({ id: "a", memberId: "ana", contactId: "c", status: "WAITING", cadenceStartOn: null, contact: { companyId: null } });
+    await updateContact("a", { jobTitle: "CEO" }, hunter);
+    expect(db.approach.update).not.toHaveBeenCalled();
   });
 
   it("refuses a company that isn't the hunter's or is blocked", async () => {

@@ -3,11 +3,11 @@ import type { UpdateContactInput } from "@/backend/schemas";
 import { ApiError, notFound } from "@/utils/api/server/apiError";
 import { getBlockStatus } from "@/backend/services/company-blocks";
 import { personNameKey } from "@/lib/outbound/linkedin";
-import { todayInTimezone } from "@/lib/outbound/dates";
 import { loadCadenceContext } from "@/backend/services/queue/context";
 import { reconcileCadence } from "@/backend/services/queue/reconcile";
 import { canReply } from "@/backend/services/responses";
 import { nextTouches, rowSelect, toItem, type Actor } from "./list";
+import { startIfReady } from "./start";
 
 export { listContacts, listContactIds, type Actor } from "./list";
 
@@ -51,20 +51,19 @@ export async function getContactDetail(id: string, actor: Actor, now = new Date(
 }
 
 /**
- * "Salvar alterações". A new company must be the approach's hunter's and not blocked (B5); giving a
- * company to a "sem empresa" contact starts its cadence today and links the prospection.
+ * "Salvar alterações". A new company must be the approach's hunter's and not blocked (B5). After the
+ * save, a WAITING approach whose contact has one of the hunter's companies starts its cadence today
+ * (`startIfReady`): giving a company to a "sem empresa" contact, or saving one that already had it.
  */
 export async function updateContact(id: string, data: UpdateContactInput, actor: Actor, now = new Date()) {
   const a = await ownApproach(id, actor);
   const { name, companyId, ...rest } = data;
-  let startCadence: { companyProspectionId: string } | null = null;
 
   if (companyId) {
-    const prospection = await prisma.companyProspection.findFirst({ where: { companyId, memberId: a.memberId }, orderBy: [{ prospectedOn: "desc" }, { lastActivityAt: "desc" }], select: { id: true } });
+    const prospection = await prisma.companyProspection.findFirst({ where: { companyId, memberId: a.memberId }, select: { id: true } });
     if (!prospection) throw new ApiError(400, "A empresa não é deste hunter: cadastre-a em Empresas");
     const block = await getBlockStatus(companyId, a.memberId, now);
     if (block.blocked) throw new ApiError(409, block.kind === "manual" ? `Empresa bloqueada: ${block.reason}` : `Empresa bloqueada: ${block.by} trabalha nela`);
-    if (a.status === "WAITING" && !a.cadenceStartOn) startCadence = { companyProspectionId: prospection.id };
   }
 
   // "sem WhatsApp" and the phone decide which steps apply (WhatsApp, call): close or reopen to match
@@ -74,10 +73,7 @@ export async function updateContact(id: string, data: UpdateContactInput, actor:
       where: { id: a.contactId },
       data: { ...rest, ...(name ? { name, nameKey: personNameKey(name) } : {}), ...(companyId !== undefined ? { companyId } : {}) },
     });
-    if (startCadence) {
-      await tx.approach.update({ where: { id }, data: { status: "IN_CADENCE", cadenceStartOn: todayInTimezone(undefined, now), companyProspectionId: startCadence.companyProspectionId } });
-      await tx.companyProspection.update({ where: { id: startCadence.companyProspectionId }, data: { lastActivityAt: now } });
-    }
+    if (a.status === "WAITING" && !a.cadenceStartOn) await startIfReady(tx, id, now);
     if (ctx) await reconcileCadence(tx, a.contactId, id, ctx, now);
   });
   return getContactDetail(id, actor);
