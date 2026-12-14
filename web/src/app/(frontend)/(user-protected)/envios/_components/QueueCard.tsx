@@ -69,6 +69,7 @@ export function QueueCard({ item, composed, manual, open, busy, sent = false, wh
         </div>
         <div className="flex gap-1">
           {composed && <Button variant="ghost" size="sm" aria-expanded={open} onClick={onToggle}>{open ? <EyeOff /> : <Eye />}{open ? "Esconder" : "Ver mensagem"}</Button>}
+          <Button variant="ghost" size="sm" onClick={onFix} title="Editar os dados do contato"><Pencil />Editar</Button>
           <Button variant="ghost" size="sm" onClick={onReplied}><Reply />Respondeu</Button>
           <Button variant="ghost" size="icon-sm" aria-label={`Mais ações para ${c.name}`} onClick={onMore}><Ellipsis /></Button>
         </div>
