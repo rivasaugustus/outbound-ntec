@@ -17,6 +17,9 @@ export function addDays(ymd: string, days: number): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** addDays for a "today" that comes from the API and is "" while it loads (dialogs mount before data). */
+export const addDaysOrEmpty = (ymd: string, days: number) => (ymd ? addDays(ymd, days) : "");
+
 /** Today in São Paulo as "YYYY-MM-DD". */
 export function todayYmd(timezone = "America/Sao_Paulo", now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
