@@ -111,6 +111,18 @@ describe("weeks service", () => {
     await expect(updateWeek("w1", { startsOn: d("2026-11-29") }, d("2026-11-20"))).rejects.toMatchObject({ status: 400 });
   });
 
+  it("a week must fit in one Monday→Sunday week (a Sunday start counted as the week before in the Competição)", async () => {
+    db.week.findUnique.mockResolvedValue(week({ startsOn: d("2026-12-14"), endsOn: d("2026-12-18") }));
+    await expect(updateWeek("w1", { startsOn: d("2026-12-13") }, d("2026-12-15"))).rejects.toMatchObject({ status: 400, message: expect.stringMatching(/segunda a domingo/) });
+    await expect(updateWeek("w1", { startsOn: d("2026-12-11") }, d("2026-12-15"))).rejects.toMatchObject({ status: 400 });
+    db.week.update.mockResolvedValue({});
+    await updateWeek("w1", { startsOn: d("2026-12-15"), endsOn: d("2026-12-19") }, d("2026-12-15"));
+    expect(db.week.update).toHaveBeenCalled();
+    db.cycle.findUnique.mockResolvedValue(cycle());
+    db.week.findFirst.mockResolvedValue({ number: 1 });
+    await expect(createWeek("c1", { startsOn: d("2026-11-29"), endsOn: d("2026-12-04") })).rejects.toMatchObject({ status: 400 });
+  });
+
   it("deletes only weeks that have not started", async () => {
     db.week.findUnique.mockResolvedValue(week());
     await expect(deleteWeek("w1", d("2026-11-24"))).rejects.toMatchObject({ status: 409 });
