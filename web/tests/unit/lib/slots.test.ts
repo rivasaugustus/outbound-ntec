@@ -11,7 +11,8 @@ describe("slots (A6)", () => {
     expect(days).toHaveLength(10);
     expect(days.slice(0, 3)).toEqual(["2026-12-18", "2026-12-21", "2026-12-22"]);
     expect(days).not.toContain("2026-12-25");
-    expect(days.at(-1)).toBe("2027-01-01");
+    expect(days).not.toContain("2026-12-24"); // festive eve, national
+    expect(days.at(-1)).toBe("2027-01-06");
   });
 
   it("1-hour slots on the hour, 8h to 18h, in São Paulo time", () => {
