@@ -39,9 +39,34 @@ function addDays(ymd: Ymd, days: number): Ymd {
   return d.toISOString().slice(0, 10);
 }
 
+// Brazilian national holidays plus the festive eves (24/12, 31/12): never a business day, even when
+// nobody registered them on the Feriados screen (which still adds local ones).
+const FIXED_OFF = new Set(["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-24", "12-25", "12-31"]);
+// Carnaval (Mon, Tue), Sexta-feira Santa and Corpus Christi, as offsets from Easter Sunday.
+const EASTER_OFF = [-48, -47, -2, 60];
+const movableCache = new Map<number, Set<Ymd>>();
+
+/** Easter Sunday (Gregorian, anonymous algorithm). */
+function easter(y: number): Ymd {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+}
+
+/** National holidays and festive days, so cadence and slot suggestions skip them without manual setup. */
+export function isNationalHoliday(ymd: Ymd): boolean {
+  if (FIXED_OFF.has(ymd.slice(5, 10))) return true;
+  const y = Number(ymd.slice(0, 4));
+  let movable = movableCache.get(y);
+  if (!movable) movableCache.set(y, (movable = new Set(EASTER_OFF.map((o) => addDays(easter(y), o)))));
+  return movable.has(ymd.slice(0, 10));
+}
+
 export function isBusinessDay(ymd: Ymd, holidays: Holidays = NONE): boolean {
   const wd = new Date(`${ymd}T00:00:00.000Z`).getUTCDay();
-  return wd !== 0 && wd !== 6 && !holidays.has(ymd);
+  return wd !== 0 && wd !== 6 && !holidays.has(ymd) && !isNationalHoliday(ymd);
 }
 
 /** Adds N business days (Mon–Fri, no holidays). With N = 0, a non-business day rolls to the next one. */

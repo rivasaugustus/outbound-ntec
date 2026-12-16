@@ -53,7 +53,7 @@ describe("calendar service (A6)", () => {
     // the token is read for each user by account id, without the caller's session
     expect(getAccessToken).toHaveBeenCalledWith({ body: { accountId: "acc-ua", userId: "ua" } });
     const body = JSON.parse(((fetchImpl as unknown as Mock).mock.calls[0][1] as RequestInit).body as string);
-    expect(body).toMatchObject({ items: [{ id: "primary" }], timeMin: iso(8), timeMax: "2026-12-28T21:00:00.000Z" }); // 10th business day (no holidays here), 18h
+    expect(body).toMatchObject({ items: [{ id: "primary" }], timeMin: iso(8), timeMax: "2026-12-30T21:00:00.000Z" }); // 10th business day (24/12 and 25/12 skipped), 18h
   });
 
   it("available slots and the copied text", async () => {
