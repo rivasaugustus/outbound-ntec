@@ -2,10 +2,13 @@ import prisma from "@/backend/services/db";
 import type { CreateWeekInput, UpdateWeekInput } from "@/backend/schemas";
 import { ApiError, conflict, notFound } from "@/utils/api/server/apiError";
 import { isWithin, todayInTimezone } from "@/lib/outbound/dates";
+import { mondayOf } from "@/backend/services/metrics/hunter-week";
 
 // B20–B22: the LO sets week dates (free, no overlap inside a cycle: week_no_overlap),
 // the N companies per hunter (companyTarget) and the team AT goal (atTarget) week by week.
-// Past weeks keep their dates locked; their targets can still be corrected.
+// Past weeks keep their dates locked; their targets can still be corrected. A week fits in one
+// Monday→Sunday week: the Competição counts it from the Monday of its start (2026-12-15: a week
+// started on a Sunday was counted as the week before).
 
 export async function listWeeks(cycleId: string) {
   const cycle = await prisma.cycle.findUnique({ where: { id: cycleId }, select: { id: true } });
@@ -16,6 +19,10 @@ export async function listWeeks(cycleId: string) {
 function assertInsideCycle(cycle: { startsOn: Date; endsOn: Date | null }, startsOn: Date, endsOn: Date) {
   if (!isWithin(startsOn, cycle.startsOn, cycle.endsOn) || !isWithin(endsOn, cycle.startsOn, cycle.endsOn)) {
     throw new ApiError(400, "A semana precisa estar dentro das datas do ciclo");
+  }
+  const ymd = (d: Date) => d.toISOString().slice(0, 10);
+  if (mondayOf(ymd(startsOn)) !== mondayOf(ymd(endsOn))) {
+    throw new ApiError(400, "Início e fim precisam estar na mesma semana, de segunda a domingo");
   }
 }
 
