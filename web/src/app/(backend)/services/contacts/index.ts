@@ -6,6 +6,7 @@ import { personNameKey } from "@/lib/outbound/linkedin";
 import { loadCadenceContext } from "@/backend/services/queue/context";
 import { reconcileCadence } from "@/backend/services/queue/reconcile";
 import { canReply } from "@/backend/services/responses";
+import { canResume } from "@/backend/services/resumptions";
 import { nextTouches, rowSelect, toItem, type Actor } from "./list";
 import { startIfReady } from "./start";
 
@@ -21,7 +22,8 @@ async function ownApproach(id: string, actor: Actor) {
 
 /**
  * Contact drawer: data, the approach's history (for the timeline) and other approaches of the same person.
- * `today` is the server's (the reply dialog's max date); `canReply` = its hunter may "Registrar resposta" (B4c).
+ * `today` is the server's (the reply dialog's max date); `canReply` = its hunter may "Registrar resposta" (B4c);
+ * `canResume` = its hunter may "Retomar depois" (also out of the cadence).
  */
 export async function getContactDetail(id: string, actor: Actor, now = new Date()) {
   const a = await ownApproach(id, actor);
@@ -47,7 +49,8 @@ export async function getContactDetail(id: string, actor: Actor, now = new Date(
   ]);
   const next = row.status === "IN_CADENCE" ? (await nextTouches([id])).get(id) ?? [] : [];
   const replyable = a.memberId === actor.memberId && canReply({ status: row.status, closeReason: history.closeReason });
-  return { ...toItem(row, next), today: ctx.today, canReply: replyable, history, otherApproaches: others };
+  const resumable = a.memberId === actor.memberId && canResume(row);
+  return { ...toItem(row, next), today: ctx.today, canReply: replyable, canResume: resumable, history, otherApproaches: others };
 }
 
 /**
