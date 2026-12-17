@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { addDays } from "@/lib/date-only";
+import { addDaysOrEmpty } from "@/lib/date-only";
 import { followUpError } from "../_utils/conversations";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ export function FollowUpDialog({ target, today, onOpenChange, onSave }: {
   target: FollowUpTarget | null; today: string; onOpenChange: (o: boolean) => void; onSave: (title: string, dueOn: string) => Promise<void>;
 }) {
   const [title, setTitle] = useState(target?.task?.title ?? "");
-  const [dueOn, setDueOn] = useState(target?.task?.dueOn ?? addDays(today, 1));
+  const [dueOn, setDueOn] = useState(() => target?.task?.dueOn ?? addDaysOrEmpty(today, 1));
   const [busy, setBusy] = useState(false);
   const [tried, setTried] = useState(false);
   if (!target) return null;

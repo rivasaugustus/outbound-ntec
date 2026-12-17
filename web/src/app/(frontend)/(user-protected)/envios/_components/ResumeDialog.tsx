@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import { addDays } from "@/lib/date-only";
+import { addDaysOrEmpty } from "@/lib/date-only";
 import { resumeError } from "../_utils/envios";
 
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { Dialog, Field, TextInput, Textarea } from "@/components/app/ui";
 export function ResumeDialog({ target, today, onOpenChange, onSave }: {
   target: { name: string } | null; today: string; onOpenChange: (o: boolean) => void; onSave: (date: string, reason: string) => Promise<void>;
 }) {
-  const [date, setDate] = useState(addDays(today, 7));
+  const [date, setDate] = useState(() => addDaysOrEmpty(today, 7));
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   if (!target) return null;
