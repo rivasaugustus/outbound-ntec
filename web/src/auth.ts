@@ -34,8 +34,9 @@ export const auth = betterAuth({
             clientSecret: process.env.GOOGLE_SECRET as string,
             hd: getAllowedEmailDomain(), // sugere a conta do domínio na tela do Google (não é validação)
             overrideUserInfoOnSignIn: true, // B1c: name and photo (user.image) refreshed at every login
-            // A6: free/busy of the person's own calendar, read by the server with a refresh token
-            scope: ["https://www.googleapis.com/auth/calendar.freebusy"],
+            // A6: free/busy of the person's own calendar, read by the server with a refresh token;
+            // events.readonly for all-day events (trips), which freeBusy skips when marked "free"
+            scope: ["https://www.googleapis.com/auth/calendar.freebusy", "https://www.googleapis.com/auth/calendar.events.readonly"],
             accessType: "offline",
         },
     },
