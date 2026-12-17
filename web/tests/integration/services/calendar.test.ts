@@ -86,6 +86,27 @@ describe("calendar service (A6)", () => {
     expect(await busyOf("ux", t0, t1, google({ ux: [] }))).toEqual([]);
   });
 
+  it("busyOf: all-day events (trips marked free, which freeBusy skips) block their whole days; events unreadable → freeBusy only", async () => {
+    const t0 = new Date("2026-12-15T11:00:00Z"), t1 = new Date("2026-12-31T21:00:00Z");
+    const items = [
+      { start: { date: "2026-12-27" }, end: { date: "2026-12-30" } }, // trip 27–29
+      { start: { date: "2026-12-21" }, end: { date: "2026-12-22" }, eventType: "workingLocation" },
+      { start: { date: "2026-12-22" }, end: { date: "2026-12-23" }, attendees: [{ self: true, responseStatus: "declined" }] },
+      { start: { dateTime: "2026-12-16T13:00:00Z" }, end: { dateTime: "2026-12-16T14:00:00Z" } },
+    ];
+    const fetchImpl = vi.fn(async (url: string) => new Response(JSON.stringify(
+      url.includes("/events") ? { items } : { calendars: { primary: { busy: [{ start: iso(10), end: iso(11) }] } } },
+    ))) as unknown as typeof fetch;
+    expect(await busyOf("ux", t0, t1, fetchImpl, "America/Sao_Paulo")).toEqual([
+      { start: iso(10), end: iso(11) },
+      { start: "2026-12-27T03:00:00.000Z", end: "2026-12-30T03:00:00.000Z" },
+    ]);
+    const noScope = vi.fn(async (url: string) => url.includes("/events")
+      ? new Response("{}", { status: 403 })
+      : new Response(JSON.stringify({ calendars: { primary: { busy: [] } } }))) as unknown as typeof fetch;
+    expect(await busyOf("ux", t0, t1, noScope)).toEqual([]);
+  });
+
   it("404 for an unknown person", async () => {
     db.member.findUnique.mockResolvedValue(null);
     await expect(getAvailability("x", NOW, google({}))).rejects.toMatchObject({ status: 404 });
