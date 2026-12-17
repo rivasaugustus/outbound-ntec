@@ -113,8 +113,20 @@ describe("retomadas", () => {
     expect(await createResumption({ approachId: "a1", resumeOn: "2026-10-27" }, me, NOW)).toMatchObject({ updated: true });
     expect(db.resumption.update).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "r1" }, data: { resumeOn: D("2026-10-27"), reason: null } }));
     await expect(createResumption({ approachId: "a1", resumeOn: "2026-10-12" }, me, NOW)).rejects.toMatchObject({ status: 400 });
-    db.approach.findUnique.mockResolvedValue(approach({ status: "CONVERSATION" }));
-    await expect(createResumption({ approachId: "a1", resumeOn: "2026-10-20" }, me, NOW)).rejects.toMatchObject({ status: 409 });
+    for (const status of ["CONVERSATION", "AT_BOOKED", "WAITING"]) {
+      db.approach.findUnique.mockResolvedValue(approach({ status }));
+      await expect(createResumption({ approachId: "a1", resumeOn: "2026-10-20" }, me, NOW)).rejects.toMatchObject({ status: 409 });
+    }
+  });
+  it("schedule out of the cadence: closed for any reason or discarded; restart puts it back in cadence", async () => {
+    db.resumption.create.mockResolvedValue({ id: "r1" });
+    for (const [status, closeReason] of [["DONE", "NEGATIVE_REPLY"], ["DONE", "CONVERSATION_CLOSED"], ["DONE", "CLOSED_BY_HUNTER"], ["DISCARDED", "DISCARDED"]]) {
+      db.approach.findUnique.mockResolvedValue(approach({ status, closeReason }));
+      expect(await createResumption({ approachId: "a1", resumeOn: "2026-10-20" }, me, NOW)).toMatchObject({ updated: false });
+    }
+    db.resumption.findUnique.mockResolvedValue({ id: "r1", resumedAt: null, approach: approach({ status: "DONE", closeReason: "NEGATIVE_REPLY", resumptions: [pending] }) });
+    expect(await actOnResumption("r1", { action: "restart" }, me, NOW)).toEqual({ action: "restart", round: 2 });
+    expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "IN_CADENCE", currentRound: 2, closedAt: null, closeReason: null } });
   });
   it("list: due by today, resumable approaches only, most overdue first, last touch label", async () => {
     const row = (id: string, name: string, resumeOn: string) => ({
@@ -126,7 +138,7 @@ describe("retomadas", () => {
     expect(today).toBe("2026-10-13");
     expect(db.resumption.findMany.mock.calls[0][0].where).toEqual({
       resumedAt: null, resumeOn: { lte: D("2026-10-13") },
-      approach: { memberId: "ana", OR: [{ status: "IN_CADENCE" }, { status: "DONE", closeReason: "CADENCE_FINISHED" }] },
+      approach: { memberId: "ana", status: { in: ["IN_CADENCE", "DONE", "DISCARDED"] } },
     });
     expect(items.map((i) => [i.id, i.lateDays])).toEqual([["y", 3], ["x", 0]]);
     expect(items[0].lastTouch).toEqual({ step: 2, round: 1, label: "WhatsApp 1", sentOn: "2026-10-01" });
@@ -151,20 +163,31 @@ describe("retomadas", () => {
     await expect(actOnResumption("r1", { action: "restart" }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Esta retomada já foi resolvida" });
   });
   it("reopen (undo a close, same day): pending again; CLOSED_BY_HUNTER back in cadence; restart/reply/other day refused", async () => {
-    const closed = (o: object = {}, a: object = {}) => ({ id: "r1", resumedAt: NOW, startedRound: null, approach: approach({ status: "DONE", closeReason: "CLOSED_BY_HUNTER", ...a }), ...o });
+    const before = new Date(NOW.getTime() - 86_400_000);
+    const closed = (o: object = {}, a: object = {}) => ({ id: "r1", resumedAt: NOW, startedRound: null, approach: { ...approach({ status: "DONE", closeReason: "CLOSED_BY_HUNTER", ...a }), closedAt: NOW, ...a }, ...o });
     db.resumption.findUnique.mockResolvedValue(closed());
     expect(await actOnResumption("r1", { action: "reopen" }, me, NOW)).toEqual({ action: "reopen", reopened: true });
     expect(db.resumption.updateMany).toHaveBeenCalledWith({ where: { id: "r1", resumedAt: { not: null } }, data: { resumedAt: null } });
     expect(db.approach.update).toHaveBeenCalledWith({ where: { id: "a1" }, data: { status: "IN_CADENCE", closedAt: null, closeReason: null } });
     db.approach.update.mockClear();
-    db.resumption.findUnique.mockResolvedValue(closed({}, { closeReason: "CADENCE_FINISHED" }));
+    db.resumption.findUnique.mockResolvedValue(closed({}, { closeReason: "CADENCE_FINISHED", closedAt: before }));
     expect(await actOnResumption("r1", { action: "reopen" }, me, NOW)).toEqual({ action: "reopen", reopened: false });
     expect(db.approach.update).not.toHaveBeenCalled();
+    // already closed before the retomada (negative reply, an earlier "Encerrar"): only the retomada comes back
+    for (const closeReason of ["NEGATIVE_REPLY", "CLOSED_BY_HUNTER"]) {
+      db.resumption.findUnique.mockResolvedValue(closed({}, { closeReason, closedAt: before }));
+      expect(await actOnResumption("r1", { action: "reopen" }, me, NOW)).toEqual({ action: "reopen", reopened: false });
+    }
+    expect(db.approach.update).not.toHaveBeenCalled();
+    // a negative reply resolved it (closedAt = resumedAt): not an "Encerrar"
+    db.resumption.findUnique.mockResolvedValue(closed({}, { closeReason: "NEGATIVE_REPLY" }));
+    await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409 });
     db.resumption.findUnique.mockResolvedValue(closed({ startedRound: 2 }, { status: "IN_CADENCE", closeReason: null }));
     await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409 });
     db.resumption.findUnique.mockResolvedValue(closed({}, { status: "CONVERSATION", closeReason: null }));
     await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409 });
-    db.resumption.findUnique.mockResolvedValue(closed({ resumedAt: new Date("2026-10-12T15:00:00.000Z") }));
+    const yesterday = new Date("2026-10-12T15:00:00.000Z");
+    db.resumption.findUnique.mockResolvedValue(closed({ resumedAt: yesterday }, { closedAt: yesterday }));
     await expect(actOnResumption("r1", { action: "reopen" }, me, NOW)).rejects.toMatchObject({ status: 409, message: "Só dá para desfazer no mesmo dia" });
     db.resumption.findUnique.mockResolvedValue(closed());
     db.resumption.updateMany.mockRejectedValue(Object.assign(new Error("dup"), { code: "P2002" }));

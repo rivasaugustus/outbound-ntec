@@ -37,7 +37,7 @@ export type ContactHistory = {
 };
 export type OtherApproach = { id: string; status: ApproachStatus; importedAt: string; closedAt: string | null; cycle: { code: string }; member: { displayName: string }; _count: { touches: number } };
 /** `today` = the server's; `canReply` = this user may "Registrar resposta" on it (B4c). */
-export type ContactDetail = ContactItem & { today: string; canReply: boolean; history: ContactHistory; otherApproaches: OtherApproach[] };
+export type ContactDetail = ContactItem & { today: string; canReply: boolean; canResume: boolean; history: ContactHistory; otherApproaches: OtherApproach[] };
 
 export type ContactPatch = Partial<{ name: string; jobTitle: string; phone: string | null; companyId: string | null; personaId: string | null; noWhatsapp: boolean }>;
 

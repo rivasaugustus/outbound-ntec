@@ -132,6 +132,14 @@ describe("contact detail (drawer)", () => {
     load("WAITING");
     expect((await getContactDetail("a", leader, NOW)).canReply).toBe(false);
   });
+  it("canResume: its own hunter, in cadence or out of it (closed, discarded); not waiting, in conversation or with AT", async () => {
+    for (const [status, reason, want] of [["IN_CADENCE", null, true], ["DONE", "NEGATIVE_REPLY", true], ["DONE", "CLOSED_BY_HUNTER", true], ["DISCARDED", "DISCARDED", true], ["WAITING", null, false], ["CONVERSATION", null, false], ["AT_BOOKED", null, false]] as const) {
+      load(status, reason);
+      expect((await getContactDetail("a", hunter, NOW)).canResume).toBe(want);
+    }
+    load("DONE", "NEGATIVE_REPLY");
+    expect((await getContactDetail("a", leader, NOW)).canResume).toBe(false);
+  });
 });
 
 describe("updateContact", () => {

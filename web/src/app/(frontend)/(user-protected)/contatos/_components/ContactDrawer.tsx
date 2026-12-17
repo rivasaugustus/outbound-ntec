@@ -14,6 +14,7 @@ import { ErrorBoundary } from "@/components/app/ErrorBoundary";
 import { ContactForm } from "./ContactForm";
 import { ApproachTimeline, OtherApproaches } from "./ApproachHistory";
 import { ReplyAction } from "./ReplyAction";
+import { ResumeAction } from "./ResumeAction";
 
 /**
  * Contact drawer ("ficha do contato"). Fetches its own detail by approach id, so Envios de hoje (B4)
@@ -61,6 +62,7 @@ export function ContactDrawer({ approachId, onClose, onSaved }: { approachId: st
             />
             <hr className="border-line" />
             <ReplyAction detail={d} steps={steps} onChanged={() => { void detail.mutate(); onSaved?.(); }} />
+            <ResumeAction detail={d} onChanged={() => { void detail.mutate(); onSaved?.(); }} />
             <ApproachTimeline events={events} hunter={d.member.displayName} cycle={d.history.cycle.code} />
             {d.otherApproaches.length > 0 && <><hr className="border-line" /><OtherApproaches items={d.otherApproaches} /></>}
           </ErrorBoundary>}
